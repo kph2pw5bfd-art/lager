@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");const fs=require("fs");const S=(process.env.SP||"/tmp")+"/";
 (async()=>{const b=await chromium.launch();let fail=0;const ok=(t,c,x)=>{if(!c)fail++;console.log((c?"OK   ":"FEHLT")+" "+t+(x!==undefined?" → "+x:""))};
  const fk=fs.readFileSync(S+"fakesb.js","utf8");
- async function page(date,ls){const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));
+ async function page(date,ls){const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:3});const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));
   await p.clock.install({time:date});if(ls)await ctx.addInitScript(o=>{for(const k in o)localStorage.setItem(k,o[k])},ls);
   await ctx.route("**/*",r=>{const u=r.request().url();if(u.startsWith("https://app.test/"))return r.fulfill({body:fs.readFileSync("/home/claude/gh/index.html"),contentType:"text/html"});if(u.includes("supabase-js"))return r.fulfill({body:fk,contentType:"text/javascript"});return r.fulfill({status:404,body:""})});
   await p.goto("https://app.test/");await p.clock.runFor(400);return {ctx,p,errs}}

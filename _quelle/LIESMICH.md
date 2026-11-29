@@ -681,3 +681,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.203
 - Herrichten: Beim Abhaken sprang die Seite. Grund: Der Hinweis „⏳ Kein Netz – eine Packliste wartet aufs Speichern“ (pkOffHint) erschien kurz oben, solange der Haken noch in der Warteschlange lag (normalerweise unter 1 s). Er erscheint jetzt nur noch, wenn wirklich kein Netz da ist (pkQWarned / offline) oder etwas länger als 8 s wartet.
+
+## 1.204
+- Weihnachts-Lichterkette (xmas.js) neu: eine durchgehende Linie in Bögen über die ganze Breite des Kopfbalkens (Breite in Pixeln, ca. alle 52 px ein Bogen). Warmweiße Lämpchen mit Fassung und Lichtschein hängen jeweils unten im Bogen. Jedes zweite Lämpchen dimmt abwechselnd sanft (4 s, bis 50 %).
