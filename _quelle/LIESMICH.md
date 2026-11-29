@@ -684,3 +684,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.204
 - Weihnachts-Lichterkette (xmas.js) neu: eine durchgehende Linie in Bögen über die ganze Breite des Kopfbalkens (Breite in Pixeln, ca. alle 52 px ein Bogen). Warmweiße Lämpchen mit Fassung und Lichtschein hängen jeweils unten im Bogen. Jedes zweite Lämpchen dimmt abwechselnd sanft (4 s, bis 50 %).
+
+## 1.205
+- Christbaumkugeln im Kopfbalken (xmas.js): bis zu 5 Kugeln (gold, silber, dunkelrot) hängen an dünnen Fäden in verschiedenen Längen von oben und schaukeln leicht. `xmKbPos()` setzt sie nur in die freie Fläche zwischen Titel/Name und Logo (eine Kugel pro 38 px). Beim Wechsel des Titels (MutationObserver auf #t/#who) und bei Größenänderung werden sie neu verteilt.

@@ -1,4 +1,4 @@
-const APPV="1.204";
+const APPV="1.205";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
