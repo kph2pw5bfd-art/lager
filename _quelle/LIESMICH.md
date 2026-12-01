@@ -687,3 +687,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.205
 - Christbaumkugeln im Kopfbalken (xmas.js): bis zu 5 Kugeln (gold, silber, dunkelrot) hängen an dünnen Fäden in verschiedenen Längen von oben und schaukeln leicht. `xmKbPos()` setzt sie nur in die freie Fläche zwischen Titel/Name und Logo (eine Kugel pro 38 px). Beim Wechsel des Titels (MutationObserver auf #t/#who) und bei Größenänderung werden sie neu verteilt.
+
+## 1.206
+- Jarvis-Antwortzeilen (jarvis.css .jvrow): Ein langer rechter Text („20 Stück · Dispo abgelaufen, Mo. 30.11.“) quetschte den Namen links auf einzelne Buchstaben zusammen. Rechts jetzt höchstens 50 % Breite (bricht dann um), links nimmt sich den Rest. Wörter werden nur noch an Leerstellen umgebrochen.

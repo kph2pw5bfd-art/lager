@@ -25,7 +25,7 @@ body.jvon main{max-width:1100px}
 .jvstat{border:2px solid var(--line);border-radius:8px;padding:8px 4px}.jvstat .n{font-size:26px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}.jvstat .t{font-size:11.5px;color:var(--mute);line-height:1.25}
 .jvstat.al{border:2.5px solid var(--bad);background:#fbebeb}.jvstat.al .n{color:var(--bad)}.jvstat.al .t{color:#7c1f19}
 .jvrow{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;padding:9px 0;cursor:pointer}
-.jvrow span:first-child{min-width:0;overflow-wrap:anywhere;font-weight:600}.jvrow span:last-child{flex:none;text-align:right;font-size:12.5px}
+.jvrow span:first-child{flex:1 1 0;min-width:0;overflow-wrap:break-word;font-weight:600}.jvrow span:last-child{flex:0 0 auto;max-width:50%;text-align:right;font-size:12.5px}
 .jvrow .ok{color:var(--mute)}.jvrow .warn{color:var(--bad);font-weight:700}
 .jvempty{font-size:14px;color:var(--mute);padding:4px 0}
 .jvnote{font-size:12px;color:var(--mute);margin:4px 0 0}
