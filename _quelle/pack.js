@@ -298,7 +298,7 @@ function pkRetBtn(p){const R=pkRets(p);if(!R.length)return can("ret_b")?pkNewRet
 /* 1.160: Kopf und Knöpfe auch für Von Baustelle / Verlängerung */
 function pkHeadHtml(p){const kv=(k,v)=>v?'<span>'+k+'</span><b>'+v+'</b>':'',hd=pkHd(p);
  const head='<div class="card pkhead"><div class="pkhrow"><div class="pkhl"><h2 class="pkev">'+esc(p.ev||"Ohne Veranstaltung")+'</h2>'+
-  '<div class="pkhm">'+esc(p.ord||"–")+(p.pl?' · '+esc(shortName(p.pl)):'')+'</div><div class="pkhm">Dispo '+(p.db?pkDM(p.db):"–")+' – '+(p.de?pkDM(p.de):"–")+'</div>'+
+  '<div class="pkhm">'+esc(p.ord||"–")+(p.pl?' · '+esc(shortName(p.pl)):'')+'</div><div class="pkhm">Dispo '+(p.db?pkDM(p.db):"–")+' – '+(p.de?pkDM(p.de):"–")+'</div>'+(typeof dxHeadPk==="function"?dxHeadPk(p):'')+
   '<button type="button" class="pkaa" id="pkaa" aria-expanded="'+pkFS.aa+'">Alle Angaben '+(pkFS.aa?'▴':'▾')+'</button></div><button type="button" class="pkgear big" id="pkhg" aria-label="Einstellungen Packliste">'+PKGEAR+'</button></div>'+
   (pkFS.aa?'<div class="pkkv">'+kv("Packschein",esc(p.ps||"–"))+kv("Dispo",pkD(p.db)+' – '+pkD(p.de))+kv("Herrichten",esc(pkWd(pkHDay(p)))+(pkShifted(p)?' <span class="mute">(verschoben von '+esc(pkWd(p.db))+(hd.why?' – '+esc(hd.why):'')+')</span>':''))+(p.pk?kv("Packen",pkD(p.pk)):'')+(p.an?kv("Anlieferung",pkD(p.an)):'')+(p.eb?kv("Veranstaltung",pkD(p.eb)+' – '+pkD(p.ee)):'')+(p.sa?kv("Selbstabholer",esc(p.sa)):'')+kv("Art",p.art==="verl"?"Verlängerung":p.art==="bst"?"Von Baustelle":"Normal herrichten")+kv("Hochgeladen",esc(nm(p.by))+', '+fmt(p.t))+'</div>':'')+
   pkOffHint()+pkWhoHint(p.id)+pkHint(p,true)+'</div>';

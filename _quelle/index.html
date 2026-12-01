@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.206";
+<script>const APPV="1.207";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -1696,7 +1696,7 @@ function pkRetBtn(p){const R=pkRets(p);if(!R.length)return can("ret_b")?pkNewRet
 /* 1.160: Kopf und Knöpfe auch für Von Baustelle / Verlängerung */
 function pkHeadHtml(p){const kv=(k,v)=>v?'<span>'+k+'</span><b>'+v+'</b>':'',hd=pkHd(p);
  const head='<div class="card pkhead"><div class="pkhrow"><div class="pkhl"><h2 class="pkev">'+esc(p.ev||"Ohne Veranstaltung")+'</h2>'+
-  '<div class="pkhm">'+esc(p.ord||"–")+(p.pl?' · '+esc(shortName(p.pl)):'')+'</div><div class="pkhm">Dispo '+(p.db?pkDM(p.db):"–")+' – '+(p.de?pkDM(p.de):"–")+'</div>'+
+  '<div class="pkhm">'+esc(p.ord||"–")+(p.pl?' · '+esc(shortName(p.pl)):'')+'</div><div class="pkhm">Dispo '+(p.db?pkDM(p.db):"–")+' – '+(p.de?pkDM(p.de):"–")+'</div>'+(typeof dxHeadPk==="function"?dxHeadPk(p):'')+
   '<button type="button" class="pkaa" id="pkaa" aria-expanded="'+pkFS.aa+'">Alle Angaben '+(pkFS.aa?'▴':'▾')+'</button></div><button type="button" class="pkgear big" id="pkhg" aria-label="Einstellungen Packliste">'+PKGEAR+'</button></div>'+
   (pkFS.aa?'<div class="pkkv">'+kv("Packschein",esc(p.ps||"–"))+kv("Dispo",pkD(p.db)+' – '+pkD(p.de))+kv("Herrichten",esc(pkWd(pkHDay(p)))+(pkShifted(p)?' <span class="mute">(verschoben von '+esc(pkWd(p.db))+(hd.why?' – '+esc(hd.why):'')+')</span>':''))+(p.pk?kv("Packen",pkD(p.pk)):'')+(p.an?kv("Anlieferung",pkD(p.an)):'')+(p.eb?kv("Veranstaltung",pkD(p.eb)+' – '+pkD(p.ee)):'')+(p.sa?kv("Selbstabholer",esc(p.sa)):'')+kv("Art",p.art==="verl"?"Verlängerung":p.art==="bst"?"Von Baustelle":"Normal herrichten")+kv("Hochgeladen",esc(nmA(p,"by"))+', '+fmt(p.t))+'</div>':'')+
   pkOffHint()+pkWhoHint(p.id)+pkHint(p,true)+'</div>';
@@ -3558,7 +3558,7 @@ function auOpenView(){const p=packs.find(x=>x.id===curAu);if(!p||!can("au_s")){v
  const t00=pkDay(Date.now()),zusT=(p.zus||[]).map(z=>{const zg=pkZProg(p,z.ps),zf=pkZFin(p,z),zd=pkZDay(p,z),zdev=auDevNet(p,String(z.ps)),lab="Nachlieferung (Zusatz "+esc(z.ps)+")";
   const za=zf?null:auHerrAll(p,String(z.ps));return zf?te(zg.dev?"w":"d",lab,"hergerichtet "+fmt(zf.t).slice(0,6)+" von "+esc(nmA(zf,"by"))+(zdev.length?'<span class="audev"><b>Abweichungen:</b><br>'+zdev.map(esc).join("<br>")+'</span>':"")):za?te(zg.dev?"w":"d",lab,"hergerichtet"+(za.t?" "+fmt(za.t).slice(0,6):"")+(za.who?" von "+esc(za.who):"")+(zdev.length?'<span class="audev"><b>Abweichungen:</b><br>'+zdev.map(esc).join("<br>")+'</span>':"")):zg.d?te("n",lab,"wird hergerichtet: "+zg.d+" von "+zg.n+" Positionen"):zd<t00?te("r",lab,"noch nicht hergerichtet – geplant war "+pkWd(zd)):te("",lab,"herrichten "+(zd===t00?"heute":pkWd(zd))+" · "+pkPosN((z.pos||[]).length))}).join("");
  const verlT=(p._verl||[]).map(id=>packs.find(x=>x.id===id)).filter(Boolean).map(x=>te("n","Verlängert bis "+pkWd(x.de),"Auftrag "+esc(x.ord||"–")+(p._de0?" · ursprünglich bis "+pkWd(p._de0):""))).join("")+packs.filter(x=>x.art==="bst"&&x.von===p.id).map(x=>te("n","Material geht weiter","an "+esc(x.ev||"")+" (Auftrag "+esc(x.ord||"–")+")")).join("");
- const chgT=verlT+(p.chg||[]).slice().sort((a,b)=>a.t-b.t).map(c=>te("w","Packschein geändert",esc(pkChgLbl(c))+" · "+fmt(c.t).slice(0,6)+(c.diff&&c.diff.length?'<span class="audev">'+c.diff.map(d=>esc(d.name)+": "+esc(pkDiffTxt(d))).join("<br>")+'</span>':""))).join("");
+ const chgT=verlT+(typeof dxList==="function"?dxList(p).map(x=>te("w","Dispo-Ende geändert",esc(dxTxt(x)))).join(""):"")+(p.chg||[]).slice().sort((a,b)=>a.t-b.t).map(c=>te("w","Packschein geändert",esc(pkChgLbl(c))+" · "+fmt(c.t).slice(0,6)+(c.diff&&c.diff.length?'<span class="audev">'+c.diff.map(d=>esc(d.name)+": "+esc(pkDiffTxt(d))).join("<br>")+'</span>':""))).join("");
  const outT=I.over?te("r","Dispo abgelaufen","Dispo-Ende war "+pkWd(p.de)+(B.R.length?"":" – noch nichts zurück")):I.S[2].c==="d"?te("d","Unterwegs","Dispo "+pkWd(p.db)+" – "+pkWd(p.de)):te("","Unterwegs","ab "+pkWd(auOutDay(p)));
  const R=B.R.slice().sort((a,b)=>(abgRetT(a)||0)-(abgRetT(b)||0));
  const retT=R.length?R.map(r=>te(r.closed?(r.art==="teil"?"d":(B.fehlt&&!I.kl?"r":"d")):"n",abgRetLbl(r),fmt(abgRetT(r)).slice(0,6)+" · "+abgRetN(r)+" Stück"+(r.closed&&r.art!=="teil"?" · "+(B.fehlt?B.fehlt+" fehlen noch":"alles da"):""))).join(""):te("","Retouren","noch nichts zurück");
@@ -5463,7 +5463,7 @@ function auftrView(){try{if(typeof fmSub==="function"&&afPK())fmSub();if(typeof 
  const tags=[];if(openD.length)tags.push(afTg(openD.length===1?"1 Defekt offen":openD.length+" Defekte offen","red"));if(chk)tags.push(afTg("Zu prüfen","or"));
  if(okR&&I&&I.missShow)tags.push(afTg(B.fehlt+" Stk Fehlmaterial","red"));if(I&&I.over&&!B.hasEnd)tags.push(afTg("Dispo abgelaufen","red"));if(I&&I.so)tags.push(afTg("Storniert","g"));if(I&&!tags.length)tags.push(afTg(I.lab,{ok:"ok",red:"red",b:"b",g:"g"}[I.cls]||"b"));
  const head='<section class="afk"><h2>'+esc(A.name||"Ohne Veranstaltung")+'</h2><div class="m">'+(A.ord?'Auftrag <b>'+esc(A.ord)+'</b>':'ohne Auftragsnummer')+(p&&p.pl?' · PL '+esc(afSN(p.pl)):'')+
-  (p?'<br>Dispo '+esc(afDMY(p.db))+' – '+esc(afDMY(p.de))+(typeof pkHDay==="function"&&!pkNoH(p)?' · Herrichten '+esc(afDM(pkHDay(p))):''):'')+'</div>'+
+  (p?'<br>Dispo '+esc(afDMY(p.db))+' – '+esc(afDMY(p.de))+(typeof pkHDay==="function"&&!pkNoH(p)?' · Herrichten '+esc(afDM(pkHDay(p))):''):'')+'</div>'+(typeof dxHeadAf==="function"&&p&&afPK()?dxHeadAf(p):'')+
   (stc?'<div class="afst"><span class="'+stc[0]+'">Packliste</span><span class="'+stc[1]+'">Herrichten</span><span class="'+stc[2]+'">Unterwegs</span><span class="'+stc[3]+'">Retouren</span><span class="'+stc[4]+'">Geprüft</span></div>':'')+
   (tags.length?'<div class="aftags">'+tags.join("")+'</div>':'')+(p&&can("au_s")?'<button type="button" class="lnk" data-afau="'+esc(p.id)+'" style="align-self:flex-start;padding:2px 0;font-weight:700">In „Meine Aufträge“ öffnen ›</button>':'')+'</section>';
  const nums=B?'<div class="afnum"><div><b>'+B.raus+'</b><span>Stk raus</span></div><div><b>'+(okR?B.zur:"–")+'</b><span>zurück</span></div><div><b class="'+(okR&&B.fehlt&&(B.hasEnd||I&&I.over)?'red':'')+'">'+(okR&&(B.hasEnd||I&&I.over)?B.fehlt:"–")+'</b><span>Fehlmaterial</span></div><div><b class="'+(openD.length?'red':'')+'">'+A.D.length+'</b><span>Defekte</span></div></div>':'';
@@ -5473,7 +5473,7 @@ function auftrView(){try{if(typeof fmSub==="function"&&afPK())fmSub();if(typeof 
   if(pkNoH(p))sub+=" · kein Herrichten ("+(p.art==="bst"?"kommt von einer Baustelle":"Verlängerung")+")";
   else if(H.fin&&H.fin.t)sub+=" · hergerichtet "+afDM(H.fin.t)+" von "+afWho(H.fin,"by");else{const ha=typeof auHerrAll==="function"?auHerrAll(p,null):null;sub+=ha?" · hergerichtet "+(ha.t?afDM(ha.t):"")+(ha.who?" von "+ha.who:""):g.d?" · wird hergerichtet: "+g.d+" von "+g.n:" · Herrichten "+afDM(pkHDay(p))}
   rows.push(afRow('data-afpk="'+esc(p.id)+'"',"Packschein "+(p.ps||"–"),sub,(H.fin&&H.fin.t)||pkNoH(p)?afTg("✓","ok"):I&&I.late?afTg("nicht hergerichtet","red"):""));
-  if(p.t)ver.push([p.t,"Packschein "+(p.ps||"")+" hochgeladen"+(p.by?" ("+afWho(p,"by")+")":"")]);if(H.fin&&H.fin.t)ver.push([H.fin.t,"Hergerichtet ("+afWho(H.fin,"by")+")"+(g.dev?" · "+g.dev+(g.dev===1?" Abweichung":" Abweichungen"):"")]);
+  if(p.t)ver.push([p.t,"Packschein "+(p.ps||"")+" hochgeladen"+(p.by?" ("+afWho(p,"by")+")":"")]);if(typeof dxList==="function")dxList(p).forEach(x=>ver.push([x.t,dxVer(x)]));if(H.fin&&H.fin.t)ver.push([H.fin.t,"Hergerichtet ("+afWho(H.fin,"by")+")"+(g.dev?" · "+g.dev+(g.dev===1?" Abweichung":" Abweichungen"):"")]);
   (p.zus||[]).forEach(z=>{const zf=pkZFin(p,z),zg=pkZProg(p,z.ps);rows.push(afRow('data-afpk="'+esc(p.id)+'"',"Zusatz "+z.ps,afPos((z.pos||[]).length)+" · "+(zf?"hergerichtet "+afDM(zf.t)+" von "+afWho(zf,"by"):zg.d?"wird hergerichtet: "+zg.d+" von "+zg.n:"Herrichten "+afDM(pkZDay(p,z))),zf?afTg("✓","ok"):""));if(zf)ver.push([zf.t,"Zusatz "+z.ps+" hergerichtet"])});
   A.P.slice(1).forEach(x=>{rows.push(afRow('data-afpk="'+esc(x.id)+'"',"Verlängerung · Auftrag "+(x.ord||"–"),"bis "+afDMY(x.de),afTg("Verlängerung","b")));if(x.t)ver.push([x.t,"Verlängerung bis "+afDMY(x.de)])});
   const inf=[];let dev=[];try{dev=auDevNet(p,null)}catch(e){}if(dev.length)inf.push('<p><span class="lb or">'+(dev.length===1?"1 Abweichung":dev.length+" Abweichungen")+':</span> '+dev.map(esc).join(" · ")+'</p>');
@@ -5522,7 +5522,7 @@ function auftrView(){try{if(typeof fmSub==="function"&&afPK())fmSub();if(typeof 
  q("[data-afj]").forEach(b=>b.onclick=()=>{const t=$("#af_"+b.dataset.afj);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})});
  q("[data-afpk]").forEach(b=>b.onclick=()=>{curPack=b.dataset.afpk;go("packopen")});q("[data-afret]").forEach(b=>b.onclick=()=>{curRet=b.dataset.afret;go("retopen")});
  q("[data-afabg]").forEach(b=>b.onclick=()=>{curPack=b.dataset.afabg;go("pkabg")});q("[data-afdef]").forEach(b=>b.onclick=()=>{curDef=b.dataset.afdef;go("defopen")});
- q("[data-aflist]").forEach(b=>b.onclick=()=>{cur=b.dataset.aflist;go("scan")});q("[data-afinfo]").forEach(b=>b.onclick=()=>{curInfo=b.dataset.afinfo;go("infoopen")});q("[data-afau]").forEach(b=>b.onclick=()=>{curAu=b.dataset.afau;go("auopen")})}
+ q("[data-aflist]").forEach(b=>b.onclick=()=>{cur=b.dataset.aflist;go("scan")});q("[data-afinfo]").forEach(b=>b.onclick=()=>{curInfo=b.dataset.afinfo;go("infoopen")});q("[data-afau]").forEach(b=>b.onclick=()=>{curAu=b.dataset.afau;go("auopen")});if(typeof dxBindAll==="function")dxBindAll()}
 
 /* ===== 1.193 – „Inhalt pro Box erfassen“ beim Herrichten (Jürgen 25.11., Entwurf https://claude.ai/artifact/MxTUj6mDhgHrBvmm1qF2qx, „Ja passt“)
    Normal herrichten bleibt Standard – nur ein Knopf in der Packliste. Danach: Art wählen (Große Box, Kleine Box, Palette, Runge, Sonstiges mit Namen),
@@ -5675,6 +5675,76 @@ function bxAutoAlt(P,patch){const ob=bxOpen(P);if(!ob||!patch)return patch;const
    it=it||{...(ob.it||{})};it[key]=(+it[key]||0)+q;msg.push(pkNum(q)+" "+(o.x.u||"Stk")+" "+nh.alt[j].t)})});
  if(!it)return patch;setTimeout(()=>{try{toast(msg.join(", ")+" → "+bxName(ob),1)}catch(e){}},50);return {...patch,...bxSave(P,ob,{it})}}
 (function(){const o=pkHSet;pkHSet=function(P,patch){try{if(P&&patch&&!Object.keys(patch).some(k=>/^bx_/.test(k)))patch=bxAutoAlt(P,patch)}catch(e){console.warn(e)}return o.call(this,P,patch)}})();
+
+/* ===== 1.207: Dispo-Ende manuell ändern (Jürgen, 1.12.) =====
+   Anlass: PL meldet „Auftrag verlängert, Dispo-Ende in epirent geändert“ – ohne neue PDF.
+   Speicher: packh[<Packliste>].dx_<t> = {d (neues Dispo-Ende, ms), old (vorher, ms), why, by, t}. Immer an der Haupt-Packliste (pkRoot).
+   Wirkung: neuestes dx_ gewinnt, solange danach kein neuer/geänderter Packschein hochgeladen wurde (dann zählt wieder die PDF).
+   dxFix() läuft nach pkArtFix (Verlängerungen) und vor jedem draw() → p.de überall (Status, Übersicht, Assistent, Wand, Abgleich).
+   Ändern: Lager (pk_b) und der Projektleiter des Auftrags. Orte: Packliste, Lager Übersicht „Dispo abgelaufen“, Auftrags-Seite.
+   Anzeige wer/wann/warum: Packliste (Kopf + frühere Änderungen), Auftrags-Seite (Kopf + Verlauf), Meine Aufträge (Zeitleiste). */
+function dxRoot(p){try{return typeof pkRoot==="function"?pkRoot(p)||p:p}catch(e){return p}}
+function dxAll(p){const h=(typeof packh!=="undefined"&&packh[p.id])||{};let q={};try{const e=pkQ()[p.id];if(e&&e.p)q=e.p}catch(e){}
+ const o={...h,...q};return Object.keys(o).filter(k=>/^dx_/.test(k)&&o[k]&&o[k].d).map(k=>({k,...o[k]})).sort((a,b)=>(a.t||0)-(b.t||0))}
+function dxBase(p){let b=Math.max(p.t||0,(p.mod&&p.mod.t)||0);(p._verl||[]).forEach(id=>{const k=packs.find(x=>x.id===id);if(k)b=Math.max(b,k.t||0,(k.mod&&k.mod.t)||0)});return b}
+/* gültige Änderungen (nach dem letzten Hochladen) */
+function dxList(p){if(!p||p._z)return[];const r=dxRoot(p),b=dxBase(r);return dxAll(r).filter(x=>(x.t||0)>b)}
+function dxFix(){if(typeof packs==="undefined")return;packs.forEach(p=>{if(p._z)return;if(p._deB===undefined)p._deB=p.de;const L=dxList(p);if(p.art==="verl"&&dxRoot(p)!==p){return}const x=L[L.length-1];if(x){p._dx=x;p.de=x.d}else{p._dx=null;p.de=p._deB}})}
+const _dxArtFix=pkArtFix;pkArtFix=function(){const r=_dxArtFix.apply(this,arguments);try{dxFix();dxHookDraw()}catch(e){}return r};
+/* draw() steht in einem späteren Skript – erst wenn alles geladen ist umhüllen */
+function dxHookDraw(){if(typeof draw!=="function"||draw._dx)return;const o=draw;draw=function(){try{dxFix()}catch(e){}return o.apply(this,arguments)};draw._dx=1}
+document.addEventListener("DOMContentLoaded",dxHookDraw);setTimeout(dxHookDraw,0);
+function dxCan(p){if(!p)return false;try{if(can("pk_b"))return true}catch(e){}try{return can("au_s")&&typeof auIsMine==="function"&&auIsMine(dxRoot(p))}catch(e){return false}}
+const dxD=t=>{try{return pkWd(t)}catch(e){return new Date(t).toLocaleDateString("de-DE")}};
+const dxWho=x=>{try{return shortName(nmA(x,"by"))||"?"}catch(e){return"?"}};
+const dxWhen=t=>fmt(t).replace(/\.\d{4},?/,".");
+function dxTxt(x){return dxD(x.old)+" → "+dxD(x.d)+" · "+dxWho(x)+", "+dxWhen(x.t)+(x.why?" · „"+x.why+"“":"")}
+function dxVer(x){return "Dispo-Ende geändert: "+dxD(x.old)+" → "+dxD(x.d)+" ("+dxWho(x)+(x.why?" – "+x.why:"")+")"}
+/* Hinweis + Knopf (Packliste / Auftrags-Seite) */
+function dxNote(p,cls){const r=dxRoot(p),L=dxList(r),x=L[L.length-1];
+ return '<div class="dxbox '+(cls||"")+'">'+(x?'<div class="dxn"><b>✎ Dispo-Ende von Hand geändert</b><span>'+esc(dxD(x.old))+' → <b>'+esc(dxD(x.d))+'</b></span><span>'+esc(dxWho(x))+', '+esc(dxWhen(x.t))+'</span>'+(x.why?'<span class="dxw">„'+esc(x.why)+'“</span>':'')+
+  (L.length>1?'<details class="dxh"><summary>Frühere Änderungen ('+(L.length-1)+')</summary>'+L.slice(0,-1).reverse().map(y=>'<div>'+esc(dxTxt(y))+'</div>').join("")+'</details>':'')+'</div>':'')+
+  (dxCan(r)?'<button type="button" class="dxb" data-dxp="'+esc(r.id)+'">✎ Dispo-Ende ändern</button>':'')+'</div>'}
+function dxHeadPk(p){return dxNote(p,"pk")}
+function dxHeadAf(p){return p?dxNote(p,"af"):""}
+function dxBindAll(){document.querySelectorAll("[data-dxp]").forEach(b=>{if(b._dx)return;b._dx=1;b.onclick=e=>{e.stopPropagation();e.preventDefault();const p=packs.find(x=>x.id===b.dataset.dxp);if(p)dxDlg(p)}})}
+const dxIso=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function dxDlg(p0){const p=dxRoot(p0);if(!dxCan(p))return toast("Keine Berechtigung, das Dispo-Ende zu ändern.",1);
+ const o=document.createElement("div");o.className="ov dxov";
+ o.innerHTML='<div class="card dlg" style="width:100%;max-width:420px;margin:0"><h3 style="margin-top:0">Dispo-Ende ändern</h3><p class="mute" style="margin:0 0 10px">'+esc(p.ev||"Packliste")+' · Auftrag '+esc(p.ord||"–")+'<br>Dispo '+esc(dxD(p.db))+' – <b>'+esc(dxD(p.de))+'</b></p>'+
+  '<label class="dxl">Neues Dispo-Ende<input type="date" id="dxd" value="'+dxIso(p.de||Date.now())+'"'+(p.db?' min="'+dxIso(p.db)+'"':'')+'></label>'+
+  '<label class="dxl">Warum? (Pflicht)<textarea id="dxwhy" rows="3" placeholder="z. B. Laut PL verlängert, in epirent geändert"></textarea></label>'+
+  '<div class="dxchips">'+["Laut PL verlängert","Kunde verlängert","Früher zurück","Dispo in epirent korrigiert"].map(c=>'<button type="button" data-dxc="'+esc(c)+'">'+esc(c)+'</button>').join("")+'</div>'+
+  '<p class="dxerr" id="dxerr" hidden></p><div class="dxbtns"><button type="button" class="btn ghost" id="dxno">Abbrechen</button><button type="button" class="btn" id="dxok">Speichern</button></div>'+
+  '<p class="mute" style="font-size:12px;margin:10px 0 0">Wird ein neuer Packschein hochgeladen, gilt wieder das Datum aus der PDF.</p></div>';
+ document.body.appendChild(o);const W=o.querySelector("#dxwhy"),E=o.querySelector("#dxerr"),close=()=>o.remove();
+ o.querySelectorAll("[data-dxc]").forEach(b=>b.onclick=()=>{W.value=b.dataset.dxc;W.focus()});
+ o.querySelector("#dxno").onclick=close;o.onclick=e=>{if(e.target===o)close()};
+ o.querySelector("#dxok").onclick=()=>{const v=o.querySelector("#dxd").value,why=W.value.trim(),err=t=>{E.textContent=t;E.hidden=false};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return err("Bitte ein Datum wählen.");
+  const old=p.de||0,od=new Date(old||Date.now()),[y,m,d]=v.split("-").map(Number),nd=new Date(y,m-1,d,od.getHours(),od.getMinutes()).getTime();
+  if(p.db&&pkDay(nd)<pkDay(p.db))return err("Das Dispo-Ende kann nicht vor dem Dispo-Beginn liegen.");
+  if(old&&pkDay(nd)===pkDay(old))return err("Das ist schon das aktuelle Dispo-Ende.");
+  if(!why)return err("Bitte kurz angeben, warum das Dispo-Ende geändert wird.");
+  const t=Date.now();pkHSet(p,{["dx_"+t]:{d:nd,old,why:why.slice(0,300),by:me,...tabAs("by"),t}});close();try{dxFix()}catch(e){}draw();toast("Dispo-Ende geändert auf "+dxD(nd),1)};
+ setTimeout(()=>W.focus(),50)}
+/* Packliste */
+const _dxPO=packOpenView;packOpenView=function(){const r=_dxPO.apply(this,arguments);dxBindAll();return r};
+/* Lager Übersicht: unter jeder Zeile „Dispo abgelaufen“ ein Knopf */
+const _dxJV=jarvisView;jarvisView=function(){const r=_dxJV.apply(this,arguments);try{dxJvAdd()}catch(e){}return r};
+function dxJvAdd(){if(typeof pkGroups!=="function")return;const ov=new Set(((pkGroups()||{}).over||[]).map(p=>p.id));
+ document.querySelectorAll("#app .jvln[data-jp]").forEach(b=>{const id=b.dataset.jp;if(!ov.has(id)||!b.querySelector(".jvlr.warn"))return;const p=packs.find(x=>x.id===id);if(!p||!dxCan(p))return;
+  const n=b.nextElementSibling;if(n&&n.classList.contains("dxjv"))return;const w=document.createElement("div");w.className="dxjv";w.innerHTML='<button type="button" class="dxb sm" data-dxp="'+esc(dxRoot(p).id)+'">✎ Dispo-Ende ändern</button>';b.after(w)});dxBindAll()}
+(function(){const c=document.createElement("style");c.textContent=
+ '.dxbox{margin:8px 0 0}.dxn{display:flex;flex-direction:column;gap:2px;background:#fff6e0;border:1px solid #f0d48a;border-radius:10px;padding:8px 10px;font-size:13px;color:#5a4300;margin-bottom:8px}.dxn b{font-weight:700}.dxn .dxw{font-style:italic}'+
+ '.dxh summary{cursor:pointer;margin-top:4px;font-size:12px}.dxh div{font-size:12px;padding:3px 0;border-top:1px solid #f0d48a}'+
+ '.dxb{background:none;border:1.5px solid var(--navy,#234a91);color:var(--navy,#234a91);border-radius:9px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.dxb.sm{padding:6px 10px;font-size:13px}'+
+ '.dxjv{display:flex;justify-content:flex-end;padding:0 0 8px}'+
+ '.dxov .dlg{max-height:calc(100dvh - 40px);overflow:auto}.dxl{display:block;font-size:13px;font-weight:600;margin:0 0 10px}.dxl input,.dxl textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line,#ccd);border-radius:9px}'+
+ '.dxchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}.dxchips button{background:#eef2fa;border:0;border-radius:14px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}'+
+ '.dxerr{color:var(--bad,#b33);font-weight:600;font-size:13px;margin:0 0 8px}.dxbtns{display:flex;gap:8px;justify-content:flex-end}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dxn{background:#8a4b0c;border-color:#a8601a;color:#fff}:root:not([data-theme="light"]) .dxh div{border-top-color:#a8601a}:root:not([data-theme="light"]) .dxb{color:#8fb0ea;border-color:#8fb0ea}:root:not([data-theme="light"]) .dxchips button{background:#22406f;color:#fff}}';
+ document.head.appendChild(c)})();
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};

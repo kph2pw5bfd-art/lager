@@ -690,3 +690,10 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.206
 - Jarvis-Antwortzeilen (jarvis.css .jvrow): Ein langer rechter Text („20 Stück · Dispo abgelaufen, Mo. 30.11.“) quetschte den Namen links auf einzelne Buchstaben zusammen. Rechts jetzt höchstens 50 % Breite (bricht dann um), links nimmt sich den Rest. Wörter werden nur noch an Leerstellen umgebrochen.
+
+## 1.207 – Dispo-Ende von Hand ändern (dx.js, nach bx.js)
+- Anlass (Jürgen, 1.12.): PL meldet „verlängert, Dispo-Ende in epirent geändert“, ohne neue PDF.
+- Knopf „✎ Dispo-Ende ändern“: in der Packliste (Kopf unter „Dispo …“), in der Lager Übersicht unter jeder Zeile „Dispo abgelaufen“ und auf der Auftrags-Seite (Kopf). Dialog: Datum (nicht vor dem Dispo-Beginn), Grund ist Pflicht (Schnellwahl: Laut PL verlängert / Kunde verlängert / Früher zurück / Dispo in epirent korrigiert).
+- Dürfen: Lager (pk_b) und der Projektleiter des Auftrags (au_s + auIsMine). packh ist für alle beschreibbar, darum kein SQL nötig.
+- Speicher: packh[Haupt-Packliste].dx_<t> = {d, old, why, by, t} über pkHSet (geht auch ohne Netz). `dxFix()` nach pkArtFix und vor jedem draw (Hülle wird nach dem Laden gesetzt, weil draw in einem späteren Skript steht): die neueste Änderung setzt p.de (Original in p._deB). Wird danach ein neuer oder geänderter Packschein hochgeladen (p.t / p.mod.t / Verlängerung), gilt wieder die PDF.
+- Anzeige wer/wann/warum: Packliste (gelber Kasten + „Frühere Änderungen“), Auftrags-Seite (Kasten + Verlauf), Meine Aufträge (Zeitleiste „Dispo-Ende geändert“). Test `tests/dx_t.js`.
