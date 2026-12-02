@@ -697,3 +697,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Dürfen: Lager (pk_b) und der Projektleiter des Auftrags (au_s + auIsMine). packh ist für alle beschreibbar, darum kein SQL nötig.
 - Speicher: packh[Haupt-Packliste].dx_<t> = {d, old, why, by, t} über pkHSet (geht auch ohne Netz). `dxFix()` nach pkArtFix und vor jedem draw (Hülle wird nach dem Laden gesetzt, weil draw in einem späteren Skript steht): die neueste Änderung setzt p.de (Original in p._deB). Wird danach ein neuer oder geänderter Packschein hochgeladen (p.t / p.mod.t / Verlängerung), gilt wieder die PDF.
 - Anzeige wer/wann/warum: Packliste (gelber Kasten + „Frühere Änderungen“), Auftrags-Seite (Kasten + Verlauf), Meine Aufträge (Zeitleiste „Dispo-Ende geändert“). Test `tests/dx_t.js`.
+
+## 1.208 – Abgleich als Excel in „Meine Aufträge“
+- Knopf „Abgleich als Excel“ im geöffneten Auftrag (au.js `auOpenView`, über „Nachricht ans Lager“) für den eigenen Auftrag (`auIsMine`) oder mit pk_s + ret_s. Ruft `abgXl(p)` auf, gleiche Datei wie im Auftragskonto. PL dürfen pack/retour lesen (app_see('au')), darum kein SQL nötig. Test `tests/auxl_t.js`.
