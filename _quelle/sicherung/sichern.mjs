@@ -28,10 +28,34 @@ async function rpc(fn, body) {
   }
 }
 const safe = s => String(s).replace(/[^0-9A-Za-z._-]/g, "_");
+// Seitenweise holen. Große Einträge (Fotos, OCR-Bilder) können die Zeitgrenze der Datenbank sprengen
+// („statement timeout“, Code 57014) → dann dieselbe Stelle mit halb so vielen Einträgen nochmal, danach wieder größer.
+const isTimeout = e => /57014|statement timeout/.test(String(e && e.message || e));
+async function page(ab, n) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(`${U}/rest/v1/rpc/sicherung_docs`, { method: "POST", headers: { apikey: A, Authorization: "Bearer " + A, "Content-Type": "application/json" }, body: JSON.stringify({ p_key: K, p_ab: ab, p_n: n }) }).catch(e => ({ ok: false, status: 0, text: async () => String(e) }));
+    const t = await r.text();
+    if (r.ok) return JSON.parse(t || "[]");
+    const e = new Error(r.status + " " + t.slice(0, 300));
+    if (/Schlüssel/.test(t)) throw e;
+    if (isTimeout(e)) throw e;               // zu groß → Aufrufer verkleinert
+    if (i >= 3) throw e;
+    console.warn(`Versuch ${i + 1} fehlgeschlagen (${e.message}) – nochmal in ${5 * (i + 1)} s`); await wait(5000 * (i + 1));
+  }
+}
 const all = [];
-for (let ab = 0; ; ab += 200) {
-  const d = await rpc("sicherung_docs", { p_key: K, p_ab: ab, p_n: 200 });
-  all.push(...d); if (d.length < 200) break;
+let n = 100, zeit = 0;
+for (let ab = 0; ;) {
+  let d;
+  try { d = await page(ab, n); }
+  catch (e) {
+    if (!isTimeout(e)) throw e;
+    if (n === 1) { if (++zeit > 4) throw e; console.warn(`Eintrag ${ab} zu groß/langsam – nochmal in 10 s`); await wait(10000); continue; }
+    n = Math.max(1, Math.floor(n / 2)); console.warn(`Zeitgrenze bei Eintrag ${ab} – jetzt ${n} pro Abruf`); await wait(2000); continue;
+  }
+  zeit = 0; all.push(...d); ab += d.length;
+  if (d.length < n) break;
+  if (n < 100) n = Math.min(100, n * 2);
 }
 const prof = await rpc("sicherung_profile", { p_key: K });
 let prev = null; try { prev = JSON.parse(fs.readFileSync(path.join(OUT, "stand.json"), "utf8")); } catch (e) {}

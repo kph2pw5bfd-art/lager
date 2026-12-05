@@ -700,3 +700,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.208 – Abgleich als Excel in „Meine Aufträge“
 - Knopf „Abgleich als Excel“ im geöffneten Auftrag (au.js `auOpenView`, über „Nachricht ans Lager“) für den eigenen Auftrag (`auIsMine`) oder mit pk_s + ret_s. Ruft `abgXl(p)` auf, gleiche Datei wie im Auftragskonto. PL dürfen pack/retour lesen (app_see('au')), darum kein SQL nötig. Test `tests/auxl_t.js`.
+
+## Sicherung 5.12. (keine App-Version)
+- Nächtliche Sicherung schlug am 1., 2. und 5.12. fehl: `sicherung_docs` → 500 „statement timeout“ (57014), weil 200 Einträge pro Abruf mit Fotos/OCR-Bildern zu groß wurden. `sicherung/sichern.mjs`: holt jetzt 100 pro Abruf, bei Zeitgrenze an derselben Stelle halb so viele (bis 1), danach wieder mehr. Im Repo lager-sicherung- eingespielt, von Hand gestartet: 1663 Einträge, 9 Benutzer, erfolgreich.
