@@ -712,3 +712,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Entwurf https://claude.ai/artifact/BdrpkYpnNcaev32FRygqVg (Jürgen: „Der Durchschnitt … weglassen. Sonst super. Baue es ein.“). Einstieg: Karte „Berichte und Listen“, Zeile „Statistik“ nur bei `owner`; view "stat" (Route in build.py).
 - Woche/Monat/Jahr + ‹ ›, eine Kennzahl per Auswahlliste (in localStorage `tpc_stat` gemerkt): Aufträge (Artikel gesamt in Stück – nur Einheit Stk –, Positionen, mit Zusatz, Verlängerungen), Packscheine (Haupt/Zusatz/geändert), Aufträge pro Projektleiter (Rangliste), Hergerichtet, Pünktlich (fin am/vor pkHDay), Abweichungen (pkDevRow), Retourscheine (+ Stück zurück), Dispo abgelaufen (Endretoure nach Dispo-Ende), Reparaturen (rz, Fremdverschulden), Defekte, Ersatzteile (etData), Fehlmaterial ausgetragen, Ausgemustert.
 - Zählt: Aufträge/Packscheine/PL nach Dispo-Beginn; Rest nach Ereignis-Datum (Hinweis unter der Karte). Vergleich zum Zeitraum davor. PDF (pdf-lib, A4) mit Zahl, Vergleich, Balken, Details. Test `tests/stat_t.js`.
+
+## 1.211
+- Statistik „Hergerichtet – Stück gesamt“ war viel zu hoch (60.460 statt ~8.000): Bei Alternativen wurde die Artikelnummer (alt.a) statt der Menge (alt.n) addiert. Behoben, Test mit Alternative ergänzt.

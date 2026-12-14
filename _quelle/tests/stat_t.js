@@ -5,7 +5,7 @@ const seed=[
  {col:"pack",id:"P1",data:{ord:"260100001",ps:"P1",ev:"Gala A",pl:"Max Muster",db:T,de:T+3*day,pos:[pos("1",10,"Schuko 20m","1081"),pos("2",5,"Kabel CEE 32A 25m","1097"),pos("3",50,"Kabel 3x2,5","9",'m')],zus:[{ps:"Z1",v:2,t:T,pos:[pos("1",4,"Verteiler","1026")]}],by:"u1",t:T-day}},
  {col:"pack",id:"P2",data:{ord:"260100002",ps:"P2",ev:"Messe B",pl:"Max Muster",db:T,de:T-2*day,pos:[pos("1",3,"Schuko 20m","1081")],chg:[{t:T}],by:"u1",t:T-day}},
  {col:"pack",id:"P3",data:{ord:"260100003",ps:"P3",ev:"Fest C",pl:"Heinz Tester",db:T,de:T+day,pos:[pos("1",7,"Schuko 20m","1081")],by:"u1",t:T-day}},
- {col:"packh",id:"P1",data:{c:1,h_1:{ok:true,by:"u1",t:1},h_2:{q:3,by:"u1",t:1},h_3:{ok:true,by:"u1",t:1},fin:{by:"u1",t:T}}},
+ {col:"packh",id:"P1",data:{c:1,h_1:{ok:true,by:"u1",t:1},h_2:{q:3,alt:[{n:2,t:"Kabel CEE 32A 50m",a:"1098"}],by:"u1",t:1},h_3:{ok:true,by:"u1",t:1},fin:{by:"u1",t:T}}},
  {col:"retour",id:"r1",data:{ev:"Messe B",ord:"260100002",by:"u1",t:T,closed:true,art:"end",closedT:T+0,closedBy:"u1",itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:3}})}},
  {col:"defekte",id:"d1",data:{art:"Schuko 25m",ev:"Gala A",t:T,by:"u1",done:true,doneT:T,doneBy:"u1",rz:45,fv:true,et:[{nm:"Schukodose",n:2,u:"Stk"}]}},
  {col:"defekte",id:"d2",data:{art:"Schuko 25m",ev:"Gala A",t:T,by:"u1"}}];
@@ -25,7 +25,7 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  const pick=async v=>{await p.selectOption("#stm",v);await p.waitForTimeout(250)};
  await pick("ps");ok("Packscheine 3+1 Zusatz+1 geändert=5",await big()==="5",await big());
  await pick("pl");ok("Rangliste Max 2",/Max M\.?\s*2/.test((await p.textContent(".strank")).replace(/\s+/g," ")),(await p.textContent(".strank")).replace(/\s+/g," "));
- await pick("her");ok("Hergerichtet 3 Positionen",await big()==="3",await big());r=await rows();ok("Stück 10+3=13",/Stück gesamt\s*13/.test(r),r);
+ await pick("her");ok("Hergerichtet 3 Positionen",await big()==="3",await big());r=await rows();ok("Stück 10+3+2 Alternative=15",/Stück gesamt\s*15/.test(r),r);
  await pick("abw");ok("Abweichung 1",await big()==="1",await big());
  await pick("ret");ok("Retourscheine 1",await big()==="1");ok("3 Stück zurück",/zurückgezählt\s*3/.test(await rows()));
  await pick("dis");ok("Dispo abgelaufen 1 (2 Tage)",await big()==="1"&&/zusammen\)\s*2/.test(await rows()),await rows());

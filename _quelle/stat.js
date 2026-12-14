@@ -59,7 +59,7 @@ const stQ=d=>typeof dxQ==="function"?dxQ(d):(+d.n||1);
 function stAuf(a,b){const S=new Map();stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;const k=pkDig(p.ord)||p.id;if(!S.has(k))S.set(k,p)});return[...S.values()]}
 function stPs(a,b){let h=0,z=0,c=0;stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;h++;z+=(p.zus||[]).length;c+=Array.isArray(p.chg)?p.chg.length:(p.mod?1:0)});return{h,z,c,n:h+z+c}}
 function stHer(a,b){let pos=0,stk=0,pk=0,z=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>{if(f.z)z++;else pk++;stItemsOf(f.p,f.z).forEach(o=>{if(o.st.s==="open")return;pos++;
- let q=o.st.q||0;(o.st.alt||[]).forEach(x=>q+=+x.a||+x.n||0);if(stIsStk(o.x))stk+=q})});return{pos,stk,pk,z}}
+ let q=o.st.q||0;(o.st.alt||[]).forEach(x=>q+=+x.n||0);if(stIsStk(o.x))stk+=q})});return{pos,stk,pk,z}}
 function stPue(a,b){let n=0,ok=0,sh=0;stPacks().forEach(p=>{if(pkNoH(p))return;const H=pkH(p);if(!H.fin||!stIn(H.fin.t,a,b))return;n++;if(pkDay(H.fin.t)<=pkHDay(p))ok++;if(typeof pkShifted==="function"&&pkShifted(p))sh++});return{n,ok,sh}}
 function stAbw(a,b){let n=0,alt=0,less=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>stItemsOf(f.p,f.z).forEach(o=>{if(!stDev(o))return;n++;if((o.st.alt||[]).length)alt++;else if(o.st.s==="part"||(o.st.q||0)<o.st.need)less++}));return{n,alt,less}}
 const stRet=(a,b)=>stRets().filter(r=>r.closed&&stIn(r.closedT,a,b));
