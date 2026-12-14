@@ -707,3 +707,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.209 – Packscheinnummer 0
 - Fall (14.12.): PL schickte einen Packschein mit Nr. 0. Die App fand eine andere Packliste mit Nr. 0 (Packlisten-ID „0“) und wollte sie ersetzen („Packschein schon da“), obwohl der Auftrag ein anderer war.
 - pkUpload: Nr. ohne Ziffer 1–9 (0, 00, leer) = keine Nummer → `P.ps=""`, ID `A<Auftrag>` (wenn schon vergeben: `A<Auftrag>-<Zeit>`, über `P._id` an pkConfirm, beim Speichern entfernt). Vergleich mit gleicher Nummer und pkMainFor nur mit echter Nummer; gleicher Auftrag → normaler Vergleich (Ersetzen / Zusatz / eigene). Zusatz ohne Nummer heißt „ohne Nr. 1“, „ohne Nr. 2“ … Test `tests/ps0_t.js`.
+
+## 1.210 – Statistik (nur Admins) – stat.js, nach dx.js
+- Entwurf https://claude.ai/artifact/BdrpkYpnNcaev32FRygqVg (Jürgen: „Der Durchschnitt … weglassen. Sonst super. Baue es ein.“). Einstieg: Karte „Berichte und Listen“, Zeile „Statistik“ nur bei `owner`; view "stat" (Route in build.py).
+- Woche/Monat/Jahr + ‹ ›, eine Kennzahl per Auswahlliste (in localStorage `tpc_stat` gemerkt): Aufträge (Artikel gesamt in Stück – nur Einheit Stk –, Positionen, mit Zusatz, Verlängerungen), Packscheine (Haupt/Zusatz/geändert), Aufträge pro Projektleiter (Rangliste), Hergerichtet, Pünktlich (fin am/vor pkHDay), Abweichungen (pkDevRow), Retourscheine (+ Stück zurück), Dispo abgelaufen (Endretoure nach Dispo-Ende), Reparaturen (rz, Fremdverschulden), Defekte, Ersatzteile (etData), Fehlmaterial ausgetragen, Ausgemustert.
+- Zählt: Aufträge/Packscheine/PL nach Dispo-Beginn; Rest nach Ereignis-Datum (Hinweis unter der Karte). Vergleich zum Zeitraum davor. PDF (pdf-lib, A4) mit Zahl, Vergleich, Balken, Details. Test `tests/stat_t.js`.
