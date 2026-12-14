@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.208";
+<script>const APPV="1.209";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -1502,25 +1502,29 @@ async function pkUpload(files){for(const f of files){let P;const b=$("#pkup");if
   try{P=await pkRead(f)}catch(e){console.warn("Packliste",e);if(b){b.disabled=false;b.textContent="Packliste hochladen (PDF)"}
    errBox(e&&e.pkFile?pkFileMsg(f,e.message):/Packliste|Auftragsnummer|Positionen/.test(String(e&&e.message))?"„"+f.name+"“ sieht nicht wie eine epirent-Packliste aus.":"Die PDF konnte nicht gelesen werden ("+String(e&&e.message||e).slice(0,80)+"). Bitte nochmal versuchen – wenn es wieder nicht geht, den Anhang zuerst speichern und von dort hochladen.");continue}
   if(b){b.disabled=false;b.textContent="Packliste hochladen (PDF)"}
-  pkUpHi="";pkUpArt=null;const id=P.ps||("A"+pkDig(P.ord)),cur=packs.find(x=>x.id===id||(P.ps&&String(x.ps)===String(P.ps))),main=cur?null:pkMainFor(P,id);
+  pkUpHi="";pkUpArt=null;
+  /* 1.209: Packscheinnummer 0 / leer = keine Nummer (PL schickt manchmal Packscheine mit Nr. 0) → nie mit einem anderen „0“-Packschein verwechseln */
+  if(!/[1-9]/.test(String(P.ps||"")))P.ps="";
+  let id=P.ps||("A"+pkDig(P.ord));if(!P.ps&&packs.some(x=>x.id===id))id+="-"+Date.now().toString(36);P._id=id;
+  const cur=packs.find(x=>x.id===id||(P.ps&&String(x.ps)===String(P.ps))),main=cur?null:pkMainFor(P,id);
   /* 1.89: gleicher Auftrag schon da -> Vergleich: geändert (ersetzt) / Zusatz / eigene Packliste (pkchg.js) */
   let ok;if(cur||main){const r=await pkChgDlg(P,cur||main,!!cur);if(!r)continue;
    if(r.mode==="rep"){await pkReplace(cur||main,P,r.inc||[]);await pkHiUp(cur||main,null);continue}if(r.mode==="repz"){await pkReplaceZ(main,r.zps,P);await pkHiUp(main,P.ps);continue}ok=r.mode==="zus"?"zus":true}
   else{ok=await pkConfirm(P,null);if(!ok)continue}
-  if(ok==="zus"){const day=await pkZAskDay(P,main);if(!day)continue;
+  if(ok==="zus"){if(!P.ps)P.ps="ohne Nr. "+((main.zus||[]).filter(z=>/^ohne Nr/.test(String(z.ps))).length+1);const day=await pkZAskDay(P,main);if(!day)continue;
    try{const zus=(main.zus||[]).filter(z=>String(z.ps)!==String(P.ps)).concat([{ps:P.ps,ev:P.ev,t:Date.now(),by:me,...tabAs("by"),pos:P.pos,v:2}]);
     await db.doc("pack/"+main.id).update({zus});const zk=pkZK(P.ps),xp=typeof pkXApply==="function"?pkXApply(main,pkH(main),pkItems({...main,zus}).filter(o=>o.z===String(P.ps))):{},xn=Object.keys(xp).filter(k=>/^h_/.test(k)).length;
     await pkHSet(main,{["zd_"+zk]:{d:day,by:me,...tabAs("by"),t:Date.now()},["zf_"+zk]:{t:0},...xp});
  await pkHiUp(main,P.ps);
     toast("Zusatz angehängt – herrichten "+pkWd(pkFromYmd(day))+(xn?" · "+xn+(xn===1?" Position":" Positionen")+" mit zusätzlich Mitgegebenem verrechnet":""),1)}catch(e){console.error(e);errBox("Speichern fehlgeschlagen. Hast du das Recht „Packlisten hochladen“?")}continue}
-  try{const ua=pkUpArt;pkUpArt=null;await db.doc("pack/"+id).set({...P,zus:[],by:me,...tabAs("by"),t:Date.now(),...(ua?{art:ua.art,von:ua.von||"",artBy:me,artT:Date.now()}:{})});await pkHiUp({id},null);
+  try{const ua=pkUpArt;pkUpArt=null;const {_id:_pi,...P2}=P;await db.doc("pack/"+id).set({...P2,zus:[],by:me,...tabAs("by"),t:Date.now(),...(ua?{art:ua.art,von:ua.von||"",artBy:me,artT:Date.now()}:{})});await pkHiUp({id},null);
    toast(ua?(ua.art==="bst"?"Packliste gespeichert – nicht herrichten (von Baustelle)":"Verlängerung gespeichert – nicht herrichten"):"Packliste gespeichert",1);if(ua&&ua.art==="verl"&&ua.von)await pkVerlExtra(P,ua.von)}catch(e){console.error(e);errBox("Speichern fehlgeschlagen. Hast du das Recht „Packlisten hochladen“?")}}}
 /* Gibt es schon eine Packliste mit derselben Auftragsnummer (anderer Packschein)? -> Zusatz. Bereits angehängter Zusatz mit gleicher Nummer -> derselbe Haupt-Packschein */
-function pkMainFor(P,id){const o=pkDig(P.ord);if(!o||packs.some(x=>x.id===id||String(x.ps)===String(P.ps)))return null;
- const z=packs.find(x=>(x.zus||[]).some(q=>String(q.ps)===String(P.ps)));if(z)return z;
+function pkMainFor(P,id){const o=pkDig(P.ord);if(!o||packs.some(x=>x.id===id||(P.ps&&String(x.ps)===String(P.ps))))return null;
+ const z=P.ps?packs.find(x=>(x.zus||[]).some(q=>String(q.ps)===String(P.ps))):null;if(z)return z;
  return packs.filter(x=>pkDig(x.ord)===o).sort((a,b)=>(a.t||0)-(b.t||0))[0]||null}
-function pkConfirm(P,main){return new Promise(res=>{const id=P.ps||("A"+pkDig(P.ord)),old=packs.find(x=>x.id===id),f=P.pos.filter(x=>x.f>0).length,o=document.createElement("div");o.className="ov";
- const mf=main&&(packh[main.id]||{}).fin,again=main&&(main.zus||[]).some(q=>String(q.ps)===String(P.ps));
+function pkConfirm(P,main){return new Promise(res=>{const id=P._id||P.ps||("A"+pkDig(P.ord)),old=packs.find(x=>x.id===id),f=P.pos.filter(x=>x.f>0).length,o=document.createElement("div");o.className="ov";
+ const mf=main&&(packh[main.id]||{}).fin,again=main&&P.ps&&(main.zus||[]).some(q=>String(q.ps)===String(P.ps));
  o.innerHTML='<div class="card" style="width:100%;max-width:420px;margin:0;max-height:90vh;overflow:auto"><b>'+(main?'Zusatz-Packschein erkannt':'Packliste erkannt')+'</b>'+
   '<div class="pkkv"><span>Veranstaltung</span><b>'+esc(P.ev||"–")+'</b><span>Auftrag</span><b>'+esc(P.ord||"–")+'</b><span>Packschein</span><b>'+esc(P.ps||"–")+'</b><span>Projektleiter</span><b>'+esc(shortName(P.pl)||"–")+'</b><span>Dispo Beginn</span><b>'+pkD(P.db)+'</b><span>Dispo Ende</span><b>'+pkD(P.de)+'</b></div>'+
   '<p style="margin:8px 0">'+pkPosN(P.pos.length)+(f?', davon <span class="pkfr">'+f+' mit Fremdmiete</span>':'')+'</p>'+
@@ -2055,7 +2059,7 @@ function pkArtDlg(p){if(!can("pk_b"))return;const o=document.createElement("div"
  o.querySelector("#pkao").onclick=async()=>{if(st.art==="verl"&&!st.von)return errBox("Bitte den Auftrag wählen, der verlängert wird.");const v={art:st.art==="norm"?"":st.art,von:st.art==="norm"?"":st.von||""};
   if(v.art===(p.art||"")&&v.von===(p.von||"")){o.remove();return}o.remove();await pkArtSave(p,v);if(v.art==="verl"&&v.von)await pkVerlExtra(p,v.von)}}
 /* Verlängerung mit mehr Material als im Original → das Mehr als Zusatz am Original herrichten */
-async function pkVerlExtra(P,vonId){const v=packs.find(x=>x.id===vonId);if(!v)return;const r=pkRoot(v),pid=P.ps||P.id;if((r.zus||[]).some(z=>String(z.verl||"")===String(pid)))return;
+async function pkVerlExtra(P,vonId){const v=packs.find(x=>x.id===vonId);if(!v)return;const r=pkRoot(v),pid=P.ps||P._id||P.id;if((r.zus||[]).some(z=>String(z.verl||"")===String(pid)))return;
  const A=pkArtAgg(pkPosAll(r)),B=pkArtAgg(P.pos),extra=[];let i=0;Object.keys(B).forEach(k=>{const d=B[k].n-(A[k]?A[k].n:0);if(d>0){const x=B[k].x;extra.push({p:"V"+(++i),n:d,u:x.u||"Stk",t:x.t,a:x.a||"",f:0})}});
  if(!extra.length)return;const zP={...P,ps:pid,pos:extra};
  const ok=await new Promise(res=>ask2("Die Verlängerung hat mehr Material als das Original ("+extra.map(x=>pkNum(x.n)+" "+(x.u||"Stk")+" "+pkName(x)).join(", ")+"). Als Zusatz beim Original herrichten?","Ja, als Zusatz","Nein",()=>res(true),()=>res(false)));if(!ok)return;

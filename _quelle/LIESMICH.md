@@ -703,3 +703,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## Sicherung 5.12. (keine App-Version)
 - Nächtliche Sicherung schlug am 1., 2. und 5.12. fehl: `sicherung_docs` → 500 „statement timeout“ (57014), weil 200 Einträge pro Abruf mit Fotos/OCR-Bildern zu groß wurden. `sicherung/sichern.mjs`: holt jetzt 100 pro Abruf, bei Zeitgrenze an derselben Stelle halb so viele (bis 1), danach wieder mehr. Im Repo lager-sicherung- eingespielt, von Hand gestartet: 1663 Einträge, 9 Benutzer, erfolgreich.
+
+## 1.209 – Packscheinnummer 0
+- Fall (14.12.): PL schickte einen Packschein mit Nr. 0. Die App fand eine andere Packliste mit Nr. 0 (Packlisten-ID „0“) und wollte sie ersetzen („Packschein schon da“), obwohl der Auftrag ein anderer war.
+- pkUpload: Nr. ohne Ziffer 1–9 (0, 00, leer) = keine Nummer → `P.ps=""`, ID `A<Auftrag>` (wenn schon vergeben: `A<Auftrag>-<Zeit>`, über `P._id` an pkConfirm, beim Speichern entfernt). Vergleich mit gleicher Nummer und pkMainFor nur mit echter Nummer; gleicher Auftrag → normaler Vergleich (Ersetzen / Zusatz / eigene). Zusatz ohne Nummer heißt „ohne Nr. 1“, „ohne Nr. 2“ … Test `tests/ps0_t.js`.
