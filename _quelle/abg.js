@@ -30,7 +30,7 @@ function abgBal(p,ov){if(p&&p.art==="verl"&&pkRoot(p)!==p)return{p,L:[],R:[],mis
  if(ov&&!ov.id)Object.values(ov.items||{}).forEach(i=>{const c=artCode(i.nr);if(i.g==="Zubehör"&&!abgInPk(M,c,i.name))return;get(abgKey(c,i.name),c,i.name).back0+=+i.q||0});
  /* 1.118: Material, das direkt an eine andere Baustelle weitergeht („Von Baustelle“ mit diesem Auftrag als Quelle), zählt hier als zurück */
  packs.forEach(b=>{if(b.art!=="bst"||b.von!==p.id)return;(b.pos||[]).forEach(x=>{const own=Math.max(0,(+x.n||0)-(+x.f||0)),c=artCode(x.a),e=get(abgKey(c,pkName(x)),c,pkName(x));e.back0+=own;e.weit=(e.weit||0)+own})});
- ABZ.forEach(z=>{if(z.from===p.id)get(z.k,z.code,z.name).zout+=+z.q||0;if(z.to===p.id)get(z.k,z.code,z.name).zin+=+z.q||0});
+ ABZ.forEach(z=>{if(z.undone)return;if(z.from===p.id)get(z.k,z.code,z.name).zout+=+z.q||0;if(z.to===p.id)get(z.k,z.code,z.name).zin+=+z.q||0});
  const L=Object.values(M).filter(e=>e.soll||e.back0||e.fr||e.zin||e.zout||e.l55);L.forEach(e=>{e.back=Math.max(0,e.back0-e.zout+e.zin);e.via55=Math.min(e.l55,Math.max(0,e.back-e.soll-e.fr))});
  const miss=L.filter(e=>e.soll>e.back),more=L.filter(e=>e.back>e.soll+e.fr+e.l55);
  const ends=R.filter(rIsEnd),hasEnd=ends.length>0,endR=ends.sort((a,b)=>(b.closedT||0)-(a.closedT||0))[0]||null;
@@ -151,10 +151,10 @@ function pkAbgView(){const p=packs.find(x=>x.id===curPack);if(!p||!abgOk()){view
  const ev=[{t:p.db||p.t,l:"Packliste raus",s:"Packschein "+(p.ps||"–")+(pkProg(p).fin?" · hergerichtet von "+esc(nm(H.fin.by)):""),n:"↑ "+(B.raus-abgZusOut(p)),c:"out"}];
  (p.zus||[]).forEach(z=>ev.push({t:z.t||p.t,l:"Nachlieferung",s:"Zusatz-Packschein "+(z.ps||"–"),n:"↑ "+abgZusOut(p,z.ps),c:"out"}));
  B.R.forEach(r=>ev.push({t:abgRetT(r),l:abgRetLbl(r),s:esc(nmA(r,r.closed?"closedBy":"by")),n:"↓ "+abgRetN(r),c:"in",ret:r.id}));
- ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push({t:z.t,l:z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"anderen Auftrag"):"Zugeordnet von "+(o?o.ev||o.ord:"anderem Auftrag"),s:z.q+"× "+z.name+" · "+nmA(z,"by"),n:(z.from===p.id?"− ":"+ ")+z.q,c:"zu"})});
+ ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push({t:z.t,u:!!z.undone,l:(z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"anderen Auftrag"):"Zugeordnet von "+(o?o.ev||o.ord:"anderem Auftrag")),s:esc(z.q+"× "+z.name+" · "+nmA(z,"by"))+(z.undone?' · <span class="abgundo">rückgängig gemacht von '+esc(nmA(z.undone,"by"))+", "+pkDM(z.undone.t)+"</span>":""),n:(z.from===p.id?"− ":"+ ")+z.q,c:"zu"})});
  if(typeof askEv==="function")askEv(p).forEach(x=>ev.push(x));
  ev.sort((a,b)=>(a.t||0)-(b.t||0));
- const verl='<section class="abgcard"><b class="abglh">Verlauf</b>'+ev.map(x=>'<'+(x.ret?'button type="button" data-abgr="'+esc(x.ret)+'"':'div')+' class="abgev"><span class="abgd">'+pkDM(x.t)+'</span><span class="abgt"><b>'+esc(x.l)+'</b><small>'+x.s+'</small></span><b class="abgn '+x.c+'">'+esc(x.n)+'</b></'+(x.ret?'button':'div')+'>').join("")+'</section>';
+ const verl='<section class="abgcard"><b class="abglh">Verlauf</b>'+ev.map(x=>'<'+(x.ret?'button type="button" data-abgr="'+esc(x.ret)+'"':'div')+' class="abgev'+(x.u?' undo':'')+'"><span class="abgd">'+pkDM(x.t)+'</span><span class="abgt"><b>'+esc(x.l)+'</b><small>'+x.s+'</small></span><b class="abgn '+x.c+'">'+esc(x.n)+'</b></'+(x.ret?'button':'div')+'>').join("")+'</section>';
  const ord=e=>e.soll>e.back?0:e.back>e.soll+e.fr+e.l55?1:2;
  const arts='<section class="abgcard"><div class="abglh" style="display:flex"><b style="flex:1">Artikel</b><small class="mute">raus · zurück</small></div>'+B.L.slice().sort((a,b)=>ord(a)-ord(b)||String(a.name).localeCompare(String(b.name),"de")).map(e=>{
   const f=e.soll-e.back,z=e.back-e.soll-e.fr-e.l55,fo=f>0?fmOpenQ(p,e):0,tag=f>0?(fo>0?abgTag("fehlt "+fo,"red"):fmAusN(p.id,e.k)?abgTag("auszutragen","or"):abgTag("geklärt ✓","ok")):z>0?abgTag(z+" zu viel","or"):!e.soll&&e.l55&&!e.back?abgTag("Lager 55","grey"):abgTag("passt ✓","ok"),sub=[];
@@ -186,17 +186,17 @@ function abgZvView(){if(!abgOk()){view="start";return startView()}$("#t").textCo
     '<div class="abgnone">Kein Vorschlag – fehlt derzeit nirgends. Fehlt es später irgendwo, erscheint hier ein Vorschlag.</div>')+
    (note?'<div class="abgnote">✎ '+esc(note.txt)+' · '+esc(nmA(note,"by"))+', '+fmt(note.t).slice(0,6)+'</div>':'')+
    '<div class="abgbtnr">'+(o.p.pl?'<button class="btn ghost s" type="button" data-zask="'+i+'" data-zaskp="'+esc(o.p.id)+'">Nachfrage an PL</button>':'')+'<button class="btn ghost s" type="button" data-zoth="'+i+'">Anderer Auftrag …</button><button class="btn ghost s" type="button" data-znote="'+i+'">Notiz</button></div></section>'};
- const done=ABZ.slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,20);
+ const done=ABZ.filter(z=>!z.undone).slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,20);
  $("#app").innerHTML='<p class="mute" style="margin:0 0 10px;line-height:1.45">Kam irgendwo mehr zurück als rausging, zeigt die App, wo derselbe Artikel fehlt. Zugeordnet wird erst, wenn du es bestätigst – bis dahin bleibt alles, wie es ist.</p>'+
   (L.length?L.map(card).join(""):'<div class="card mute">Nichts offen. Nirgends kam mehr zurück als rausging.</div>')+
-  (done.length?'<section class="abgcard"><b class="abglh">Bestätigt · '+ABZ.length+'</b>'+done.map(z=>{const f=packs.find(x=>x.id===z.from),t=packs.find(x=>x.id===z.to);
+  (done.length?'<section class="abgcard"><b class="abglh">Bestätigt · '+ABZ.filter(z=>!z.undone).length+'</b>'+done.map(z=>{const f=packs.find(x=>x.id===z.from),t=packs.find(x=>x.id===z.to);
    return '<div class="abgev"><span class="abgt"><b>'+z.q+'× '+esc(z.name)+' → '+esc(t?t.ev||t.ord:"?")+'</b><small>kam mit '+esc(f?f.ev||f.ord:"?")+' · '+esc(nmA(z,"by"))+', '+fmt(z.t).slice(0,6)+'</small></span><button class="btn ghost s" type="button" data-zundo="'+esc(z.id)+'">Rückgängig</button></div>'}).join("")+'</section>':'');
  const zuo=(o,c,q)=>!can("abg_z")?toast("Zuordnen darf nur, wer das Recht „Zuordnen“ hat.",1):ask(q+"× "+o.e.name+" zu "+(c.ev||c.ord)+" zuordnen? Dann zählt es dort als zurück und bei "+(o.p.ev||o.p.ord)+" nicht mehr als zu viel.",()=>rSave(()=>db.doc("abzu/"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)).set({k:o.e.k,code:o.e.code||"",name:o.e.name,q,from:o.p.id,to:c.id,by:me,t:Date.now()}),"Zugeordnet"));
  document.querySelectorAll("[data-zuo]").forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.zuo.split("|").map(Number),o=L[i],c=abgCands(o.p,o.e,o.q)[j];if(c)zuo(o,c.p,Math.min(o.q,c.fehlt))});
  document.querySelectorAll("[data-zask]").forEach(b=>b.onclick=()=>jvAskPlP(L[+b.dataset.zask].p));
  document.querySelectorAll("[data-zoth]").forEach(b=>b.onclick=()=>{const o=L[+b.dataset.zoth];abgPickPack(o.p,c=>zuo(o,c,o.q))});
  document.querySelectorAll("[data-znote]").forEach(b=>b.onclick=()=>{const o=L[+b.dataset.znote],nk=o.p.id+"|"+o.e.k;tDlg("Notiz zu "+o.q+"× "+o.e.name,(ABN[nk]||{}).txt||"",v=>rSave(()=>db.doc("abno/"+nk.replace(/[^A-Za-z0-9_|:-]/g,"_")).set({txt:v,by:me,t:Date.now()}),"Notiz gespeichert"))});
- document.querySelectorAll("[data-zundo]").forEach(b=>b.onclick=()=>!can("abg_z")?toast("Zurücknehmen darf nur, wer das Recht „Zuordnen“ hat.",1):ask("Zuordnung zurücknehmen?",()=>rSave(()=>db.doc("abzu/"+b.dataset.zundo).delete(),"Zurückgenommen")))}
+ document.querySelectorAll("[data-zundo]").forEach(b=>b.onclick=()=>!can("abg_z")?toast("Zurücknehmen darf nur, wer das Recht „Zuordnen“ hat.",1):ask("Zuordnung zurücknehmen?",()=>rSave(()=>db.doc("abzu/"+b.dataset.zundo).update({undone:{by:me,t:Date.now()}}),"Zurückgenommen")))}
 function abgPickPack(not,cb){const o=document.createElement("div");o.className="ov";const P=packs.filter(p=>p.id!==not.id).sort((a,b)=>(b.de||0)-(a.de||0));
  o.innerHTML='<div class="card" style="width:100%;max-width:420px;margin:0;max-height:88vh;display:flex;flex-direction:column"><b>Zu welchem Auftrag?</b><input id="abgq" placeholder="Auftragsnummer oder Veranstaltung" style="margin:8px 0"><div id="abgpl" style="overflow:auto;flex:1"></div><button class="btn ghost" id="abgpx" style="margin-top:8px">Abbrechen</button></div>';
  document.body.appendChild(o);const q=o.querySelector("#abgq"),box=o.querySelector("#abgpl");
@@ -260,12 +260,12 @@ async function abgXlMake(p){if(!window.ExcelJS)throw new Error("Excel-Bibliothek
   const zd=o.z?(p.zus||[]).find(z=>String(z.ps)===o.z):null;if(q)ev.push([zd?zd.t||p.t:p.db||p.t,zd?"Nachlieferung "+o.z:"Packliste raus",pkName(x),q,h&&h.by?nmA(h,"by"):""]);
   if(st.s!=="open")(st.alt||[]).forEach(a=>ev.push([zd?zd.t||p.t:p.db||p.t,"Alternative",a.t,+a.n||0,h&&h.by?nmA(h,"by"):""]))});
  B.R.forEach(r=>Object.values(rIt(r)).forEach(i=>{if((i.g!=="Zubehör"||B.L.some(e=>e.code&&e.code===artCode(i.nr)&&e.soll))&&+i.q)ev.push([abgRetT(r),abgRetLbl(r),i.name,-(+i.q),nmA(r,r.closed?"closedBy":"by")])}));
- ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push([z.t,z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"?"):"Zugeordnet von "+(o?o.ev||o.ord:"?"),z.name,z.from===p.id?+z.q:-z.q,nmA(z,"by")])});
+ ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push([z.t,(z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"?"):"Zugeordnet von "+(o?o.ev||o.ord:"?"))+(z.undone?" – rückgängig gemacht ("+nmA(z.undone,"by")+", "+fmt(z.undone.t)+")":""),z.name,z.undone?0:(z.from===p.id?+z.q:-z.q),nmA(z,"by")])});
  ev.sort((a,b)=>(a[0]||0)-(b[0]||0)).forEach((e,i)=>{const r=wv.addRow([fmt(e[0]),e[1],e[2],e[3]>0?"↑ "+e[3]:"↓ "+(-e[3]),e[4]]);r.eachCell({includeEmpty:true},(c,n)=>{c.border=bd;if(i%2)c.fill=fill("FFF6F8FB");if(n===4)c.alignment={horizontal:"center"}})});
  const wz=wb.addWorksheet("Zu viel – Zuordnungen");wz.columns=[{width:30},{width:9},{width:28},{width:40},{width:22}];kopf(wz);head(wz,["Artikel","Menge","Status","Auftrag / Vorschlag","Wer / Wann"]);
  B.more.forEach(e=>{const z=e.back-e.soll-e.fr-e.l55,C=abgCands(p,e,z);wz.addRow([e.name,z,"offen – zu viel hier",C.length?"Vorschlag: "+C.slice(0,3).map(c=>(c.p.ev||c.p.ord)+" (fehlen "+c.fehlt+")").join(", "):"kein Vorschlag",""]).eachCell(c=>c.border=bd)});
  B.miss.forEach(e=>{const M=abgMoreElse(p,e);if(M.length)wz.addRow([e.name,e.soll-e.back,"fehlt hier – Vorschlag",M.slice(0,3).map(m=>m.q+" zu viel bei "+(m.p.ev||m.p.ord)).join(", "),""]).eachCell(c=>c.border=bd)});
- ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));wz.addRow([z.name,z.q,"bestätigt",(z.from===p.id?"an ":"von ")+(o?o.ev||o.ord:"?"),nmA(z,"by")+", "+fmt(z.t)]).eachCell(c=>c.border=bd)});
+ ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));wz.addRow([z.name,z.q,z.undone?"rückgängig gemacht ("+nmA(z.undone,"by")+", "+fmt(z.undone.t)+")":"bestätigt",(z.from===p.id?"an ":"von ")+(o?o.ev||o.ord:"?"),nmA(z,"by")+", "+fmt(z.t)]).eachCell(c=>c.border=bd)});
  if(wz.rowCount<=5)wz.addRow(["Nichts zu viel, keine Zuordnungen."]);
  try{if(typeof dfaXlAdd==="function")await dfaXlAdd(wb,dfaDefs(p,null))}catch(e){console.warn(e)}/* 1.190: Blatt „Defekte“, wenn alle erledigt */
  const buf=await wb.xlsx.writeBuffer(),fn="Abgleich_"+String(p.ev||p.ord||"Auftrag").replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date().toISOString().slice(0,10)+".xlsx";

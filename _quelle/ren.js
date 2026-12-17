@@ -32,3 +32,6 @@ if(typeof askEv==="function"){const _evAsk=askEv;askEv=function(p){return _evAsk
 const _zvRen=abgZvView;abgZvView=function(){const r=_zvRen.apply(this,arguments);try{if(!can("abg_z")){let n=0;document.querySelectorAll("[data-zuo],[data-zoth],[data-zundo]").forEach(b=>{b.remove();n++});
  if(n&&!document.querySelector(".zrno"))($("#app .card")||$("#app")).insertAdjacentHTML("afterbegin",'<div class="zrno">Zuordnen darf nur, wer das Recht „Zuordnen“ hat. Vorschläge ansehen, Notizen und Nachfragen gehen trotzdem.</div>')}}catch(e){}return r};
 (function(){const c=document.createElement("style");c.textContent='.zrno{background:#fff6e0;border:1px solid #f0d48a;color:#5a4300;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .zrno{background:#8a4b0c;border-color:#a8601a;color:#fff}}';document.head.appendChild(c)})();
+
+/* 1.223: zurückgenommene Zuordnungen bleiben im Verlauf, durchgestrichen + „rückgängig gemacht“ (abzu.undone={by,t} statt löschen) */
+(function(){const c=document.createElement("style");c.textContent='.abgev.undo .abgt b,.abgev.undo .abgn{text-decoration:line-through;opacity:.55}.abgundo{color:var(--bad,#b3261e);font-weight:600;text-decoration:none}';document.head.appendChild(c)})();

@@ -751,3 +751,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.222 – Recht „Zuordnen“ (abg_z)
 - Anlass (17.12., per Sprache): eine Kollegin am Lager-Tablet konnte „Zu viel zurück“ anderen Baustellen zuordnen. Neues Recht „Zuordnen“ in Benutzerverwaltung → Abgleich (RK + rMx). Ohne Recht (Admin darf immer): in „Zu viel zurück“ (abgZvView) keine Knöpfe „Zu … zuordnen“, „Anderer Auftrag …“, „Rückgängig“ + gelber Hinweis; zuo/zundo prüfen zusätzlich. Vorschläge ansehen, Notiz, Nachfrage gehen weiter. Nur in der App geprüft (abzu-Tabelle unverändert, wie abg_p). Recht gilt für das angemeldete Konto – am Lager-Tablet also für dessen Titel (Lagerarbeiter), egal welcher Name gewählt ist. Test `tests/abgz_t.js`.
+
+## 1.223 (17.12., per Sprache)
+- Nach „Herrichten abgeschlossen“ / „Zusatz hergerichtet“ mit Abweichungen keine Frage „Soll … eine Info bekommen?“ mehr – die PL sehen die Abweichungen in der App. (pkMail bleibt über das Menü erreichbar.)
+- Zuordnung „Rückgängig“ löscht nicht mehr, sondern setzt abzu.undone={by,t}: zählt nicht mehr (abgBal, „Bestätigt“), bleibt aber im Verlauf durchgestrichen mit „rückgängig gemacht von …, TT.MM.“; Excel-Verlauf/Zuordnungen mit Vermerk. Früher gelöschte Zuordnungen sind weg (nichts mehr zum Anzeigen). Test in `tests/abgz_t.js`.

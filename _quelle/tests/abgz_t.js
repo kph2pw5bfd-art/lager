@@ -12,6 +12,12 @@ async function run(b,admin){const ctx=await b.newContext({viewport:{width:390,he
  await p.goto("https://app.test/");await p.waitForTimeout(1200);await p.mouse.click(200,400);await p.waitForTimeout(400);
  await p.evaluate(()=>go("abgzv"));await p.waitForTimeout(400);
  const n=await p.evaluate(()=>document.querySelectorAll("[data-zuo],[data-zoth]").length),h=!!(await p.$(".zrno"));
- if(admin)ok("Admin: Zuordnen-Knöpfe da",n>0&&!h,n);else{ok("Lagerarbeiter ohne Recht: keine Knöpfe + Hinweis",n===0&&h,n);await p.screenshot({path:S+"abgz.png"})}
+ if(admin){ok("Admin: Zuordnen-Knöpfe da",n>0&&!h,n);
+  await p.evaluate(()=>{window.ask=(q,y)=>y()});await p.click("[data-zuo]");await p.waitForTimeout(500);
+  const z=await p.evaluate(()=>[ABZ.length,abgBal(packs.find(x=>x.id==="B")).L[0].back]);ok("zugeordnet: B bekommt 3",z[0]===1&&z[1]===3,JSON.stringify(z));
+  await p.evaluate(()=>go("abgzv"));await p.waitForTimeout(300);await p.click("[data-zundo]");await p.waitForTimeout(500);
+  const u=await p.evaluate(()=>[ABZ.length,!!ABZ[0].undone,abgBal(packs.find(x=>x.id==="B")).L[0].back]);ok("rückgängig: bleibt gespeichert, zählt nicht",u[0]===1&&u[1]&&u[2]===0,JSON.stringify(u));
+  await p.evaluate(()=>{curPack="B";go("pkabg")});await p.waitForTimeout(400);
+  ok("Verlauf: durchgestrichen + rückgängig gemacht",!!(await p.$(".abgev.undo"))&&/rückgängig gemacht von/.test(await p.textContent("#app")));await p.screenshot({path:S+"undo.png",fullPage:true})}else{ok("Lagerarbeiter ohne Recht: keine Knöpfe + Hinweis",n===0&&h,n);await p.screenshot({path:S+"abgz.png"})}
  ok((admin?"Admin":"User")+": keine JS-Fehler",!errs.length,J(errs));await ctx.close()}
 (async()=>{const b=await chromium.launch();await run(b,true);await run(b,false);console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();
