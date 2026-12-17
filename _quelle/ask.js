@@ -43,7 +43,21 @@ async function rFotoFiles(r){const F=r.fotos||[],out=[],base=String(r.ev||"Retou
 if(typeof abgMailOpt==="function"){const _amo=abgMailOpt;abgMailOpt=function(r){const h=_amo.apply(this,arguments),n=(r&&r.fotos||[]).length;if(!n)return h;
  const fo='<label class="abgchkl"><input type="checkbox" id="mtfo" checked><span>Fotos einzeln anhängen ('+n+')<small class="mute">zusätzlich zu den Fotos in der Excel</small></span></label>';
  return h?h.replace(/<\/div>$/,fo+"</div>"):'<div class="abgbox" style="margin:10px 0"><b class="abglh">Anhänge</b>'+fo+'</div>'}}
-function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretoure gefunden.",1);rMailAsk(r);setTimeout(()=>{const m=document.getElementById("mto");if(m&&p.pl)m.value=p.pl;const a=document.getElementById("mtabg");if(a)a.checked=true},30)}
+/* 1.218 (Jürgen 17.12.: „Den Retourschein lass weg. Nur den Abgleich und die Fotos … sobald man klickt, lädt das Mail herunter“):
+   Klick → Abgleich-Excel + Fotos (einzeln) → .eml (X-Unsent) wird sofort heruntergeladen; öffnen = fertige Outlook-Mail mit Anhängen. */
+async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretoure gefunden.",1);
+ const b=document.querySelector('[data-askmail="'+p.id+'"]'),old=b?b.innerHTML:"";if(b){if(b.disabled)return;b.disabled=true;b.textContent="Mail wird erstellt …"}
+ try{const dl=typeof claude!=="undefined"&&claude.use?await claude.use("downloads"):null,ax=typeof abgXlFile==="function"?await abgXlFile(r):null,fo=await rFotoFiles(r);
+  if(!ax&&!fo.length)return toast("Abgleich konnte nicht erstellt werden.",1);
+  const files=(ax?[ax.file]:[]).concat(fo),vn=String(p.pl||"").split(" ")[0];
+  const body="Hallo"+(vn?" "+vn:"")+",\n\nanbei der Abgleich zu Auftrag "+(p.ord||"–")+" – "+(p.ev||"")+"."+(ax?ax.txt:"")+
+   (fo.length?"\n\n"+(fo.length===1?"1 Foto":fo.length+" Fotos")+" vom Retourschein im Anhang.":"")+(r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nLiebe Grüße\n"+meName();
+  const f=await rEmlFile(files,"Abgleich Auftrag "+(p.ord||"")+" – "+(p.ev||""),body,"");
+  if(dl)await dl.save({filename:f.name,data:f});else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  try{await rMarkSent(r,p.pl||"")}catch(e){}
+  toast("Mail heruntergeladen – öffnen, Empfänger eintragen, senden.",1)}
+ catch(e){if(e&&e.code==="declined")return;console.error(e);toast("Mail konnte nicht erstellt werden.",1)}
+ finally{if(b){b.disabled=false;b.innerHTML=old}}}
 function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmail]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.askmail);if(p)askMailPr(p)},true);
 const _askAbg2=pkAbgView;pkAbgView=function(){const r=_askAbg2.apply(this,arguments);try{const pr=$("#abgpr"),p=packs.find(x=>x.id===curPack);if(pr&&p){const h=askMailBtn(p),c=pr.closest(".abgchk")||pr.parentElement;if(h&&c&&!document.querySelector("[data-askmail]"))c.insertAdjacentHTML("afterend",'<div class="askmw">'+h+'</div>')}}catch(e){}return r};

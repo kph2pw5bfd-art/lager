@@ -736,3 +736,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.217 – Am PC: Anhänge herunterladen + normale Mailvorlage
 - Jürgen: „Nein, so will ich das nicht. Mach bitte eine normale Mailvorlage dafür und lade die Anhänge in der App herunter. Ich zieh sie mir dann in die Mail hinein.“ → .eml-Weg entfernt (Knopf weg; `rEmlFile` bleibt ungenutzt im Code). rShareFiles: am PC (kein iPhone/iPad/Android) ohne Zwischenfenster alle Anhänge speichern und mailto mit Betreff, Text und Liste „Anhänge:“ öffnen. Handy/Tablet: Teilen wie bisher, sonst Fenster mit „Jetzt teilen“ / „Anhänge herunterladen + Mail öffnen“.
+
+## 1.218 – „Mail an … · Abgleich + Fotos“ = sofort Outlook-Mail
+- Jürgen: „Den Retourschein lass weg. Nur den Abgleich und die Fotos … immer mit ‚Mail mit Anhängen erstellen (Outlook)‘, automatisch.“ → askMailPr: Klick erstellt Abgleich-Excel (abgXlFile) + Retourschein-Fotos (rFotoFiles) und lädt sofort eine .eml (rEmlFile, X-Unsent) herunter. Kein Fenster, kein Retourschein-Excel. Betreff „Abgleich Auftrag … – …“, Text mit Abgleich-Zusammenfassung, Fotoanzahl, Bemerkungen. Vermerk „per Mail gesendet“ am Retourschein. „Per Mail senden“ am Retourschein selbst unverändert (1.217).

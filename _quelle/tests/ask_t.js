@@ -42,18 +42,13 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.screenshot({path:S+"ask_over.png"});
  await p.evaluate(()=>{curPack="B";view="packopen";draw()});await p.waitForTimeout(400);
  ok("Packliste: Vermerk + Knopf",!!(await p.$(".pkhead .askpk .asknote"))&&!!(await p.$('.pkhead [data-askp="B"]')));
- /* 1.214: Mail beim Prüfen */
+ /* 1.218: Mail beim Prüfen → .eml mit Abgleich + Fotos, ohne Retourschein */
  await p.evaluate(()=>{curPack="A";go("pkabg")});await p.waitForTimeout(400);
- ok("Knopf Mail an PL beim Prüfen",!!(await p.$('[data-askmail="A"]')),await p.evaluate(()=>!!document.querySelector("#abgpr")));
- await p.evaluate(()=>{window.__sh=null;Object.defineProperty(navigator,"userAgent",{get:()=>"Mozilla/5.0 (Linux; Android 14; Tablet)",configurable:true});navigator.canShare=()=>true;navigator.share=async o=>{window.__sh={n:o.files.map(f=>f.name),t:o.title}}});
- await p.click('[data-askmail="A"]');await p.waitForTimeout(300);
- const mto=await p.inputValue("#mto");ok("Empfänger = PL",/Didi/.test(mto),mto);ok("Abgleich angehakt",await p.isChecked("#mtabg"));ok("Fotos einzeln (2) angehakt",await p.isChecked("#mtfo")&&/\(2\)/.test(await p.textContent(".ov")));
- await p.screenshot({path:S+"askmail.png"});
- await p.click("#mtg");await p.waitForTimeout(1500);const sh=await p.evaluate(()=>window.__sh);ok("geteilt: Retourschein + Abgleich",sh&&sh.n.length>=2,JSON.stringify(sh));
- /* 1.217: PC – direkt Anhänge herunterladen + Mailvorlage, kein Fenster */
- await p.evaluate(()=>{document.querySelectorAll(".ov").forEach(o=>o.remove());Object.defineProperty(navigator,"userAgent",{get:()=>"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131",configurable:true});navigator.canShare=()=>false;window.__saved=[];window.__mail=null;claude.use=async()=>({save:async o=>{window.__saved.push(o.filename)}});HTMLAnchorElement.prototype.click=function(){if(/^mailto:/.test(this.href))window.__mail=this.href}});
- await p.click('[data-askmail="A"]');await p.waitForTimeout(300);await p.click("#mtg");await p.waitForTimeout(1500);
- const sv=await p.evaluate(()=>[window.__saved,decodeURIComponent(window.__mail||"")]);
- ok("PC: Anhänge heruntergeladen",sv[0].length>=2,JSON.stringify(sv[0]));ok("PC: Mailvorlage mit Text + Anhangliste",/^mailto:/.test(sv[1])&&/Anhänge:\n- Retourschein/.test(sv[1]),sv[1].slice(0,160));
- ok("PC: kein Zwischenfenster",!/Dateien sind fertig/.test(await p.evaluate(()=>document.body.innerText)));
+ ok("Knopf Mail an PL beim Prüfen",!!(await p.$('[data-askmail="A"]')));
+ await p.evaluate(()=>{window.__eml=null;window.__fn=null;claude.use=async()=>({save:async o=>{window.__fn=o.filename;window.__eml=await o.data.text()}})});
+ await p.click('[data-askmail="A"]');await p.waitForTimeout(1500);
+ const eml=await p.evaluate(()=>window.__eml||"");fs.writeFileSync(S+"test.eml",eml);
+ ok("sofort .eml heruntergeladen",/\.eml$/.test(await p.evaluate(()=>window.__fn||""))&&/X-Unsent: 1/.test(eml));
+ ok("Anhang Abgleich, kein Retourschein",/filename="Abgleich_/.test(eml)&&!/filename="Retourschein_/.test(eml),(eml.match(/filename="[^"]+"/g)||[]).join(" "));
+ ok("kein Zwischenfenster",!(await p.$(".ov")));
  ok("keine JS-Fehler",!errs.length,J(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();
