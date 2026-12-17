@@ -2,9 +2,16 @@
 const {chromium}=require("playwright");const fs=require("fs");const S=(process.env.SP||"/tmp")+"/";const J=o=>JSON.stringify(o);
 const now=Date.now(),day=864e5,pos=(p,n,t,a)=>({p,n,u:"Stk",t,a,f:0});
 const seed=[{col:"pack",id:"A",data:{ord:"260125701",ps:"A1",ev:"Infrarotheizungen Schladming",pl:"Didi Mayer",db:now-14*day,de:now-3*day,pos:[pos("1",20,"ETHERMA ET-SOLID-NA 1800W","3701"),pos("2",2,"Schuko 20m","1081")],by:"u1",t:now-15*day}},
- {col:"retour",id:"r1",data:{ev:"Infrarotheizungen Schladming",ord:"260125701",by:"u1",t:now-day,closed:true,art:"end",closedT:now-day,closedBy:"u1",itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:2}})}}];
+ {col:"retour",id:"r1",data:{ev:"Infrarotheizungen Schladming",ord:"260125701",by:"u1",t:now-day,closed:true,art:"end",closedT:now-day,closedBy:"u1",fotos:["f1.jpg","f2.jpg"],itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:2}})}}];
+const XL=`(()=>{const mkCell=()=>({});class WS{constructor(n){this.name=n;this.rows={};this.cf=[]}
+ getRow(i){const r=this.rows[i]=this.rows[i]||{cells:{},height:0,getCell(n){return this.cells[n]=this.cells[n]||mkCell()},eachCell(o,f){if(typeof o==="function")f=o;Object.values(this.cells).forEach((c,k)=>f(c,k+1))}};
+  if(!("values" in r))Object.defineProperty(r,"values",{set(v){(Array.isArray(v)?v:[]).forEach((x,k)=>{r.getCell(k+1).value=x})},get(){return Object.values(r.cells).map(c=>c.value)}});return r}
+ getCell(a){const m=a.match(/([A-Z]+)(\\d+)/);return this.getRow(+m[2]).getCell(m[1].charCodeAt(0)-64)}
+ mergeCells(){}addImage(){}addConditionalFormatting(o){this.cf.push(o)}set columns(c){}addRow(v){const n=Object.keys(this.rows).length+1;this.getRow(n).values=v;return this.getRow(n)}}
+ window.ExcelJS={Workbook:class{constructor(){this.ws=[];this.xlsx={writeBuffer:async()=>new TextEncoder().encode(JSON.stringify(this.ws.map(w=>({name:w.name,cf:w.cf,rows:Object.fromEntries(Object.entries(w.rows).map(([i,r])=>[i,Object.fromEntries(Object.entries(r.cells).map(([k,c])=>[k,{v:c.value,f:c.numFmt}]))]))}))))}}
+  addWorksheet(n){const w=new WS(n);this.ws.push(w);return w}addImage(){return 1}}}})();`;
 let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==undefined?": "+v:""))};
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:900}});const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:900}});await ctx.addInitScript(XL);const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));
  const fk=fs.readFileSync(S+"fakesb.js","utf8").replace("const T={docs:[]","const T={docs:"+J(seed));
  await ctx.route("**/*",r=>{const u=r.request().url();if(u.startsWith("https://app.test/"))return r.fulfill({body:fs.readFileSync("/home/claude/gh/index.html"),contentType:"text/html"});if(u.includes("supabase-js"))return r.fulfill({body:fk,contentType:"text/javascript"});return r.fulfill({status:404,body:""})});
  await p.goto("https://app.test/");await p.waitForTimeout(1200);await p.mouse.click(200,400);await p.waitForTimeout(400);
@@ -35,4 +42,12 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.screenshot({path:S+"ask_over.png"});
  await p.evaluate(()=>{curPack="B";view="packopen";draw()});await p.waitForTimeout(400);
  ok("Packliste: Vermerk + Knopf",!!(await p.$(".pkhead .askpk .asknote"))&&!!(await p.$('.pkhead [data-askp="B"]')));
+ /* 1.214: Mail beim Prüfen */
+ await p.evaluate(()=>{curPack="A";go("pkabg")});await p.waitForTimeout(400);
+ ok("Knopf Mail an PL beim Prüfen",!!(await p.$('[data-askmail="A"]')),await p.evaluate(()=>!!document.querySelector("#abgpr")));
+ await p.evaluate(()=>{window.__sh=null;navigator.canShare=()=>true;navigator.share=async o=>{window.__sh={n:o.files.map(f=>f.name),t:o.title}}});
+ await p.click('[data-askmail="A"]');await p.waitForTimeout(300);
+ const mto=await p.inputValue("#mto");ok("Empfänger = PL",/Didi/.test(mto),mto);ok("Abgleich angehakt",await p.isChecked("#mtabg"));ok("Fotos einzeln (2) angehakt",await p.isChecked("#mtfo")&&/\(2\)/.test(await p.textContent(".ov")));
+ await p.screenshot({path:S+"askmail.png"});
+ await p.click("#mtg");await p.waitForTimeout(1500);const sh=await p.evaluate(()=>window.__sh);ok("geteilt: Retourschein + Abgleich",sh&&sh.n.length>=2,JSON.stringify(sh));
  ok("keine JS-Fehler",!errs.length,J(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();

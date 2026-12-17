@@ -33,3 +33,18 @@ document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.targ
  '.asktag{display:inline-block;font-size:11.5px;font-weight:700;color:#17663a;background:#e2f3e8;border-radius:7px;padding:1px 6px;margin-left:4px;white-space:nowrap}.abgn.ask{color:#17663a}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .asknote,:root:not([data-theme="light"]) .asktag{background:#1f7a4a;color:#fff}:root:not([data-theme="light"]) .abgn.ask{color:#7fd6a3}}';
  document.head.appendChild(c)})();
+
+/* ===== 1.214 – Beim Prüfen: Mail an den PL mit Abgleich + Fotos (Jürgen 17.12.)
+   Karte „Wartet auf Prüfung“ (Auftragskonto) und Liste „Zu prüfen“: Knopf „✉ Mail an <PL>“ → rMailAsk der Endretoure,
+   Empfänger = PL, „Abgleich mit Packliste“ angehakt; neu im selben Fenster „Fotos einzeln anhängen (n)“ (Retourschein-Fotos als JPG, zusätzlich zu den Fotos in der Excel). */
+function askEnd(p){try{return pkRets(p).filter(r=>r.closed&&r.art==="end").sort((a,b)=>(b.closedT||0)-(a.closedT||0))[0]||null}catch(e){return null}}
+async function rFotoFiles(r){const F=r.fotos||[],out=[],base=String(r.ev||"Retourschein").replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_").slice(0,40);
+ for(let i=0;i<F.length;i++){try{const u=await rPhoto(F[i]);if(!u)continue;const b=await (await fetch(u)).blob();out.push(new File([b],base+"_Foto_"+(i+1)+".jpg",{type:"image/jpeg"}))}catch(e){}}return out}
+if(typeof abgMailOpt==="function"){const _amo=abgMailOpt;abgMailOpt=function(r){const h=_amo.apply(this,arguments),n=(r&&r.fotos||[]).length;if(!n)return h;
+ const fo='<label class="abgchkl"><input type="checkbox" id="mtfo" checked><span>Fotos einzeln anhängen ('+n+')<small class="mute">zusätzlich zu den Fotos in der Excel</small></span></label>';
+ return h?h.replace(/<\/div>$/,fo+"</div>"):'<div class="abgbox" style="margin:10px 0"><b class="abglh">Anhänge</b>'+fo+'</div>'}}
+function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretoure gefunden.",1);rMailAsk(r);setTimeout(()=>{const m=document.getElementById("mto");if(m&&p.pl)m.value=p.pl;const a=document.getElementById("mtabg");if(a)a.checked=true},30)}
+function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn ghost askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmail]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.askmail);if(p)askMailPr(p)},true);
+const _askAbg2=pkAbgView;pkAbgView=function(){const r=_askAbg2.apply(this,arguments);try{const pr=$("#abgpr"),p=packs.find(x=>x.id===curPack);if(pr&&p){const h=askMailBtn(p),c=pr.closest(".abgchk")||pr.parentElement;if(h&&c&&!document.querySelector("[data-askmail]"))c.insertAdjacentHTML("afterend",'<div class="askmw">'+h+'</div>')}}catch(e){}return r};
+(function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmail{width:100%}';document.head.appendChild(c)})();

@@ -1,4 +1,4 @@
-const APPV="1.213";
+const APPV="1.214";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -569,7 +569,7 @@ function rGroupList(L,card){if(typeof rf==="undefined"||rf!=="alle")return L.map
 function rMailAsk(r){const o=document.createElement("div");o.className="ov";const rec=rRecent();
  o.innerHTML='<div class="card" style="width:100%;max-width:380px;margin:0"><b>Per Mail senden</b><p class="mute" style="margin:4px 0 10px">An wen geht der Retourschein? Wird in der Übersicht vermerkt. Die Adresse gibst du danach im Mailprogramm ein.</p><label class="mute" for="mto">Empfänger (Name oder E-Mail, optional)</label><input id="mto" list="mtol" autocomplete="off"><datalist id="mtol">'+rec.map(x=>'<option value="'+esc(x)+'">').join("")+'</datalist>'+(typeof abgMailOpt==="function"?abgMailOpt(r):"")+'<div class="row"><button class="btn ghost" id="mtc">Abbrechen</button><button class="btn" id="mtg">Weiter zum Mailprogramm</button></div></div>';
  document.body.appendChild(o);o.querySelector("#mto").value=(r.sent&&r.sent.length&&r.sent[r.sent.length-1].to)||"";o.querySelector("#mtc").onclick=()=>o.remove();
- o.querySelector("#mtg").onclick=()=>{const to=o.querySelector("#mto").value.trim();o.remove();if(to){try{const a=JSON.parse(localStorage.getItem(RTO)||"[]").filter(x=>x!==to);a.unshift(to);localStorage.setItem(RTO,JSON.stringify(a.slice(0,30)))}catch(e){}}retXl(r,{to,abg:!!(o.querySelector("#mtabg")&&o.querySelector("#mtabg").checked)})}}
+ o.querySelector("#mtg").onclick=()=>{const to=o.querySelector("#mto").value.trim();o.remove();if(to){try{const a=JSON.parse(localStorage.getItem(RTO)||"[]").filter(x=>x!==to);a.unshift(to);localStorage.setItem(RTO,JSON.stringify(a.slice(0,30)))}catch(e){}}retXl(r,{to,abg:!!(o.querySelector("#mtabg")&&o.querySelector("#mtabg").checked),fo:!!(o.querySelector("#mtfo")&&o.querySelector("#mtfo").checked)})}}
 async function rMarkSent(r,to){try{const cur=(rets.find(x=>x.id===r.id)||r).sent||[];await db.doc("retour/"+r.id).update({sent:cur.concat([{t:Date.now(),by:me,to:to||""}])});toast("Als per Mail gesendet vermerkt",1)}catch(e){console.warn(e)}}
 function rSentLine(r){const s=r.sent||[];if(!s.length)return "";const x=s[s.length-1];return '<div class="msent">✉ Per Mail gesendet'+(x.to?' an '+esc(x.to):'')+' · '+fmt(x.t)+(s.length>1?' ('+s.length+'×)':'')+'</div>'}
 function rSentAll(r){const s=r.sent||[];if(!s.length)return "";return s.slice().reverse().map(x=>'<div class="msent">✉ Per Mail gesendet'+(x.to?' an '+esc(x.to):'')+' · '+esc(nm(x.by))+', '+fmt(x.t)+'</div>').join("")}

@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.213";
+<script>const APPV="1.214";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -1141,7 +1141,7 @@ function rGroupList(L,card){if(typeof rf==="undefined"||rf!=="alle")return L.map
 function rMailAsk(r){const o=document.createElement("div");o.className="ov";const rec=rRecent();
  o.innerHTML='<div class="card" style="width:100%;max-width:380px;margin:0"><b>Per Mail senden</b><p class="mute" style="margin:4px 0 10px">An wen geht der Retourschein? Wird in der Übersicht vermerkt. Die Adresse gibst du danach im Mailprogramm ein.</p><label class="mute" for="mto">Empfänger (Name oder E-Mail, optional)</label><input id="mto" list="mtol" autocomplete="off"><datalist id="mtol">'+rec.map(x=>'<option value="'+esc(x)+'">').join("")+'</datalist>'+(typeof abgMailOpt==="function"?abgMailOpt(r):"")+'<div class="row"><button class="btn ghost" id="mtc">Abbrechen</button><button class="btn" id="mtg">Weiter zum Mailprogramm</button></div></div>';
  document.body.appendChild(o);o.querySelector("#mto").value=(r.sent&&r.sent.length&&r.sent[r.sent.length-1].to)||"";o.querySelector("#mtc").onclick=()=>o.remove();
- o.querySelector("#mtg").onclick=()=>{const to=o.querySelector("#mto").value.trim();o.remove();if(to){try{const a=JSON.parse(localStorage.getItem(RTO)||"[]").filter(x=>x!==to);a.unshift(to);localStorage.setItem(RTO,JSON.stringify(a.slice(0,30)))}catch(e){}}retXl(r,{to,abg:!!(o.querySelector("#mtabg")&&o.querySelector("#mtabg").checked)})}}
+ o.querySelector("#mtg").onclick=()=>{const to=o.querySelector("#mto").value.trim();o.remove();if(to){try{const a=JSON.parse(localStorage.getItem(RTO)||"[]").filter(x=>x!==to);a.unshift(to);localStorage.setItem(RTO,JSON.stringify(a.slice(0,30)))}catch(e){}}retXl(r,{to,abg:!!(o.querySelector("#mtabg")&&o.querySelector("#mtabg").checked),fo:!!(o.querySelector("#mtfo")&&o.querySelector("#mtfo").checked)})}}
 async function rMarkSent(r,to){try{const cur=(rets.find(x=>x.id===r.id)||r).sent||[];await db.doc("retour/"+r.id).update({sent:cur.concat([{t:Date.now(),by:me,...tabAs("by"),to:to||""}])});toast("Als per Mail gesendet vermerkt",1)}catch(e){console.warn(e)}}
 function rSentLine(r){const s=r.sent||[];if(!s.length)return "";const x=s[s.length-1];return '<div class="msent">✉ Per Mail gesendet'+(x.to?' an '+esc(x.to):'')+' · '+fmt(x.t)+(s.length>1?' ('+s.length+'×)':'')+'</div>'}
 function rSentAll(r){const s=r.sent||[];if(!s.length)return "";return s.slice().reverse().map(x=>'<div class="msent">✉ Per Mail gesendet'+(x.to?' an '+esc(x.to):'')+' · '+esc(nmA(x,"by"))+', '+fmt(x.t)+'</div>').join("")}
@@ -5926,6 +5926,21 @@ document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.targ
  '.asktag{display:inline-block;font-size:11.5px;font-weight:700;color:#17663a;background:#e2f3e8;border-radius:7px;padding:1px 6px;margin-left:4px;white-space:nowrap}.abgn.ask{color:#17663a}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .asknote,:root:not([data-theme="light"]) .asktag{background:#1f7a4a;color:#fff}:root:not([data-theme="light"]) .abgn.ask{color:#7fd6a3}}';
  document.head.appendChild(c)})();
+
+/* ===== 1.214 – Beim Prüfen: Mail an den PL mit Abgleich + Fotos (Jürgen 17.12.)
+   Karte „Wartet auf Prüfung“ (Auftragskonto) und Liste „Zu prüfen“: Knopf „✉ Mail an <PL>“ → rMailAsk der Endretoure,
+   Empfänger = PL, „Abgleich mit Packliste“ angehakt; neu im selben Fenster „Fotos einzeln anhängen (n)“ (Retourschein-Fotos als JPG, zusätzlich zu den Fotos in der Excel). */
+function askEnd(p){try{return pkRets(p).filter(r=>r.closed&&r.art==="end").sort((a,b)=>(b.closedT||0)-(a.closedT||0))[0]||null}catch(e){return null}}
+async function rFotoFiles(r){const F=r.fotos||[],out=[],base=String(r.ev||"Retourschein").replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_").slice(0,40);
+ for(let i=0;i<F.length;i++){try{const u=await rPhoto(F[i]);if(!u)continue;const b=await (await fetch(u)).blob();out.push(new File([b],base+"_Foto_"+(i+1)+".jpg",{type:"image/jpeg"}))}catch(e){}}return out}
+if(typeof abgMailOpt==="function"){const _amo=abgMailOpt;abgMailOpt=function(r){const h=_amo.apply(this,arguments),n=(r&&r.fotos||[]).length;if(!n)return h;
+ const fo='<label class="abgchkl"><input type="checkbox" id="mtfo" checked><span>Fotos einzeln anhängen ('+n+')<small class="mute">zusätzlich zu den Fotos in der Excel</small></span></label>';
+ return h?h.replace(/<\/div>$/,fo+"</div>"):'<div class="abgbox" style="margin:10px 0"><b class="abglh">Anhänge</b>'+fo+'</div>'}}
+function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretoure gefunden.",1);rMailAsk(r);setTimeout(()=>{const m=document.getElementById("mto");if(m&&p.pl)m.value=p.pl;const a=document.getElementById("mtabg");if(a)a.checked=true},30)}
+function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn ghost askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmail]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.askmail);if(p)askMailPr(p)},true);
+const _askAbg2=pkAbgView;pkAbgView=function(){const r=_askAbg2.apply(this,arguments);try{const pr=$("#abgpr"),p=packs.find(x=>x.id===curPack);if(pr&&p){const h=askMailBtn(p),c=pr.closest(".abgchk")||pr.parentElement;if(h&&c&&!document.querySelector("[data-askmail]"))c.insertAdjacentHTML("afterend",'<div class="askmw">'+h+'</div>')}}catch(e){}return r};
+(function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmail{width:100%}';document.head.appendChild(c)})();
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};
@@ -6370,7 +6385,7 @@ async function retXl(r,share){const dl=await claude.use("downloads");if(!dl)retu
   if(rw>hd0)try{const a="E"+(hd0+1);ws.addConditionalFormatting({ref:a+":E"+rw,rules:[{type:"expression",priority:1,formulae:["AND(ISNUMBER("+a+"),"+a+"<0)"],style:{font:{bold:true,color:{argb:"FFC0392B"}}}},{type:"expression",priority:2,formulae:["AND(ISNUMBER("+a+"),"+a+">0)"],style:{font:{bold:true,color:{argb:"FFE67E22"}}}}]})}catch(e){console.warn(e)}
   await rXlPhotos(wb,r,ws,rw);const buf=await wb.xlsx.writeBuffer(),fn="Retourschein_"+String(r.ev).replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date(r.t).toISOString().slice(0,10)+".xlsx";
   const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",blob=new Blob([buf],{type:XT});
-  if(share){const file=new File([blob],fn,{type:XT}),ax=share.abg?await abgXlFile(r):null,files=ax?[file,ax.file]:[file];if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:rMailSubj(r),text:rMailBody(r)+(ax?ax.txt:"")});await rMarkSent(r,share&&share.to);return}toast("Teilen geht auf diesem Gerät nicht. Die Datei"+(ax?"en werden":" wird")+" gespeichert.",1);if(ax)await dl.save({filename:ax.fn,data:ax.blob})}
+  if(share){const file=new File([blob],fn,{type:XT}),ax=share.abg?await abgXlFile(r):null,fo=share.fo&&typeof rFotoFiles==="function"?await rFotoFiles(r):[],files=(ax?[file,ax.file]:[file]).concat(fo);if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:rMailSubj(r),text:rMailBody(r)+(ax?ax.txt:"")});await rMarkSent(r,share&&share.to);return}toast("Teilen geht auf diesem Gerät nicht. Die Datei"+(ax?"en werden":" wird")+" gespeichert.",1);if(ax)await dl.save({filename:ax.fn,data:ax.blob});for(const f of fo)await dl.save({filename:f.name,data:f})}
   await dl.save({filename:fn,data:blob})
  }catch(e){if(e&&(e.code==="declined"||e.name==="AbortError"))return;toast("Excel konnte nicht erstellt werden.")}}
 function lagerBlock(){const ids=Object.keys(usr).filter(i=>i!==me&&profActive(i));

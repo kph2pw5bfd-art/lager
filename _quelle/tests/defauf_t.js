@@ -33,7 +33,7 @@ const XL=`(()=>{const mkCell=()=>({});class WS{constructor(n){this.name=n;this.r
  /* 1) Berichte-Karte */
  await p.evaluate(()=>{view="jarvis";draw()});await p.waitForTimeout(400);
  const rows=await p.evaluate(()=>[...document.querySelectorAll("#bercard .berrow")].map(b=>b.id+":"+b.querySelector(".bertx b").textContent));
- ok("Karte „Berichte und Listen“ mit 3 Zeilen",J(rows)===J(["jvwb:Wochenbericht","jvfm:Austragen in epirent","jvet:Ersatzteile-Bericht"]),J(rows));
+ ok("Karte „Berichte und Listen“ mit 3 Zeilen",J(rows.filter(x=>x!=="jvst:Statistik"))===J(["jvwb:Wochenbericht","jvfm:Austragen in epirent","jvet:Ersatzteile-Bericht"]),J(rows));
  ok("keine alten Einzelkarten mehr",!(await p.$(".jvcard.wbopen")));
  ok("Schild Austragen: ✓ Nichts offen",/Nichts offen/.test(await p.textContent("#jvfm")));
  await p.click("#jvet");await p.waitForTimeout(300);ok("Ersatzteile-Bericht öffnet",/Ersatzteile-Bericht/.test(await p.textContent(".ov")));await p.evaluate(()=>document.querySelectorAll(".ov").forEach(o=>o.remove()));

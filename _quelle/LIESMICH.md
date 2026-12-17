@@ -722,3 +722,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.213 – Nachfrage auch ohne Retourschein
 - Jürgen: Nachfrage nur im Abgleich, bei abgelaufener Dispo braucht man erst einen Retourschein. Neu (ask.js): Lager Übersicht „Dispo abgelaufen“ → Knopf „✉ Nachfrage an <PL>“ unter jeder Zeile (neben „Dispo-Ende ändern“) + Schild „✉ nachgefragt TT.MM.“ in der Zeile; Packliste-Kopf: Vermerk + Knopf, wenn Dispo abgelaufen, nach Endretoure etwas fehlt oder schon nachgefragt wurde. Gleicher Mailtext (jvAskPlP: „Das Material ist bei uns noch nicht zurück …“), wird gleich gemerkt.
+
+## 1.214 – Beim Prüfen: Mail an PL mit Abgleich + Fotos
+- Auftragskonto, unter der Karte „Wartet auf Prüfung“: Knopf „✉ Mail an <PL> · Abgleich + Fotos“ (ask.js `askMailPr`) → bekanntes Fenster „Per Mail senden“ der Endretoure (rMailAsk), Empfänger = PL, „Abgleich mit Packliste“ angehakt. Neu im Fenster (abgMailOpt-Hülle): „Fotos einzeln anhängen (n)“ – Retourschein-Fotos als JPG (`rFotoFiles`), zusätzlich zu den Fotos in der Excel. retXl(share.fo) hängt sie beim Teilen an; geht Teilen nicht, werden sie mit gespeichert (build.py-Ersetzung).
+- defauf_t: Karte „Berichte und Listen“ hat bei Admins jetzt zusätzlich „Statistik“.
