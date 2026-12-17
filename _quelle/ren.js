@@ -1,0 +1,28 @@
+/* ===== 1.221 – Veranstaltung umbenennen (Jürgen 17.12., per Sprache)
+   Anlass: epirent-Auftrag „Silvesterpfad Materialdispo nicht verrechnen“ – der Zusatz stand überall, auch auf den Etiketten.
+   Packliste-Kopf: „✎ Umbenennen“ (nur pk_b = Lager-Recht). Speichert pack.ev = neu, pack.ev0 = Name aus epirent (bleibt), pack.evR = [{old,neu,by,t}].
+   Alle Retourscheine des Auftrags (pkRets) bekommen den neuen Namen. Ein neuer/geänderter Packschein (pkReplace) behält den eigenen Namen (ev0 = Name der neuen PDF).
+   Verlauf: Auftragskonto, Auftrags-Seite. ===== */
+function evRenHead(p){if(!p||p._z)return"";let h='';const L=p.evR||[];
+ if(p.ev0&&p.ev0!==p.ev)h+='<div class="pkhm evr0">In epirent: '+esc(p.ev0)+'</div>';
+ if(can("pk_b"))h+='<button type="button" class="evrb" data-evren="'+esc(p.id)+'">✎ Umbenennen</button>';return h}
+function evRenDlg(p){if(!can("pk_b"))return toast("Keine Berechtigung.",1);const o=document.createElement("div");o.className="ov";
+ o.innerHTML='<div class="card" style="width:100%;max-width:440px;margin:0;max-height:calc(100dvh - 40px);overflow:auto"><h3 style="margin-top:0">Veranstaltung umbenennen</h3>'+
+  '<p class="mute" style="margin:0 0 10px">Auftrag '+esc(p.ord||"–")+(p.ev0&&p.ev0!==p.ev?'<br>In epirent: '+esc(p.ev0):'')+'</p>'+
+  '<label style="display:block;font-size:13px;font-weight:600">Neuer Name<input id="evrn" type="text" value="'+esc(p.ev||"")+'" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:17px;padding:10px;border:1px solid var(--line,#ccd);border-radius:9px"></label>'+
+  '<p class="mute" style="font-size:12.5px;margin:8px 0 12px">Gilt überall: Etiketten, Übersicht, Suche, Mails, Excel und alle Retourscheine dieses Auftrags. Ein neuer Packschein überschreibt den Namen nicht.</p>'+
+  '<p id="evre" style="color:var(--bad,#b33);font-weight:600;font-size:13px;margin:0 0 8px" hidden></p>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'+(p.ev0&&p.ev0!==p.ev?'<button class="btn ghost" id="evrb0" type="button">Name aus epirent</button>':'')+'<button class="btn ghost" id="evrx" type="button">Abbrechen</button><button class="btn" id="evrok" type="button">Speichern</button></div></div>';
+ document.body.appendChild(o);const I=o.querySelector("#evrn"),E=o.querySelector("#evre");setTimeout(()=>{I.focus();I.select()},50);
+ o.querySelector("#evrx").onclick=()=>o.remove();if(o.querySelector("#evrb0"))o.querySelector("#evrb0").onclick=()=>{I.value=p.ev0};
+ const save=async()=>{const neu=I.value.replace(/\s+/g," ").trim();if(!neu){E.textContent="Bitte einen Namen eingeben.";E.hidden=false;return}if(neu===p.ev){o.remove();return}
+  const b=o.querySelector("#evrok");b.disabled=true;b.textContent="Speichern …";
+  try{const t=Date.now(),old=p.ev||"";await db.doc("pack/"+p.id).update({ev:neu,ev0:p.ev0||old,evR:(p.evR||[]).concat([{old,neu,by:me,t}])});
+   let n=0;for(const r of (typeof pkRets==="function"?pkRets(p):[])){try{await db.doc("retour/"+r.id).update({ev:neu});n++}catch(e){}}
+   o.remove();toast("Umbenannt in „"+neu+"“"+(n?" – auch "+n+(n===1?" Retourschein":" Retourscheine"):""),1)}
+  catch(e){console.error(e);E.textContent="Speichern fehlgeschlagen.";E.hidden=false;b.disabled=false;b.textContent="Speichern"}};
+ o.querySelector("#evrok").onclick=save;I.onkeydown=e=>{if(e.key==="Enter")save()}}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-evren]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.evren);if(p)evRenDlg(p)},true);
+/* Verlauf im Auftragskonto */
+if(typeof askEv==="function"){const _evAsk=askEv;askEv=function(p){return _evAsk.apply(this,arguments).concat((p&&p.evR||[]).map(x=>({t:x.t,l:"Umbenannt",s:"„"+esc(x.old)+"“ → „"+esc(x.neu)+"“ · "+esc(nmA(x,"by")),n:"✎",c:""})))}}
+(function(){const c=document.createElement("style");c.textContent='.evrb{background:none;border:0;padding:4px 0;margin:-2px 0 2px;font:inherit;font-size:13px;font-weight:600;color:var(--navy,#234a91);cursor:pointer;min-height:32px}.evr0{font-size:12px!important;opacity:.85}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .evrb{color:#8fb0ea}}';document.head.appendChild(c)})();

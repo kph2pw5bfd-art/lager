@@ -745,3 +745,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.220 – Mail beim Prüfen als HTML (fett/farbig)
 - rEmlFile(…, html): multipart/alternative (Text + HTML). Veranstaltung und Auftragsnummer fett, Status fett in Grün (Alles Zurück) / Rot (Fehlmaterial) / Orange (zu viel), Listen „Fehlmaterial“/„Zu viel zurück“ mit fetter Menge, „Bemerkungen:“ fett, Calibri 11 pt wie Outlook.
+
+## 1.221 – Veranstaltung umbenennen (ren.js, nach ask.js)
+- Anlass (17.12., per Sprache): „Silvesterpfad Materialdispo nicht verrechnen“ stand überall, auch auf Etiketten. Packliste-Kopf: „✎ Umbenennen“ (nur pk_b). pack.ev = neu, pack.ev0 = Name aus epirent, pack.evR = [{old,neu,by,t}]; alle Retourscheine des Auftrags (pkRets) bekommen ev = neu. pkReplace behält den eigenen Namen (ev0 = Name der neuen PDF). Kopf zeigt „In epirent: …“, Dialog hat „Name aus epirent“. Verlauf: Auftragskonto (über askEv), Auftrags-Seite. Test `tests/ren_t.js`.
