@@ -759,3 +759,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.224 – Packliste mit Zusätzen: „Eine Liste für alles“ (pkc.js, nach ren.js)
 - Vorschlag C (Entwurf https://claude.ai/artifact/EPn2LhAo7nR3mMM7x74FAu, „C ausgearbeitet“), Jürgen: „Ja Bau es so.“ Nur bei Packlisten MIT Zusatz. Hülle um packOpenView: alle Abschnitte offen, gemeinsamer Filter (pkFS.filt aller Abschnitte, Standard „Noch offen“), danach DOM: Kacheln je Packschein/Zusatz (3 pro Reihe, Fortschritt, Herricht-Tag; Antippen = nur dieser), Filter „Alle (n) / Noch offen (n)“, EIN Scan-Knopf (erster .pkfscan verschoben). In den Abschnitten ausgeblendet: Kacheln/Balken/Chips/Scan/Zuklappen. Abgeschlossene: bei „Noch offen“ ganz weg, bei „Alle“ klein und grau. Komplett aber offen → „Abschließen“ in der Kopfzeile (pkFinish/pkZFinish).
 - Rückgängig: Zeile pkc.js in build.py entfernen (oder window.PKC_OFF=true). Alte Tests (mfoto_t, pkscan_t, pv_t, zus_t, zx_t) setzen PKC_OFF, neuer Test `tests/pkc_t.js`.
+
+## 1.225 – Packliste mit Zusätzen: zurück zur alten Ansicht
+- Jürgen (17.12.): „Mach es rückgängig.“ pkc.js aus build.py genommen (Datei bleibt in _quelle, Test als tests/_aus_pkc_t.js.txt). Ansicht wie vor 1.224; alle anderen Änderungen bleiben.
