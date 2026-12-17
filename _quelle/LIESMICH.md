@@ -739,3 +739,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.218 – „Mail an … · Abgleich + Fotos“ = sofort Outlook-Mail
 - Jürgen: „Den Retourschein lass weg. Nur den Abgleich und die Fotos … immer mit ‚Mail mit Anhängen erstellen (Outlook)‘, automatisch.“ → askMailPr: Klick erstellt Abgleich-Excel (abgXlFile) + Retourschein-Fotos (rFotoFiles) und lädt sofort eine .eml (rEmlFile, X-Unsent) herunter. Kein Fenster, kein Retourschein-Excel. Betreff „Abgleich Auftrag … – …“, Text mit Abgleich-Zusammenfassung, Fotoanzahl, Bemerkungen. Vermerk „per Mail gesendet“ am Retourschein. „Per Mail senden“ am Retourschein selbst unverändert (1.217).
+
+## 1.219 – Mailtext beim Prüfen nach Jürgens Vorlage
+- Betreff „Retourschein <Veranstaltung> – Auftragsnummer <Nr>“. Text: „Hallo, / anbei der Abgleich für folgende Veranstaltung: / Veranstaltung / Auftragsnummer / Status (Alles Zurück | Fehlmaterial (n Stück) | n Stück zu viel zurück) / Positionen: n (Stück raus)“, bei Abweichungen Liste Fehlmaterial / Zu viel zurück, „Bemerkungen: …“ (vom Retourschein), „Die vollständige Liste ist als Excel-Datei im Anhang.“, Gruß + Name.

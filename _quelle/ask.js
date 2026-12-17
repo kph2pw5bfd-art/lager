@@ -49,10 +49,15 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
  const b=document.querySelector('[data-askmail="'+p.id+'"]'),old=b?b.innerHTML:"";if(b){if(b.disabled)return;b.disabled=true;b.textContent="Mail wird erstellt …"}
  try{const dl=typeof claude!=="undefined"&&claude.use?await claude.use("downloads"):null,ax=typeof abgXlFile==="function"?await abgXlFile(r):null,fo=await rFotoFiles(r);
   if(!ax&&!fo.length)return toast("Abgleich konnte nicht erstellt werden.",1);
-  const files=(ax?[ax.file]:[]).concat(fo),vn=String(p.pl||"").split(" ")[0];
-  const body="Hallo"+(vn?" "+vn:"")+",\n\nanbei der Abgleich zu Auftrag "+(p.ord||"–")+" – "+(p.ev||"")+"."+(ax?ax.txt:"")+
-   (fo.length?"\n\n"+(fo.length===1?"1 Foto":fo.length+" Fotos")+" vom Retourschein im Anhang.":"")+(r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nLiebe Grüße\n"+meName();
-  const f=await rEmlFile(files,"Abgleich Auftrag "+(p.ord||"")+" – "+(p.ev||""),body,"");
+  const files=(ax?[ax.file]:[]).concat(fo);
+  /* Vorlage wie von Jürgen in Outlook gezeigt (17.12.) */
+  let B=null;try{B=abgBal(p)}catch(e){}
+  const L=B?B.L.filter(e=>e.soll>0):[],raus=L.reduce((a,e)=>a+(+e.soll||0),0),miss=B?B.L.filter(e=>e.soll>e.back):[],more=B?B.L.filter(e=>e.back>e.soll+(e.fr||0)+(e.l55||0)):[];
+  const st=!B?"–":!miss.length&&!more.length?"Alles Zurück":(miss.length?"Fehlmaterial ("+pkNum(B.fehlt)+" Stück)":"")+(miss.length&&more.length?", ":"")+(more.length?pkNum(B.zuviel)+" Stück zu viel zurück":"");
+  const det=(miss.length?"\n\nFehlmaterial:\n"+miss.map(e=>"- "+pkNum(e.soll-e.back)+"× "+e.name).join("\n"):"")+(more.length?"\n\nZu viel zurück:\n"+more.map(e=>"- "+pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0))+"× "+e.name).join("\n"):"");
+  const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+
+   (r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
+  const f=await rEmlFile(files,"Retourschein "+(p.ev||"")+" – Auftragsnummer "+(p.ord||""),body,"");
   if(dl)await dl.save({filename:f.name,data:f});else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
   try{await rMarkSent(r,p.pl||"")}catch(e){}
   toast("Mail heruntergeladen – öffnen, Empfänger eintragen, senden.",1)}
