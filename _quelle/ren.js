@@ -26,3 +26,9 @@ document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.targ
 /* Verlauf im Auftragskonto */
 if(typeof askEv==="function"){const _evAsk=askEv;askEv=function(p){return _evAsk.apply(this,arguments).concat((p&&p.evR||[]).map(x=>({t:x.t,l:"Umbenannt",s:"„"+esc(x.old)+"“ → „"+esc(x.neu)+"“ · "+esc(nmA(x,"by")),n:"✎",c:""})))}}
 (function(){const c=document.createElement("style");c.textContent='.evrb{background:none;border:0;padding:4px 0;margin:-2px 0 2px;font:inherit;font-size:13px;font-weight:600;color:var(--navy,#234a91);cursor:pointer;min-height:32px}.evr0{font-size:12px!important;opacity:.85}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .evrb{color:#8fb0ea}}';document.head.appendChild(c)})();
+
+/* ===== 1.222 – Recht „Zuordnen“ (abg_z) (Jürgen 17.12., per Sprache: eine Kollegin am Lager-Tablet konnte Artikel anderen Baustellen zuordnen)
+   Nur mit Recht „Zuordnen“ (Benutzerverwaltung → Abgleich) bzw. Admin: „Zu … zuordnen“, „Anderer Auftrag …“, „Rückgängig“. Ohne Recht: Knöpfe weg, Hinweis. ===== */
+const _zvRen=abgZvView;abgZvView=function(){const r=_zvRen.apply(this,arguments);try{if(!can("abg_z")){let n=0;document.querySelectorAll("[data-zuo],[data-zoth],[data-zundo]").forEach(b=>{b.remove();n++});
+ if(n&&!document.querySelector(".zrno"))($("#app .card")||$("#app")).insertAdjacentHTML("afterbegin",'<div class="zrno">Zuordnen darf nur, wer das Recht „Zuordnen“ hat. Vorschläge ansehen, Notizen und Nachfragen gehen trotzdem.</div>')}}catch(e){}return r};
+(function(){const c=document.createElement("style");c.textContent='.zrno{background:#fff6e0;border:1px solid #f0d48a;color:#5a4300;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .zrno{background:#8a4b0c;border-color:#a8601a;color:#fff}}';document.head.appendChild(c)})();

@@ -748,3 +748,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.221 – Veranstaltung umbenennen (ren.js, nach ask.js)
 - Anlass (17.12., per Sprache): „Silvesterpfad Materialdispo nicht verrechnen“ stand überall, auch auf Etiketten. Packliste-Kopf: „✎ Umbenennen“ (nur pk_b). pack.ev = neu, pack.ev0 = Name aus epirent, pack.evR = [{old,neu,by,t}]; alle Retourscheine des Auftrags (pkRets) bekommen ev = neu. pkReplace behält den eigenen Namen (ev0 = Name der neuen PDF). Kopf zeigt „In epirent: …“, Dialog hat „Name aus epirent“. Verlauf: Auftragskonto (über askEv), Auftrags-Seite. Test `tests/ren_t.js`.
+
+## 1.222 – Recht „Zuordnen“ (abg_z)
+- Anlass (17.12., per Sprache): eine Kollegin am Lager-Tablet konnte „Zu viel zurück“ anderen Baustellen zuordnen. Neues Recht „Zuordnen“ in Benutzerverwaltung → Abgleich (RK + rMx). Ohne Recht (Admin darf immer): in „Zu viel zurück“ (abgZvView) keine Knöpfe „Zu … zuordnen“, „Anderer Auftrag …“, „Rückgängig“ + gelber Hinweis; zuo/zundo prüfen zusätzlich. Vorschläge ansehen, Notiz, Nachfrage gehen weiter. Nur in der App geprüft (abzu-Tabelle unverändert, wie abg_p). Recht gilt für das angemeldete Konto – am Lager-Tablet also für dessen Titel (Lagerarbeiter), egal welcher Name gewählt ist. Test `tests/abgz_t.js`.
