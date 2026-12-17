@@ -7,7 +7,7 @@ const t0=new Date();t0.setHours(0,0,0,0);const D=n=>t0.getTime()+n*864e5+8*36e5;
  const fk=fs.readFileSync(S+"fakesb.js","utf8").replace("const T={docs:[]","const T={docs:"+J(seed));
  const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();p.on("pageerror",e=>errs.push(e.message));
  await ctx.route("**/*",r=>{const u=r.request().url();if(u.startsWith("https://app.test/"))return r.fulfill({body:fs.readFileSync("/home/claude/gh/index.html"),contentType:"text/html"});if(u.includes("supabase-js"))return r.fulfill({body:fk,contentType:"text/javascript"});return r.fulfill({status:404,body:""})});
- await p.goto("https://app.test/");await p.evaluate(()=>window.PK_FOPEN=true);await p.waitForTimeout(800);await p.mouse.click(200,400);await p.waitForTimeout(400);
+ await p.goto("https://app.test/");await p.evaluate(()=>{window.PKC_OFF=true});await p.evaluate(()=>window.PK_FOPEN=true);await p.waitForTimeout(800);await p.mouse.click(200,400);await p.waitForTimeout(400);
  await p.evaluate(()=>{curPack="A";view="packopen";draw()});await p.waitForTimeout(300);
  await p.click('[data-pkfg="z14701"]');const zk1=!!(await p.$('[data-pkxadd="14701"]'));await p.click(".pkmx");await p.click('[data-pkfg="main"]');const zk2=!!(await p.$('#pkxadd'));await p.click(".pkmx");ok("Knopf im Zahnrad Zusatz + Haupt",zk1&&zk2);
  await p.click('[data-pkfg="z14701"]');await p.click('[data-pkxadd="14701"]');await p.waitForSelector("#pxt");ok("Titel mit Zusatz",/Zusatz 14701/.test(await p.textContent(".ov")));
