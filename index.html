@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.214";
+<script>const APPV="1.215";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -5937,10 +5937,30 @@ if(typeof abgMailOpt==="function"){const _amo=abgMailOpt;abgMailOpt=function(r){
  const fo='<label class="abgchkl"><input type="checkbox" id="mtfo" checked><span>Fotos einzeln anhängen ('+n+')<small class="mute">zusätzlich zu den Fotos in der Excel</small></span></label>';
  return h?h.replace(/<\/div>$/,fo+"</div>"):'<div class="abgbox" style="margin:10px 0"><b class="abglh">Anhänge</b>'+fo+'</div>'}}
 function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretoure gefunden.",1);rMailAsk(r);setTimeout(()=>{const m=document.getElementById("mto");if(m&&p.pl)m.value=p.pl;const a=document.getElementById("mtabg");if(a)a.checked=true},30)}
-function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn ghost askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
+function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmail]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.askmail);if(p)askMailPr(p)},true);
 const _askAbg2=pkAbgView;pkAbgView=function(){const r=_askAbg2.apply(this,arguments);try{const pr=$("#abgpr"),p=packs.find(x=>x.id===curPack);if(pr&&p){const h=askMailBtn(p),c=pr.closest(".abgchk")||pr.parentElement;if(h&&c&&!document.querySelector("[data-askmail]"))c.insertAdjacentHTML("afterend",'<div class="askmw">'+h+'</div>')}}catch(e){}return r};
 (function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmail{width:100%}';document.head.appendChild(c)})();
+
+/* ===== 1.215 – Teilen robust (Jürgen 17.12.: am PC „Excel konnte nicht erstellt werden“)
+   Ursache: Nach dem Erstellen der Excel-Dateien und Fotos ist die „Antipp-Erlaubnis“ des Browsers abgelaufen (navigator.share → NotAllowedError),
+   bzw. am PC darf der Browser Excel-Dateien gar nicht teilen (canShare false). Neu: rShareFiles(files,…) →
+   direkt teilen, wenn erlaubt; sonst Fenster „Dateien sind fertig“: „Jetzt teilen“ (frisches Antippen) / „Dateien speichern + Mail öffnen“. */
+function rShareFiles(files,subj,body,to,dl){return new Promise(res=>{const can=!!(navigator.canShare&&(()=>{try{return navigator.canShare({files})}catch(e){return false}})());
+ const doShare=async()=>{try{await navigator.share({files,title:subj,text:body});return"shared"}catch(e){return e&&e.name==="AbortError"?"cancel":"fail"}};
+ const save=async()=>{for(const f of files){try{if(dl)await dl.save({filename:f.name,data:f});else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}catch(e){if(e&&e.code==="declined")return false}}return true};
+ const mail=()=>{const m=/@/.test(to||"")?to:"";const a=document.createElement("a");a.href="mailto:"+encodeURIComponent(m).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body+"\n\n(Anhänge: "+files.map(f=>f.name).join(", ")+")");document.body.appendChild(a);a.click();a.remove()};
+ const dlg=(msg)=>{const o=document.createElement("div");o.className="ov";
+  o.innerHTML='<div class="card" style="width:100%;max-width:420px;margin:0;max-height:calc(100dvh - 40px);overflow:auto"><b>Dateien sind fertig</b><p class="mute" style="margin:6px 0 10px;line-height:1.45">'+esc(msg)+'</p><div class="shfl">'+files.map(f=>'<div>📎 '+esc(f.name)+'</div>').join("")+'</div>'+
+   (can?'<button class="btn" id="shgo" type="button" style="width:100%;margin-top:10px">Jetzt teilen</button>':'')+
+   '<button class="btn'+(can?' ghost':'')+'" id="shsv" type="button" style="width:100%;margin-top:8px">Dateien speichern + Mail öffnen</button><button class="btn ghost" id="shx" type="button" style="width:100%;margin-top:8px">Abbrechen</button></div>';
+  document.body.appendChild(o);const end=v=>{o.remove();res(v)};
+  if(can)o.querySelector("#shgo").onclick=async()=>{const r=await doShare();if(r==="shared")end("shared");else if(r==="fail")toast("Teilen hat nicht geklappt. Bitte „Dateien speichern + Mail öffnen“ nehmen.",1)};
+  o.querySelector("#shsv").onclick=async()=>{const ok=await save();if(!ok)return;mail();toast("Dateien gespeichert – bitte in der Mail anhängen (Ordner Downloads).",1);end("saved")};
+  o.querySelector("#shx").onclick=()=>end("cancel")};
+ (async()=>{if(can&&(!navigator.userActivation||navigator.userActivation.isActive)){const r=await doShare();if(r==="shared")return res("shared");if(r==="cancel")return res("cancel")}
+  dlg(can?"Tippe auf „Jetzt teilen“ und wähle dein Mailprogramm.":"Dieses Gerät kann die Dateien nicht direkt an das Mailprogramm geben. Die App speichert sie und öffnet eine Mail – dann die Dateien aus „Downloads“ anhängen.")})()})}
+(function(){const c=document.createElement("style");c.textContent='.shfl{font-size:13px;display:flex;flex-direction:column;gap:4px;background:var(--bg,#eef1f6);border-radius:9px;padding:8px 10px;word-break:break-all}.askmail{background:var(--navy,#234a91)!important;color:#fff!important;border-color:var(--navy,#234a91)!important}';document.head.appendChild(c)})();
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};
@@ -6385,7 +6405,7 @@ async function retXl(r,share){const dl=await claude.use("downloads");if(!dl)retu
   if(rw>hd0)try{const a="E"+(hd0+1);ws.addConditionalFormatting({ref:a+":E"+rw,rules:[{type:"expression",priority:1,formulae:["AND(ISNUMBER("+a+"),"+a+"<0)"],style:{font:{bold:true,color:{argb:"FFC0392B"}}}},{type:"expression",priority:2,formulae:["AND(ISNUMBER("+a+"),"+a+">0)"],style:{font:{bold:true,color:{argb:"FFE67E22"}}}}]})}catch(e){console.warn(e)}
   await rXlPhotos(wb,r,ws,rw);const buf=await wb.xlsx.writeBuffer(),fn="Retourschein_"+String(r.ev).replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date(r.t).toISOString().slice(0,10)+".xlsx";
   const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",blob=new Blob([buf],{type:XT});
-  if(share){const file=new File([blob],fn,{type:XT}),ax=share.abg?await abgXlFile(r):null,fo=share.fo&&typeof rFotoFiles==="function"?await rFotoFiles(r):[],files=(ax?[file,ax.file]:[file]).concat(fo);if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:rMailSubj(r),text:rMailBody(r)+(ax?ax.txt:"")});await rMarkSent(r,share&&share.to);return}toast("Teilen geht auf diesem Gerät nicht. Die Datei"+(ax?"en werden":" wird")+" gespeichert.",1);if(ax)await dl.save({filename:ax.fn,data:ax.blob});for(const f of fo)await dl.save({filename:f.name,data:f})}
+  if(share){const file=new File([blob],fn,{type:XT}),ax=share.abg?await abgXlFile(r):null,fo=share.fo&&typeof rFotoFiles==="function"?await rFotoFiles(r):[],files=(ax?[file,ax.file]:[file]).concat(fo);if(typeof rShareFiles==="function"){const res=await rShareFiles(files,rMailSubj(r),rMailBody(r)+(ax?ax.txt:""),share.to,dl);if(res==="shared"||res==="saved")await rMarkSent(r,share&&share.to);return}if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:rMailSubj(r),text:rMailBody(r)+(ax?ax.txt:"")});await rMarkSent(r,share&&share.to);return}toast("Teilen geht auf diesem Gerät nicht. Die Datei"+(ax?"en werden":" wird")+" gespeichert.",1);if(ax)await dl.save({filename:ax.fn,data:ax.blob});for(const f of fo)await dl.save({filename:f.name,data:f})}
   await dl.save({filename:fn,data:blob})
  }catch(e){if(e&&(e.code==="declined"||e.name==="AbortError"))return;toast("Excel konnte nicht erstellt werden.")}}
 function lagerBlock(){const ids=Object.keys(usr).filter(i=>i!==me&&profActive(i));

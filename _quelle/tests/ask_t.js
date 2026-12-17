@@ -50,4 +50,13 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  const mto=await p.inputValue("#mto");ok("Empfänger = PL",/Didi/.test(mto),mto);ok("Abgleich angehakt",await p.isChecked("#mtabg"));ok("Fotos einzeln (2) angehakt",await p.isChecked("#mtfo")&&/\(2\)/.test(await p.textContent(".ov")));
  await p.screenshot({path:S+"askmail.png"});
  await p.click("#mtg");await p.waitForTimeout(1500);const sh=await p.evaluate(()=>window.__sh);ok("geteilt: Retourschein + Abgleich",sh&&sh.n.length>=2,JSON.stringify(sh));
+ /* 1.215: PC – Teilen nicht möglich → speichern + Mail */
+ await p.evaluate(()=>{navigator.canShare=()=>false;window.__saved=[];claude.use=async()=>({save:async o=>{window.__saved.push(o.filename)}});document.querySelectorAll(".ov").forEach(o=>o.remove())});
+ await p.click('[data-askmail="A"]');await p.waitForTimeout(300);await p.click("#mtg");await p.waitForTimeout(1500);
+ ok("Fenster „Dateien sind fertig“",/Dateien sind fertig/.test(await p.textContent("body")));
+ await p.screenshot({path:S+"askshare.png"});
+ await p.evaluate(()=>{HTMLAnchorElement.prototype.click=function(){if(/^mailto:/.test(this.href))window.__mail=this.href}});
+ await p.click("#shsv");await p.waitForTimeout(500);const sv=await p.evaluate(()=>[window.__saved,window.__mail]);
+ ok("gespeichert + Mail geöffnet",sv[0].length>=2&&/^mailto:/.test(sv[1]||""),JSON.stringify(sv).slice(0,200));
+ {const bt=await p.evaluate(()=>document.body.innerText);const i=bt.indexOf("konnte nicht");ok("kein Fehler-Fenster",i<0,bt.slice(Math.max(0,i-200),i+60))}
  ok("keine JS-Fehler",!errs.length,J(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();

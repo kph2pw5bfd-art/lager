@@ -726,3 +726,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.214 – Beim Prüfen: Mail an PL mit Abgleich + Fotos
 - Auftragskonto, unter der Karte „Wartet auf Prüfung“: Knopf „✉ Mail an <PL> · Abgleich + Fotos“ (ask.js `askMailPr`) → bekanntes Fenster „Per Mail senden“ der Endretoure (rMailAsk), Empfänger = PL, „Abgleich mit Packliste“ angehakt. Neu im Fenster (abgMailOpt-Hülle): „Fotos einzeln anhängen (n)“ – Retourschein-Fotos als JPG (`rFotoFiles`), zusätzlich zu den Fotos in der Excel. retXl(share.fo) hängt sie beim Teilen an; geht Teilen nicht, werden sie mit gespeichert (build.py-Ersetzung).
 - defauf_t: Karte „Berichte und Listen“ hat bei Admins jetzt zusätzlich „Statistik“.
+
+## 1.215 – Teilen robust + Knopf blau
+- Am PC kam beim Knopf „Mail an … · Abgleich + Fotos“ „Excel konnte nicht erstellt werden“: navigator.share scheiterte (Antipp-Erlaubnis nach dem Erstellen abgelaufen bzw. Excel-Dateien am PC nicht teilbar) und landete im allgemeinen Fehler von retXl.
+- Neu `rShareFiles` (ask.js, in retXl über build.py): direkt teilen, wenn erlaubt; sonst Fenster „Dateien sind fertig“ mit „Jetzt teilen“ (frisches Antippen) bzw. „Dateien speichern + Mail öffnen“ (mailto mit Betreff/Text, Dateien aus Downloads anhängen). Gilt auch für „Per Mail senden“ am Retourschein. Knopf „Mail an …“ jetzt blau hinterlegt.
