@@ -719,3 +719,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.212 – Nachfrage an PL merken (ask.js, nach stat.js)
 - Im Nachfrage-Fenster (jvAskPlP/jvMailDlg) zählen Mail öffnen, Teilen und Text kopieren als „nachgefragt“ → docs `abask` {pk,ord,pl,by,t,how} (Standardregel, kein SQL).
 - Anzeige: Auftragskonto grüner Vermerk unter „Nachfrage an …“ („Nachgefragt am …“ / „2× nachgefragt, zuletzt …“), Verlauf (Auftragskonto + Auftrags-Seite), Reiter „Fehlmaterial“ Schild „✉ nachgefragt TT.MM.“, „Zu viel zurück“ unter „Nachfrage an PL“ (`data-zaskp`). Test `tests/ask_t.js`.
+
+## 1.213 – Nachfrage auch ohne Retourschein
+- Jürgen: Nachfrage nur im Abgleich, bei abgelaufener Dispo braucht man erst einen Retourschein. Neu (ask.js): Lager Übersicht „Dispo abgelaufen“ → Knopf „✉ Nachfrage an <PL>“ unter jeder Zeile (neben „Dispo-Ende ändern“) + Schild „✉ nachgefragt TT.MM.“ in der Zeile; Packliste-Kopf: Vermerk + Knopf, wenn Dispo abgelaufen, nach Endretoure etwas fehlt oder schon nachgefragt wurde. Gleicher Mailtext (jvAskPlP: „Das Material ist bei uns noch nicht zurück …“), wird gleich gemerkt.

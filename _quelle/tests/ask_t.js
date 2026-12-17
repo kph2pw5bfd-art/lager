@@ -24,4 +24,15 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  t=await p.textContent("#app");ok("Fehlmaterial-Reiter: Schild",/nachgefragt \d/.test(t));
  await p.evaluate(()=>{curAuf="o:260125701";view="auftr";draw()});await p.waitForTimeout(400);
  ok("Auftrags-Seite: Verlauf",/Nachfrage an Didi M/.test(await p.textContent("#app")));
+ /* 1.213: Dispo abgelaufen ohne Retourschein */
+ await p.evaluate(()=>{const P={...packs.find(x=>x.id==="A")};delete P.id;db.doc("pack/B").set({...P,ord:"260125799",ps:"B1",ev:"Ohne Retour",pl:"Heinz Tester"});});await p.waitForTimeout(400);
+ await p.evaluate(()=>{view="jarvis";jvTab="over";draw()});await p.waitForTimeout(400);
+ ok("Dispo abgelaufen: Knopf Nachfrage",!!(await p.$('.dxjv [data-askp="B"]')));
+ await p.evaluate(()=>document.querySelectorAll(".eov").forEach(o=>o.remove()));await p.click('.dxjv [data-askp="B"]');await p.waitForTimeout(200);
+ const body=await p.evaluate(()=>document.querySelector("#jvmt").value);ok("Text: noch nicht zurück",/noch nicht zurück/.test(body),body.slice(0,120));
+ await p.evaluate(()=>{document.querySelector("#jvmm").removeAttribute("href")});await p.click("#jvmm");await p.waitForTimeout(500);await p.evaluate(()=>{document.querySelectorAll(".ov").forEach(o=>o.remove());draw()});await p.waitForTimeout(300);
+ ok("Schild in der Zeile",/nachgefragt/.test(await p.evaluate(()=>document.querySelector('.jvln[data-jp="B"]').textContent)));
+ await p.screenshot({path:S+"ask_over.png"});
+ await p.evaluate(()=>{curPack="B";view="packopen";draw()});await p.waitForTimeout(400);
+ ok("Packliste: Vermerk + Knopf",!!(await p.$(".pkhead .askpk .asknote"))&&!!(await p.$('.pkhead [data-askp="B"]')));
  ok("keine JS-Fehler",!errs.length,J(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();
