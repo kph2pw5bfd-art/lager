@@ -59,4 +59,9 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.click("#shsv");await p.waitForTimeout(500);const sv=await p.evaluate(()=>[window.__saved,window.__mail]);
  ok("gespeichert + Mail geöffnet",sv[0].length>=2&&/^mailto:/.test(sv[1]||""),JSON.stringify(sv).slice(0,200));
  {const bt=await p.evaluate(()=>document.body.innerText);const i=bt.indexOf("konnte nicht");ok("kein Fehler-Fenster",i<0,bt.slice(Math.max(0,i-200),i+60))}
+ /* 1.216: .eml */
+ await p.evaluate(()=>{document.querySelectorAll(".ov").forEach(o=>o.remove());window.__saved=[];window.__eml=null;claude.use=async()=>({save:async o=>{window.__saved.push(o.filename);if(/\.eml$/.test(o.filename))window.__eml=await o.data.text()}})});
+ await p.click('[data-askmail="A"]');await p.waitForTimeout(300);await p.click("#mtg");await p.waitForTimeout(1500);await p.click("#sheml");await p.waitForTimeout(800);
+ const eml=await p.evaluate(()=>window.__eml||"");fs.writeFileSync(S+"test.eml",eml);
+ ok(".eml gespeichert, Entwurf mit 2 Anhängen",/X-Unsent: 1/.test(eml)&&(eml.match(/Content-Disposition: attachment/g)||[]).length===2,eml.length);
  ok("keine JS-Fehler",!errs.length,J(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();

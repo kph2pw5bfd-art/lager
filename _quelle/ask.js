@@ -60,11 +60,23 @@ function rShareFiles(files,subj,body,to,dl){return new Promise(res=>{const can=!
  const dlg=(msg)=>{const o=document.createElement("div");o.className="ov";
   o.innerHTML='<div class="card" style="width:100%;max-width:420px;margin:0;max-height:calc(100dvh - 40px);overflow:auto"><b>Dateien sind fertig</b><p class="mute" style="margin:6px 0 10px;line-height:1.45">'+esc(msg)+'</p><div class="shfl">'+files.map(f=>'<div>📎 '+esc(f.name)+'</div>').join("")+'</div>'+
    (can?'<button class="btn" id="shgo" type="button" style="width:100%;margin-top:10px">Jetzt teilen</button>':'')+
-   '<button class="btn'+(can?' ghost':'')+'" id="shsv" type="button" style="width:100%;margin-top:8px">Dateien speichern + Mail öffnen</button><button class="btn ghost" id="shx" type="button" style="width:100%;margin-top:8px">Abbrechen</button></div>';
+   '<button class="btn'+(can?' ghost':'')+'" id="sheml" type="button" style="width:100%;margin-top:8px">Mail mit Anhängen erstellen (Outlook)</button><button class="btn ghost" id="shsv" type="button" style="width:100%;margin-top:8px">Nur Dateien speichern + Mail öffnen</button><button class="btn ghost" id="shx" type="button" style="width:100%;margin-top:8px">Abbrechen</button></div>';
   document.body.appendChild(o);const end=v=>{o.remove();res(v)};
-  if(can)o.querySelector("#shgo").onclick=async()=>{const r=await doShare();if(r==="shared")end("shared");else if(r==="fail")toast("Teilen hat nicht geklappt. Bitte „Dateien speichern + Mail öffnen“ nehmen.",1)};
+  if(can)o.querySelector("#shgo").onclick=async()=>{const r=await doShare();if(r==="shared")end("shared");else if(r==="fail")toast("Teilen hat nicht geklappt. Bitte „Mail mit Anhängen erstellen“ nehmen.",1)};
   o.querySelector("#shsv").onclick=async()=>{const ok=await save();if(!ok)return;mail();toast("Dateien gespeichert – bitte in der Mail anhängen (Ordner Downloads).",1);end("saved")};
+  o.querySelector("#sheml").onclick=async()=>{try{const f=await rEmlFile(files,subj,body,to);if(dl)await dl.save({filename:f.name,data:f});else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+   toast("Mail-Datei gespeichert – öffnen, dann zeigt Outlook die fertige Mail mit allen Anhängen.",1);end("saved")}catch(e){if(e&&e.code==="declined")return;console.error(e);toast("Mail-Datei konnte nicht erstellt werden.",1)}};
   o.querySelector("#shx").onclick=()=>end("cancel")};
  (async()=>{if(can&&(!navigator.userActivation||navigator.userActivation.isActive)){const r=await doShare();if(r==="shared")return res("shared");if(r==="cancel")return res("cancel")}
-  dlg(can?"Tippe auf „Jetzt teilen“ und wähle dein Mailprogramm.":"Dieses Gerät kann die Dateien nicht direkt an das Mailprogramm geben. Die App speichert sie und öffnet eine Mail – dann die Dateien aus „Downloads“ anhängen.")})()})}
+  dlg(can?"Tippe auf „Jetzt teilen“ und wähle dein Mailprogramm. Am PC mit Outlook: „Mail mit Anhängen erstellen“ – die gespeicherte Datei öffnen, Outlook zeigt die fertige Mail mit allen Anhängen.":"Am PC mit Outlook: „Mail mit Anhängen erstellen“ – die gespeicherte Datei öffnen, dann zeigt Outlook die fertige Mail mit allen Anhängen, nur noch Empfänger eintragen und senden.")})()})}
 (function(){const c=document.createElement("style");c.textContent='.shfl{font-size:13px;display:flex;flex-direction:column;gap:4px;background:var(--bg,#eef1f6);border-radius:9px;padding:8px 10px;word-break:break-all}.askmail{background:var(--navy,#234a91)!important;color:#fff!important;border-color:var(--navy,#234a91)!important}';document.head.appendChild(c)})();
+
+/* 1.216: .eml-Datei (X-Unsent: 1) – Outlook öffnet sie als fertigen Entwurf MIT Anhängen (Jürgen 17.12.: mailto kann keine Anhänge, Teilen am PC geht nicht) */
+function rB64(buf){const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/.{76}/g,"$&\r\n")}
+const rAsc=t=>String(t).replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/Ä/g,"Ae").replace(/Ö/g,"Oe").replace(/Ü/g,"Ue").replace(/ß/g,"ss").replace(/[^\x20-\x7E]/g,"_").replace(/["\\]/g,"_");
+const rEnc=t=>"=?UTF-8?B?"+btoa(unescape(encodeURIComponent(t)))+"?=";
+async function rEmlFile(files,subj,body,to){const B="tpc_"+Date.now().toString(36),L=[];const te=new TextEncoder();
+ L.push("X-Unsent: 1","To: "+(/@/.test(to||"")?to:""),"Subject: "+rEnc(subj),"MIME-Version: 1.0","Content-Type: multipart/mixed; boundary=\""+B+"\"","","--"+B,"Content-Type: text/plain; charset=\"UTF-8\"","Content-Transfer-Encoding: base64","",rB64(te.encode(body)));
+ for(const f of files){const buf=await f.arrayBuffer(),an=rAsc(f.name);L.push("--"+B,"Content-Type: "+(f.type||"application/octet-stream")+"; name=\""+an+"\"","Content-Disposition: attachment; filename=\""+an+"\"","Content-Transfer-Encoding: base64","",rB64(buf))}
+ L.push("--"+B+"--","");const nm=("Mail_"+subj).replace(/[^\wÄÖÜäöüß.-]+/g,"_").replace(/_+/g,"_").slice(0,80)+".eml";
+ return new File([L.join("\r\n")],nm,{type:"message/rfc822"})}
