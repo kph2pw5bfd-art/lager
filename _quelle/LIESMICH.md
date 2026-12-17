@@ -742,3 +742,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.219 – Mailtext beim Prüfen nach Jürgens Vorlage
 - Betreff „Retourschein <Veranstaltung> – Auftragsnummer <Nr>“. Text: „Hallo, / anbei der Abgleich für folgende Veranstaltung: / Veranstaltung / Auftragsnummer / Status (Alles Zurück | Fehlmaterial (n Stück) | n Stück zu viel zurück) / Positionen: n (Stück raus)“, bei Abweichungen Liste Fehlmaterial / Zu viel zurück, „Bemerkungen: …“ (vom Retourschein), „Die vollständige Liste ist als Excel-Datei im Anhang.“, Gruß + Name.
+
+## 1.220 – Mail beim Prüfen als HTML (fett/farbig)
+- rEmlFile(…, html): multipart/alternative (Text + HTML). Veranstaltung und Auftragsnummer fett, Status fett in Grün (Alles Zurück) / Rot (Fehlmaterial) / Orange (zu viel), Listen „Fehlmaterial“/„Zu viel zurück“ mit fetter Menge, „Bemerkungen:“ fett, Calibri 11 pt wie Outlook.
