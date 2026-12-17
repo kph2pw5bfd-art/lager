@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.211";
+<script>const APPV="1.212";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -2901,6 +2901,7 @@ function pkAbgView(){const p=packs.find(x=>x.id===curPack);if(!p||!abgOk()){view
  (p.zus||[]).forEach(z=>ev.push({t:z.t||p.t,l:"Nachlieferung",s:"Zusatz-Packschein "+(z.ps||"–"),n:"↑ "+abgZusOut(p,z.ps),c:"out"}));
  B.R.forEach(r=>ev.push({t:abgRetT(r),l:abgRetLbl(r),s:esc(nmA(r,r.closed?"closedBy":"by")),n:"↓ "+abgRetN(r),c:"in",ret:r.id}));
  ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push({t:z.t,l:z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"anderen Auftrag"):"Zugeordnet von "+(o?o.ev||o.ord:"anderem Auftrag"),s:z.q+"× "+z.name+" · "+nmA(z,"by"),n:(z.from===p.id?"− ":"+ ")+z.q,c:"zu"})});
+ if(typeof askEv==="function")askEv(p).forEach(x=>ev.push(x));
  ev.sort((a,b)=>(a.t||0)-(b.t||0));
  const verl='<section class="abgcard"><b class="abglh">Verlauf</b>'+ev.map(x=>'<'+(x.ret?'button type="button" data-abgr="'+esc(x.ret)+'"':'div')+' class="abgev"><span class="abgd">'+pkDM(x.t)+'</span><span class="abgt"><b>'+esc(x.l)+'</b><small>'+x.s+'</small></span><b class="abgn '+x.c+'">'+esc(x.n)+'</b></'+(x.ret?'button':'div')+'>').join("")+'</section>';
  const ord=e=>e.soll>e.back?0:e.back>e.soll+e.fr+e.l55?1:2;
@@ -2933,7 +2934,7 @@ function abgZvView(){if(!abgOk()){view="start";return startView()}$("#t").textCo
      (c.why.length?'<div class="abgwhy">'+c.why.map(w=>'<span>'+esc(w)+'</span>').join("")+'</div>':'')+'<button class="btn s'+(j?' ghost':'')+'" type="button" data-zuo="'+i+'|'+j+'">Zu '+esc(c.p.ev||c.p.ord)+' zuordnen</button></div>').join(""):
     '<div class="abgnone">Kein Vorschlag – fehlt derzeit nirgends. Fehlt es später irgendwo, erscheint hier ein Vorschlag.</div>')+
    (note?'<div class="abgnote">✎ '+esc(note.txt)+' · '+esc(nmA(note,"by"))+', '+fmt(note.t).slice(0,6)+'</div>':'')+
-   '<div class="abgbtnr">'+(o.p.pl?'<button class="btn ghost s" type="button" data-zask="'+i+'">Nachfrage an PL</button>':'')+'<button class="btn ghost s" type="button" data-zoth="'+i+'">Anderer Auftrag …</button><button class="btn ghost s" type="button" data-znote="'+i+'">Notiz</button></div></section>'};
+   '<div class="abgbtnr">'+(o.p.pl?'<button class="btn ghost s" type="button" data-zask="'+i+'" data-zaskp="'+esc(o.p.id)+'">Nachfrage an PL</button>':'')+'<button class="btn ghost s" type="button" data-zoth="'+i+'">Anderer Auftrag …</button><button class="btn ghost s" type="button" data-znote="'+i+'">Notiz</button></div></section>'};
  const done=ABZ.slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,20);
  $("#app").innerHTML='<p class="mute" style="margin:0 0 10px;line-height:1.45">Kam irgendwo mehr zurück als rausging, zeigt die App, wo derselbe Artikel fehlt. Zugeordnet wird erst, wenn du es bestätigst – bis dahin bleibt alles, wie es ist.</p>'+
   (L.length?L.map(card).join(""):'<div class="card mute">Nichts offen. Nirgends kam mehr zurück als rausging.</div>')+
@@ -3031,7 +3032,7 @@ function abgPrStrip(){if(!can("abg_p"))return"";const L=abgToCheck();
  return '<button class="abgstrip hot" type="button" id="abgstrip"><span class="abgcnt">'+L.length+'</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span><b>'+(L.length===1?"1 Auftrag":L.length+" Aufträge")+' zu prüfen</b> · '+esc(nm)+'</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>'}
 function abgMissTab(){const G=abgMissing(),Z=abgAllMore().length;
  return{h:"Fehlmaterial",e:"Es fehlt nichts. Gezählt werden Aufträge mit Endretoure oder abgelaufener Dispo.",
-  L:G.map(g=>{const a=g.at[0];return '<button class="jvln" type="button" data-'+(g.hint?'abgzv="1"':'jp="'+esc(a.p.id)+'" data-jpa="1"')+'><span class="jvlt"><b>'+esc(g.name)+'</b><small>'+(g.hint?'<span class="or">Vielleicht: '+g.hint.q+' kamen bei '+esc(g.hint.from.ev||g.hint.from.ord)+' zu viel zurück</span>':'am ehesten bei '+esc(a.p.ev||a.p.ord)+(a.over?', Dispo abgelaufen':', Endretoure'))+'</small></span><span class="jvlr warn">'+g.n+(g.n===1?' fehlt':' fehlen')+'</span></button>'}),
+  L:G.map(g=>{const a=g.at[0];return '<button class="jvln" type="button" data-'+(g.hint?'abgzv="1"':'jp="'+esc(a.p.id)+'" data-jpa="1"')+'><span class="jvlt"><b>'+esc(g.name)+'</b><small>'+(g.hint?'<span class="or">Vielleicht: '+g.hint.q+' kamen bei '+esc(g.hint.from.ev||g.hint.from.ord)+' zu viel zurück</span>':'am ehesten bei '+esc(a.p.ev||a.p.ord)+(a.over?', Dispo abgelaufen':', Endretoure'))+(typeof askTag==="function"?askTag(a.p):"")+'</small></span><span class="jvlr warn">'+g.n+(g.n===1?' fehlt':' fehlen')+'</span></button>'}),
   foot:Z?'<button class="jvln abgzvl" type="button" data-abgzv="1"><span class="jvlt"><b>Zu viel zurück: '+Z+' offen zum Klären</b></span><span class="jvlr">›</span></button>':""}}
 function abgJvBind(){const s=$("#abgstrip");if(s)s.onclick=()=>{abgPrT=abgToCheck().length?"zu":"ok";go("abgpr")};const fs=$("#fmstrip");if(fs)fs.onclick=()=>{fmT="offen";go("fmaus")};const fl=$("#jvfm");if(fl)fl.onclick=()=>{fmT=fmAus().length?"offen":"done";go("fmaus")};document.querySelectorAll("#jv [data-abgzv]").forEach(b=>b.onclick=()=>go("abgzv"));document.querySelectorAll("#jv [data-jpa]").forEach(b=>b.onclick=()=>{curPack=b.dataset.jp;go("pkabg")})}
 
@@ -5477,7 +5478,7 @@ function auftrView(){try{if(typeof fmSub==="function"&&afPK())fmSub();if(typeof 
   if(pkNoH(p))sub+=" · kein Herrichten ("+(p.art==="bst"?"kommt von einer Baustelle":"Verlängerung")+")";
   else if(H.fin&&H.fin.t)sub+=" · hergerichtet "+afDM(H.fin.t)+" von "+afWho(H.fin,"by");else{const ha=typeof auHerrAll==="function"?auHerrAll(p,null):null;sub+=ha?" · hergerichtet "+(ha.t?afDM(ha.t):"")+(ha.who?" von "+ha.who:""):g.d?" · wird hergerichtet: "+g.d+" von "+g.n:" · Herrichten "+afDM(pkHDay(p))}
   rows.push(afRow('data-afpk="'+esc(p.id)+'"',"Packschein "+(p.ps||"–"),sub,(H.fin&&H.fin.t)||pkNoH(p)?afTg("✓","ok"):I&&I.late?afTg("nicht hergerichtet","red"):""));
-  if(p.t)ver.push([p.t,"Packschein "+(p.ps||"")+" hochgeladen"+(p.by?" ("+afWho(p,"by")+")":"")]);if(typeof dxList==="function")dxList(p).forEach(x=>ver.push([x.t,dxVer(x)]));if(H.fin&&H.fin.t)ver.push([H.fin.t,"Hergerichtet ("+afWho(H.fin,"by")+")"+(g.dev?" · "+g.dev+(g.dev===1?" Abweichung":" Abweichungen"):"")]);
+  if(p.t)ver.push([p.t,"Packschein "+(p.ps||"")+" hochgeladen"+(p.by?" ("+afWho(p,"by")+")":"")]);if(typeof dxList==="function")dxList(p).forEach(x=>ver.push([x.t,dxVer(x)]));if(typeof askOf==="function")askOf(p).forEach(a=>ver.push([a.t,"Nachfrage an "+(shortName(a.pl||p.pl)||"Projektleiter")+" ("+nmA(a,"by")+")"]));if(H.fin&&H.fin.t)ver.push([H.fin.t,"Hergerichtet ("+afWho(H.fin,"by")+")"+(g.dev?" · "+g.dev+(g.dev===1?" Abweichung":" Abweichungen"):"")]);
   (p.zus||[]).forEach(z=>{const zf=pkZFin(p,z),zg=pkZProg(p,z.ps);rows.push(afRow('data-afpk="'+esc(p.id)+'"',"Zusatz "+z.ps,afPos((z.pos||[]).length)+" · "+(zf?"hergerichtet "+afDM(zf.t)+" von "+afWho(zf,"by"):zg.d?"wird hergerichtet: "+zg.d+" von "+zg.n:"Herrichten "+afDM(pkZDay(p,z))),zf?afTg("✓","ok"):""));if(zf)ver.push([zf.t,"Zusatz "+z.ps+" hergerichtet"])});
   A.P.slice(1).forEach(x=>{rows.push(afRow('data-afpk="'+esc(x.id)+'"',"Verlängerung · Auftrag "+(x.ord||"–"),"bis "+afDMY(x.de),afTg("Verlängerung","b")));if(x.t)ver.push([x.t,"Verlängerung bis "+afDMY(x.de)])});
   const inf=[];let dev=[];try{dev=auDevNet(p,null)}catch(e){}if(dev.length)inf.push('<p><span class="lb or">'+(dev.length===1?"1 Abweichung":dev.length+" Abweichungen")+':</span> '+dev.map(esc).join(" · ")+'</p>');
@@ -5888,6 +5889,31 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.targ
  '.strows{display:flex;flex-direction:column;border-top:1px solid var(--line,#e3e8f0)}.strows div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#eef1f6);font-size:14px}.strows span{color:var(--mute)}.strows b{text-align:right}'+
  '.stpdf{height:52px;font-size:16px}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stbig,:root:not([data-theme="light"]) .strk b{color:#8fb0ea}:root:not([data-theme="light"]) .stdl.up{background:#1f7a4a;color:#fff}:root:not([data-theme="light"]) .stdl.dn{background:#a3261b;color:#fff}:root:not([data-theme="light"]) .stbar i,:root:not([data-theme="light"]) .strt i{background:#5b8ad6}:root:not([data-theme="light"]) .stseg{color:#8fb0ea}:root:not([data-theme="light"]) .stseg.on{background:#3d6fc4;color:#fff}}';
+ document.head.appendChild(c)})();
+
+/* ===== 1.212 – Nachfrage an PL merken (Jürgen 17.12.: „…dass ich wo sehe, dass ich schon nachgefragt habe“) =====
+   Im Nachfrage-Fenster (jvAskPlP → jvMailDlg) zählt Mail öffnen / Teilen / Text kopieren als „nachgefragt“ → docs „abask“ {pk,ord,pl,by,t,how} (Standardregel, kein SQL).
+   Anzeige: Auftragskonto unter dem Knopf, Verlauf (Auftragskonto + Auftrags-Seite), Reiter „Fehlmaterial“ (Schild), „Zu viel zurück“ unter „Nachfrage an PL“. */
+let ASK=[],askOn=false;
+function askSub(){if(askOn||typeof db==="undefined"||!me)return;askOn=true;try{db.collection("abask").onSnapshot(s=>{ASK=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));draw()})}catch(e){askOn=false}}
+const askOf=p=>p?ASK.filter(a=>a.pk===p.id):[];
+const askHow={mail:"Mail geöffnet",share:"geteilt",copy:"Text kopiert"};
+function askNote(p,sm){const L=askOf(p);if(!L.length)return"";const a=L[L.length-1];
+ return '<div class="asknote'+(sm?' sm':'')+'">✉ '+(L.length>1?L.length+'× nachgefragt, zuletzt ':'Nachgefragt am ')+esc(fmt(a.t).replace(/\.\d{4},?/,"."))+' – '+esc(nmA(a,"by"))+'</div>'}
+function askTag(p){const L=askOf(p);if(!L.length)return"";return ' <span class="asktag">✉ nachgefragt '+esc(pkDM(L[L.length-1].t))+'</span>'}
+function askEv(p){return askOf(p).map(a=>({t:a.t,l:"Nachfrage an "+(shortName(a.pl||p.pl)||"Projektleiter"),s:esc(nmA(a,"by"))+" · "+esc(askHow[a.how]||""),n:"✉",c:"ask"}))}
+function askSave(p,how){if(!p)return;const t=Date.now();try{db.doc("abask/"+t.toString(36)+Math.random().toString(36).slice(2,5)).set({pk:p.id,ord:p.ord||"",pl:p.pl||"",by:me,...tabAs("by"),t,how})}catch(e){console.error(e)}}
+const _askJv=jvAskPlP;jvAskPlP=function(p){askSub();const r=_askJv.apply(this,arguments);try{const O=[...document.querySelectorAll(".ov")].filter(o=>o.querySelector("#jvmm")),o=O[O.length-1];
+ if(o&&!o._ask){o._ask=1;let done=false;const rec=how=>{if(done)return;done=true;askSave(p,how)};
+  [["jvmm","mail"],["jvms2","share"],["jvmc","copy"]].forEach(([id,how])=>{const b=o.querySelector("#"+id);if(b)b.addEventListener("click",()=>rec(how))})}}catch(e){}return r};
+/* Auftragskonto + Zu viel zurück: nach dem Zeichnen einhängen */
+const _askAbg=pkAbgView;pkAbgView=function(){askSub();const r=_askAbg.apply(this,arguments);try{const b=$("#abgask"),p=packs.find(x=>x.id===curPack);if(b&&p){const n=askNote(p);if(n)b.insertAdjacentHTML("afterend",n)}}catch(e){}return r};
+const _askZv=abgZvView;abgZvView=function(){askSub();const r=_askZv.apply(this,arguments);try{document.querySelectorAll("[data-zaskp]").forEach(b=>{const p=packs.find(x=>x.id===b.dataset.zaskp),n=p&&askNote(p,1);if(n)b.closest(".abgbtnr").insertAdjacentHTML("beforebegin",n)})}catch(e){}return r};
+const _askJvV=jarvisView;jarvisView=function(){askSub();return _askJvV.apply(this,arguments)};
+(function(){const c=document.createElement("style");c.textContent=
+ '.asknote{font-size:13px;color:#17663a;background:#e2f3e8;border-radius:9px;padding:7px 10px;margin:-2px 0 6px;font-weight:600}.asknote.sm{margin:6px 0 0}'+
+ '.asktag{display:inline-block;font-size:11.5px;font-weight:700;color:#17663a;background:#e2f3e8;border-radius:7px;padding:1px 6px;margin-left:4px;white-space:nowrap}.abgn.ask{color:#17663a}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .asknote,:root:not([data-theme="light"]) .asktag{background:#1f7a4a;color:#fff}:root:not([data-theme="light"]) .abgn.ask{color:#7fd6a3}}';
  document.head.appendChild(c)})();
 </script>
 <script>

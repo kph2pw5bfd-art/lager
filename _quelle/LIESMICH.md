@@ -715,3 +715,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.211
 - Statistik „Hergerichtet – Stück gesamt“ war viel zu hoch (60.460 statt ~8.000): Bei Alternativen wurde die Artikelnummer (alt.a) statt der Menge (alt.n) addiert. Behoben, Test mit Alternative ergänzt.
+
+## 1.212 – Nachfrage an PL merken (ask.js, nach stat.js)
+- Im Nachfrage-Fenster (jvAskPlP/jvMailDlg) zählen Mail öffnen, Teilen und Text kopieren als „nachgefragt“ → docs `abask` {pk,ord,pl,by,t,how} (Standardregel, kein SQL).
+- Anzeige: Auftragskonto grüner Vermerk unter „Nachfrage an …“ („Nachgefragt am …“ / „2× nachgefragt, zuletzt …“), Verlauf (Auftragskonto + Auftrags-Seite), Reiter „Fehlmaterial“ Schild „✉ nachgefragt TT.MM.“, „Zu viel zurück“ unter „Nachfrage an PL“ (`data-zaskp`). Test `tests/ask_t.js`.
