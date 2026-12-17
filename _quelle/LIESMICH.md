@@ -733,3 +733,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.216 – Mail mit Anhängen am PC (.eml für Outlook)
 - 1.215 am PC: „Jetzt teilen“ ging nicht (klassisches Outlook ist kein Teilen-Ziel), mailto kann keine Anhänge. Neu im Fenster „Dateien sind fertig“: „Mail mit Anhängen erstellen (Outlook)“ → `rEmlFile` baut eine .eml (X-Unsent: 1, Betreff/Text UTF-8, Anhänge base64, Dateinamen ohne Umlaute). Gespeicherte Datei öffnen → Outlook zeigt den fertigen Entwurf mit allen Anhängen. „Nur Dateien speichern + Mail öffnen“ bleibt als Ausweg. Test in `tests/ask_t.js`.
+
+## 1.217 – Am PC: Anhänge herunterladen + normale Mailvorlage
+- Jürgen: „Nein, so will ich das nicht. Mach bitte eine normale Mailvorlage dafür und lade die Anhänge in der App herunter. Ich zieh sie mir dann in die Mail hinein.“ → .eml-Weg entfernt (Knopf weg; `rEmlFile` bleibt ungenutzt im Code). rShareFiles: am PC (kein iPhone/iPad/Android) ohne Zwischenfenster alle Anhänge speichern und mailto mit Betreff, Text und Liste „Anhänge:“ öffnen. Handy/Tablet: Teilen wie bisher, sonst Fenster mit „Jetzt teilen“ / „Anhänge herunterladen + Mail öffnen“.
