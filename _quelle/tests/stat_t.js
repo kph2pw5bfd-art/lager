@@ -1,12 +1,15 @@
-/* Test 1.210: Statistik (nur Admin) – Werte, Umschalten, PDF */
+/* Test 1.210 + 1.229 Personen/Tag: Statistik (nur Admin) – Werte, Umschalten, PDF */
 const {chromium}=require("playwright");const fs=require("fs");const S=(process.env.SP||"/tmp")+"/";const J=o=>JSON.stringify(o);
 const d0=new Date();d0.setHours(10,0,0,0);const T=+d0,day=864e5,pos=(p,n,t,a,u)=>({p,n,u:u||"Stk",t,a,f:0});
 const seed=[
  {col:"pack",id:"P1",data:{ord:"260100001",ps:"P1",ev:"Gala A",pl:"Max Muster",db:T,de:T+3*day,pos:[pos("1",10,"Schuko 20m","1081"),pos("2",5,"Kabel CEE 32A 25m","1097"),pos("3",50,"Kabel 3x2,5","9",'m')],zus:[{ps:"Z1",v:2,t:T,pos:[pos("1",4,"Verteiler","1026")]}],by:"u1",t:T-day}},
  {col:"pack",id:"P2",data:{ord:"260100002",ps:"P2",ev:"Messe B",pl:"Max Muster",db:T,de:T-2*day,pos:[pos("1",3,"Schuko 20m","1081")],chg:[{t:T}],by:"u1",t:T-day}},
  {col:"pack",id:"P3",data:{ord:"260100003",ps:"P3",ev:"Fest C",pl:"Heinz Tester",db:T,de:T+day,pos:[pos("1",7,"Schuko 20m","1081")],by:"u1",t:T-day}},
- {col:"packh",id:"P1",data:{c:1,h_1:{ok:true,by:"u1",t:1},h_2:{q:3,alt:[{n:2,t:"Kabel CEE 32A 50m",a:"1098"}],by:"u1",t:1},h_3:{ok:true,by:"u1",t:1},fin:{by:"u1",t:T}}},
+ {col:"packh",id:"P1",data:{c:1,h_1:{ok:true,by:"u1",t:T},h_2:{q:3,alt:[{n:2,t:"Kabel CEE 32A 50m",a:"1098"}],by:"u1",by_as:"Rosa Tablet",t:T},h_3:{ok:true,by:"u1",t:T},fin:{by:"u1",t:T}}},
  {col:"retour",id:"r1",data:{ev:"Messe B",ord:"260100002",by:"u1",t:T,closed:true,art:"end",closedT:T+0,closedBy:"u1",itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:3}})}},
+ {col:"rlog",id:"l1",data:{t:T,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:3,by:"u1"}},
+ {col:"rlog",id:"l2",data:{t:T+60e3,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:5,by:"u1",by_as:"Rosa Tablet"}},
+ {col:"rlog",id:"l3",data:{t:T+120e3,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:-1,by:"u1",by_as:"Rosa Tablet"}},
  {col:"defekte",id:"d1",data:{art:"Schuko 25m",ev:"Gala A",t:T,by:"u1",done:true,doneT:T,doneBy:"u1",rz:45,fv:true,et:[{nm:"Schukodose",n:2,u:"Stk"}]}},
  {col:"defekte",id:"d2",data:{art:"Schuko 25m",ev:"Gala A",t:T,by:"u1"}}];
 let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==undefined?": "+v:""))};
@@ -32,6 +35,12 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await pick("rep");ok("Reparaturen 1",await big()==="1");r=await rows();ok("Zeit + Fremdverschulden",/45/.test(r)&&/Fremdverschulden\s*1/.test(r),r);
  await pick("def");ok("Defekte 2",await big()==="2");
  await pick("et");ok("Ersatzteile 2",await big()==="2",await big());
+ await pick("herp");ok("Personen hergerichtet 15",await big()==="15",await big());let rk=(await p.textContent("#app")).replace(/\s+/g," ");ok("Rosa 5 (3+2 Alt.)",/Rosa T\.?\s*5/.test(rk),rk);
+ await pick("wegp");await p.waitForTimeout(500);ok("Weggeräumt 3+5-1=7",await big()==="7",await big());rk=(await p.textContent("#app")).replace(/\s+/g," ");ok("Rosa 4",/Rosa T\.?\s*4/.test(rk),rk);
+ await p.click('[data-stp="t"]');await p.waitForTimeout(250);ok("Tag: 7 Balken",(await p.$$(".stbar")).length===7,(await p.$$(".stbar")).length);ok("Tag: 7 weggeräumt",await big()==="7",await big());
+ await p.screenshot({path:S+"stat_tag.png",fullPage:true});
+ await pick("herp");const pdf2=await p.evaluate(async()=>(await stPdf(stCalc())).length);ok("PDF Personen",pdf2>1500);
+ await p.click('[data-stp="m"]');await pick("auf");
  await p.click('[data-stp="j"]');await p.waitForTimeout(250);ok("Jahr: 12 Balken",(await p.$$(".stbar")).length===12);
  await p.click('[data-stp="w"]');await p.waitForTimeout(250);ok("Woche: 7 Balken",(await p.$$(".stbar")).length===7);
  await p.click('[data-sto="-1"]');await p.waitForTimeout(250);ok("Vorwoche: 0",await big()==="0",await big());

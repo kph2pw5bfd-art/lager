@@ -1,4 +1,4 @@
-const APPV="1.228";
+const APPV="1.229";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -294,7 +294,7 @@ function defLabelBind(p){const b=$("#"+p+"lab"),f=$("#"+p+"labf"),t=$("#"+p+"lab
 const RLQ="tpc_rlog_queue";let rlBusy=false,rlTm=null;
 function rlQ(){try{return JSON.parse(localStorage.getItem(RLQ)||"[]")||[]}catch(e){return[]}}
 function rlQSet(a){try{localStorage.setItem(RLQ,JSON.stringify(a.slice(-5000)))}catch(e){}}
-function rLogPush(k,x,d){if(!rs||!rs.id||!d)return;const q=rlQ();q.push({id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),d:{t:Date.now(),rid:rs.id,ev:String(rs.ev||""),ord:String(rs.ord||""),k,nr:String(x.nr||""),name:String(x.name||""),g:x.g==="Händisch"?"Manuell":String(x.g||""),d}});rlQSet(q);clearTimeout(rlTm);rlTm=setTimeout(rlFlush,1500)}
+function rLogPush(k,x,d){if(!rs||!rs.id||!d)return;const q=rlQ();q.push({id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),d:{t:Date.now(),rid:rs.id,ev:String(rs.ev||""),ord:String(rs.ord||""),k,nr:String(x.nr||""),name:String(x.name||""),g:x.g==="Händisch"?"Manuell":String(x.g||""),d,...(typeof tabAs==="function"?tabAs("by"):{})}});rlQSet(q);clearTimeout(rlTm);rlTm=setTimeout(rlFlush,1500)}
 async function rlFlush(){if(rlBusy||typeof SB==="undefined"||!ME||!navigator.onLine)return;const q=rlQ();if(!q.length)return;rlBusy=true;
  try{const part=q.slice(0,200);const {error}=await SB.rpc("rlog_add",{p_rows:part});if(!error){const sent=new Set(part.map(x=>x.id));rlQSet(rlQ().filter(x=>!sent.has(x.id)));if(q.length>200)setTimeout(rlFlush,300)}}catch(e){}
  rlBusy=false}

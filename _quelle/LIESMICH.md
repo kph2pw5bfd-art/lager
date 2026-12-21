@@ -772,3 +772,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.228 – Info zum Herrichten beim jeweiligen Zusatz
 - pkHiBox(P,zps): oben nur Infos ohne Zusatz (oder zu einem entfernten Zusatz); Infos mit z stehen im Block des Zusatzes direkt unter der Kopfzeile (Hülle um packOpenView in ren.js, Klasse .pkhiin), dort „+ Weitere Info“ mit data-hiz → neue Info für diesen Zusatz. PDF/Monteur unverändert. Test `tests/pkzhi_t.js`.
+
+## 1.229 – Statistik: Tag + Personen
+- Neuer Zeitraum „Tag“ (2-Stunden-Balken 6–20 Uhr, Vergleich Vortag).
+- Gruppe „Personen“: „Hergerichtet nach Person (Stück)“ (`stHerP`: pro abgehakter Position h.t, Name aus h.by_as bzw. h.by, Menge inkl. Alternativen, nur Stück) und „Weggeräumt nach Person (Stück)“ (`stWegP`: aus dem Zählprotokoll `rlog`, jede Zählung mit Zeit und Menge d, Korrekturen negativ). Rangliste „Nach Person“ in Ansicht und PDF.
+- `rLogPush` schreibt jetzt auch `by_as` (Tablet-Name) ins Protokoll. Ältere Tablet-Zählungen laufen unter dem Tablet-Konto.

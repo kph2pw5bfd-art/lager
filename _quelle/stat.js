@@ -7,24 +7,27 @@
 const ST_M=[
  ["Aufträge",[["auf","Aufträge"],["ps","Packscheine"],["pl","Aufträge pro Projektleiter"]]],
  ["Lager",[["her","Hergerichtet"],["pue","Pünktlich hergerichtet"],["abw","Abweichungen beim Herrichten"],["ret","Retourscheine"],["dis","Dispo abgelaufen"]]],
+ ["Personen",[["herp","Hergerichtet nach Person (Stück)"],["wegp","Weggeräumt nach Person (Stück)"]]],
  ["Werkstatt / Material",[["rep","Reparaturen"],["def","Defekte"],["et","Ersatzteile"],["fm","Fehlmaterial ausgetragen"],["aus","Ausgemustert"]]]];
 const ST_N=Object.fromEntries(ST_M.flatMap(g=>g[1]));
 let stS=(()=>{try{return JSON.parse(localStorage.getItem("tpc_stat")||"")||{}}catch(e){return{}}})();
-stS={per:stS.per||"m",m:ST_N[stS.m]?stS.m:"auf",off:0};
+stS={per:/^[twmj]$/.test(stS.per||"")?stS.per:"m",m:ST_N[stS.m]?stS.m:"auf",off:0};
 const stSave=()=>{try{localStorage.setItem("tpc_stat",JSON.stringify({per:stS.per,m:stS.m}))}catch(e){}};
 const ST_MN=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const stNum=n=>(+n||0).toLocaleString("de-DE",{maximumFractionDigits:1});
 const stIsStk=x=>/^stk|^st\.?$|^stück/i.test(String(x&&x.u||"Stk"));
 /* Zeitraum: {a,b,label,bins:[{a,b,l}],prevA,prevB} */
 function stRange(per,off){const now=new Date();now.setHours(0,0,0,0);let a,b,label,bins=[];
- if(per==="w"){const d=new Date(now);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);a=+d;b=pkAddD(a,7);
+ if(per==="t"){a=pkAddD(+now,off);b=pkAddD(a,1);const d=new Date(a);label=["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+"., "+d.getDate()+"."+(d.getMonth()+1)+"."+(off===0?" (heute)":off===-1?" (gestern)":"");
+  for(let h=6;h<20;h+=2)bins.push({a:h===6?a:a+h*36e5,b:h===18?b:a+(h+2)*36e5,l:h+"–"+(h+2)})}
+ else if(per==="w"){const d=new Date(now);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);a=+d;b=pkAddD(a,7);
   const e=new Date(pkAddD(a,6)),f=x=>x.getDate()+"."+(x.getMonth()+1)+".";label="KW "+pkKW(a)+" · "+f(new Date(a))+" – "+f(e);
   ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach((l,i)=>bins.push({a:pkAddD(a,i),b:pkAddD(a,i+1),l}))}
  else if(per==="m"){const d=new Date(now.getFullYear(),now.getMonth()+off,1);a=+d;b=+new Date(d.getFullYear(),d.getMonth()+1,1);label=ST_MN[d.getMonth()]+" "+d.getFullYear();
   let w=new Date(a);w.setDate(w.getDate()-((w.getDay()+6)%7));for(let t=+w;t<b;t=pkAddD(t,7)){bins.push({a:Math.max(t,a),b:Math.min(pkAddD(t,7),b),l:"KW "+pkKW(t)})}}
  else{const y=now.getFullYear()+off;a=+new Date(y,0,1);b=+new Date(y+1,0,1);label=String(y);
   "JFMAMJJASOND".split("").forEach((l,i)=>bins.push({a:+new Date(y,i,1),b:+new Date(y,i+1,1),l}))}
- const len=per==="w"?null:0;let pa,pb;if(per==="w"){pa=pkAddD(a,-7);pb=a}else if(per==="m"){const d=new Date(a);pa=+new Date(d.getFullYear(),d.getMonth()-1,1);pb=a}else{const y=new Date(a).getFullYear();pa=+new Date(y-1,0,1);pb=a}
+ const len=per==="w"?null:0;let pa,pb;if(per==="t"){pa=pkAddD(a,-1);pb=a}else if(per==="w"){pa=pkAddD(a,-7);pb=a}else if(per==="m"){const d=new Date(a);pa=+new Date(d.getFullYear(),d.getMonth()-1,1);pb=a}else{const y=new Date(a).getFullYear();pa=+new Date(y-1,0,1);pb=a}
  return{a,b,label,bins,pa,pb,cur:now>=a&&now<b}}
 const stIn=(t,a,b)=>!!t&&t>=a&&t<b;
 /* Quellen */
@@ -48,6 +51,8 @@ const ST={
  abw:{u:"Abweichungen",v:(a,b)=>stAbw(a,b).n,rows:(a,b)=>{const s=stAbw(a,b);return[["mit Alternative",s.alt],["weniger Stück",s.less],["sonstige (zu viel, Fremdmiete …)",s.n-s.alt-s.less]]}},
  ret:{u:"Retourscheine",v:(a,b)=>stRet(a,b).length,rows:(a,b)=>{const L=stRet(a,b);return[["Stück zurückgezählt",stNum(L.reduce((s,r)=>s+stRetQ(r),0))],["Endretouren",L.filter(r=>r.art==="end").length],["Teilretouren",L.filter(r=>r.art!=="end").length]]}},
  dis:{u:"Aufträge zu spät zurück",v:(a,b)=>stDis(a,b).length,rows:(a,b)=>{const L=stDis(a,b),mx=L.reduce((m,x)=>Math.max(m,x.d),0);return[["Tage zu spät (zusammen)",L.reduce((s,x)=>s+x.d,0)],["längster Fall",mx?mx+(mx===1?" Tag":" Tage"):"–"],["Dispo-Ende von Hand geändert",L.filter(x=>typeof dxList==="function"&&dxList(x.p).length).length]]}},
+ herp:{u:"Stück hergerichtet",people:1,v:(a,b)=>stSum(stHerP(a,b)),list:(a,b)=>stRank(stHerP(a,b)),rows:(a,b)=>{const L=stHerP(a,b);return[["Positionen abgehakt",L.length]]}},
+ wegp:{u:"Stück weggeräumt (zurückgezählt)",people:1,v:(a,b)=>stSum(stWegP(a,b)),list:(a,b)=>stRank(stWegP(a,b)),rows:(a,b)=>{if(!ST_RL)return[["Zählprotokoll","wird geladen …"]];const L=stWegP(a,b);return[["Retourscheine",new Set(L.filter(x=>x.q>0).map(x=>x.r)).size]]}},
  rep:{u:"Reparaturen",v:(a,b)=>stRep(a,b).length,rows:(a,b)=>{const L=stRep(a,b),z=L.reduce((s,d)=>s+(typeof rzMin==="function"?rzMin(d):0),0);return[["Reparaturzeit gesamt",z&&typeof rzTx==="function"?rzTx(z):"–"],["ohne Zeitangabe",L.filter(d=>!(typeof rzMin==="function"&&rzMin(d))).length],["mit Fremdverschulden",L.filter(d=>d.fv).length]]}},
  def:{u:"Defekte gemeldet",v:(a,b)=>stDef(a,b).length,rows:(a,b)=>{const L=stDef(a,b),C={};L.forEach(d=>{const k=d.art||"?";C[k]=(C[k]||0)+1});const top=Object.entries(C).sort((x,y)=>y[1]-x[1])[0];
   return[["davon schon erledigt",L.filter(d=>d.done).length],["davon noch offen",L.filter(d=>!d.done).length],["häufigster Artikel",top?top[0]+" ("+top[1]+")":"–"]]}},
@@ -56,6 +61,17 @@ const ST={
   return[["Einträge ausgetragen",L.length],["Aufträge betroffen",new Set(L.map(x=>x.pk||x.pid)).size],["häufigster Artikel",top?top[0]+" ("+stNum(top[1])+")":"–"]]}},
  aus:{u:"Stück ausgemustert",v:(a,b)=>stAus(a,b).reduce((s,d)=>s+stQ(d),0),rows:(a,b)=>{const L=stAus(a,b);return[["Meldungen",L.length],["noch in epirent auszutragen",typeof FMX!=="undefined"?FMX.filter(x=>x.was==="ausg"&&!(x.aus&&x.aus.t)&&L.some(d=>d.id===x.def)).length:"–"]]}}};
 const stQ=d=>typeof dxQ==="function"?dxQ(d):(+d.n||1);
+/* 1.229: Personen – hergerichtet (pro Position: h.by/h.by_as, h.t) und weggeräumt (Retourschein: pro Artikel item.w = {Name: Stück}, seit 1.229; ältere: wer abgeschlossen hat) */
+const stNm=(o,k)=>o&&o[k+"_as"]?shortName(o[k+"_as"]):(o&&o[k]?shortName(nm(o[k])):"ohne Namen");
+const stSum=L=>L.reduce((s,x)=>s+x.q,0);
+function stRank(L){const C={};L.forEach(x=>C[x.n]=(C[x.n]||0)+x.q);return Object.entries(C).filter(c=>c[1]>0).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],"de"))}
+function stHerP(a,b){const L=[];stPacks().forEach(p=>{if(pkNoH(p))return;const H=pkH(p);pkItems(p).forEach(o=>{const h=H[o.k];if(!h||!stIn(h.t,a,b))return;const st=pkPS(o.x,h);if(st.s==="open")return;
+  let q=+st.q||0;(st.alt||[]).forEach(x=>q+=+x.n||0);if(!stIsStk(o.x))return;if(q>0)L.push({n:stNm(h,"by"),q,t:h.t})})});return L}
+/* weggeräumt = zurückgezählt: Zählprotokoll (docs „rlog“, jede Zählung mit Zeit, by/by_as, Menge d) – wird beim ersten Bedarf geladen */
+let ST_RL=null,stRLBusy=false;
+async function stLoadRL(){if(ST_RL||stRLBusy||typeof SB==="undefined")return;stRLBusy=true;try{if(typeof rlFlush==="function")await rlFlush();let all=[],off=0;for(;;){const {data,error}=await SB.from("docs").select("id,data").eq("col","rlog").range(off,off+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;off+=1000}
+ ST_RL=all.map(x=>x.data||{}).filter(x=>x.t&&x.d);if(view==="stat")draw()}catch(e){console.warn("rlog",e);ST_RL=[]}finally{stRLBusy=false}}
+function stWegP(a,b){if(!ST_RL){stLoadRL();return[]}const L=[];ST_RL.forEach(x=>{if(!stIn(x.t,a,b))return;L.push({n:x.by_as?shortName(x.by_as):x.by?shortName(nm(x.by)):"ohne Namen",q:+x.d||0,r:x.rid})});return L}
 function stAuf(a,b){const S=new Map();stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;const k=pkDig(p.ord)||p.id;if(!S.has(k))S.set(k,p)});return[...S.values()]}
 function stPs(a,b){let h=0,z=0,c=0;stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;h++;z+=(p.zus||[]).length;c+=Array.isArray(p.chg)?p.chg.length:(p.mod?1:0)});return{h,z,c,n:h+z+c}}
 function stHer(a,b){let pos=0,stk=0,pk=0,z=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>{if(f.z)z++;else pk++;stItemsOf(f.p,f.z).forEach(o=>{if(o.st.s==="open")return;pos++;
@@ -72,25 +88,26 @@ const stAus=(a,b)=>stDefs().filter(d=>d.aus&&stIn(d.doneT,a,b));
 function stCalc(){const R=stRange(stS.per,stS.off),M=ST[stS.m],val=M.v(R.a,R.b),prev=M.v(R.pa,R.pb);
  const bars=M.rank?[]:R.bins.map(x=>({l:x.l,v:M.v(x.a,x.b),now:R.cur&&Date.now()>=x.a&&Date.now()<x.b}));
  let dl=null;if(val!==null&&prev!==null){if(M.pct)dl={t:(val-prev>=0?"+":"")+(val-prev)+" Pkt.",up:val>=prev};else if(prev>0){const d=Math.round((val-prev)/prev*100);dl={t:(d>=0?"+":"")+d+" %",up:d>=0}}else if(val>0)dl={raw:1,up:true}}
- return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:M.rank?M.list(R.a,R.b):null,name:ST_N[stS.m],cmp:stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
+ return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:(M.rank||M.people)?M.list(R.a,R.b):null,name:ST_N[stS.m],cmp:stS.per==="t"?"Vortag":stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
 function stBig(C){return C.val===null?"–":C.M.pct?C.val+" %":stNum(C.val)}
 function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHTML='<div class="card mute">Die Statistik sehen nur Admins.</div>';return}
  const C=stCalc(),mx=Math.max(1,...C.bars.map(b=>b.v||0));
- const seg=[["w","Woche"],["m","Monat"],["j","Jahr"]].map(p=>'<button type="button" class="stseg'+(stS.per===p[0]?' on':'')+'" data-stp="'+p[0]+'">'+p[1]+'</button>').join("");
+ const seg=[["t","Tag"],["w","Woche"],["m","Monat"],["j","Jahr"]].map(p=>'<button type="button" class="stseg'+(stS.per===p[0]?' on':'')+'" data-stp="'+p[0]+'">'+p[1]+'</button>').join("");
  const opts=ST_M.map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(o=>'<option value="'+o[0]+'"'+(stS.m===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</optgroup>').join("");
- const chart=C.rank?'<div class="strank">'+(C.rank.length?C.rank.slice(0,12).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Keine Aufträge in diesem Zeitraum.</div>')+'</div>':
+ const rkH=C.rank?'<div class="strank">'+(C.rank.length?C.rank.slice(0,15).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+stNum(r[1])+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Nichts in diesem Zeitraum.</div>')+'</div>':'';
+ const chart=(C.rank&&!C.M.people)?'<div class="strank">'+(C.rank.length?C.rank.slice(0,12).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Keine Aufträge in diesem Zeitraum.</div>')+'</div>':
   '<div class="stch"><div class="stbars">'+C.bars.map(b=>'<div class="stbar"><small>'+(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v))+'</small><i class="'+(b.now?"now":"")+'" style="height:'+Math.max(2,Math.round((b.v||0)/(C.M.pct?100:mx)*120))+'px"></i></div>').join("")+'</div><div class="stlab">'+C.bars.map(b=>'<span>'+esc(b.l)+'</span>').join("")+'</div></div>';
  $("#app").innerHTML='<div class="stw"><div class="stsegs">'+seg+'</div>'+
   '<div class="stnav"><button type="button" class="stnb" data-sto="-1" aria-label="Zeitraum davor">‹</button><b>'+esc(C.R.label)+'</b><button type="button" class="stnb" data-sto="1" aria-label="Zeitraum danach"'+(stS.off>=0?' disabled':'')+'>›</button></div>'+
   '<label class="stlbl">Kennzahl<select id="stm">'+opts+'</select></label>'+
   '<div class="card stcard"><div class="sthead"><div><div class="stbig">'+stBig(C)+'</div><div class="mute">'+esc(C.M.u)+'</div></div>'+(C.dl?'<span class="stdl '+(C.dl.up?"up":"dn")+'">'+(C.dl.raw?esc(C.cmp)+': 0':(C.dl.up?"▲ ":"▼ ")+esc(C.dl.t)+' zum '+C.cmp)+'</span>':'')+'</div>'+chart+
-  '<div class="strows">'+C.rows.map(r=>'<div><span>'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>').join("")+'</div>'+
+  (C.M.people?'<b style="font-size:14px">Nach Person</b>'+rkH:'')+'<div class="strows">'+C.rows.map(r=>'<div><span>'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>').join("")+'</div>'+
   '<div class="mute" style="font-size:12px">'+esc(stHint())+(C.R.cur&&!C.M.rank?' Heller Balken: läuft noch.':'')+'</div></div>'+
   '<button type="button" class="btn stpdf" id="stpdf">Als PDF speichern</button></div>';
  document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=()=>{stS.per=b.dataset.stp;stS.off=0;stSave();draw()});
  document.querySelectorAll("[data-sto]").forEach(b=>b.onclick=()=>{stS.off=Math.min(0,stS.off+(+b.dataset.sto));draw()});
  $("#stm").onchange=e=>{stS.m=e.target.value;stSave();draw()};$("#stpdf").onclick=()=>stPdfOut()}
-function stHint(){const m=stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
+function stHint(){const m=stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
 /* PDF */
 async function stPdf(C){await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),LIGHT=rgb(.608,.702,.867),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
@@ -103,13 +120,15 @@ async function stPdf(C){await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=
  const bw=(CW-24)/3,box=(i,l,v,c,bg)=>{const x=ML+i*(bw+12);pg.drawRectangle({x,y:y-62,width:bw,height:62,color:bg||TINT});txt(l,x+12,y-18,{size:9,color:c||GREY});txt(v,x+12,y-48,{b:1,size:22,color:c||NAVY})};
  box(0,C.M.u.length>34?C.name:C.M.u,stBig(C));box(1,C.cmp,C.prev===null?"–":C.M.pct?C.prev+" %":stNum(C.prev),GREY);
  if(C.dl&&!C.dl.raw)box(2,"Veränderung",C.dl.t,C.dl.up?GRN:RED,C.dl.up?rgb(.886,.953,.91):rgb(.992,.925,.918));y-=86;
- if(C.rank){txt("Rangliste",ML,y,{b:1,size:11});y-=18;const mx=Math.max(1,...C.rank.map(r=>r[1]));C.rank.slice(0,20).forEach(r=>{txt(r[0],ML,y,{size:10});txt(String(r[1]),W-ML,y,{b:1,size:10,right:1,color:NAVY});y-=8;
+ if(C.rank&&!C.M.people){txt("Rangliste",ML,y,{b:1,size:11});y-=18;const mx=Math.max(1,...C.rank.map(r=>r[1]));C.rank.slice(0,20).forEach(r=>{txt(r[0],ML,y,{size:10});txt(String(r[1]),W-ML,y,{b:1,size:10,right:1,color:NAVY});y-=8;
    pg.drawRectangle({x:ML,y:y-4,width:CW,height:6,color:TINT});pg.drawRectangle({x:ML,y:y-4,width:Math.max(2,CW*r[1]/mx),height:6,color:NAVY});y-=18})}
  else{txt(stS.per==="w"?"Verlauf nach Tag":stS.per==="m"?"Verlauf nach Kalenderwoche":"Verlauf nach Monat",ML,y,{b:1,size:11});y-=16;
   const ch=200,base=y-ch,n=C.bars.length,gap=n>8?8:16,bwid=(CW-gap*(n-1))/n,mx=Math.max(1,...C.bars.map(b=>b.v||0)),top=C.M.pct?100:mx;
   C.bars.forEach((b,i)=>{const x=ML+i*(bwid+gap),h=Math.max(1.5,(b.v||0)/top*(ch-18));pg.drawRectangle({x,y:base,width:bwid,height:h,color:b.now?LIGHT:NAVY});
    txt(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v),x+bwid/2,base+h+4,{b:1,size:8.5,center:1});txt(b.l,x+bwid/2,base-13,{size:8.5,color:GREY,center:1})});
   pg.drawRectangle({x:ML,y:base-1,width:CW,height:1,color:GREY});y=base-34}
+ if(C.M.people&&C.rank){txt("Nach Person",ML,y,{b:1,size:11});y-=18;const mx=Math.max(1,...C.rank.map(r=>r[1]));C.rank.slice(0,15).forEach(r=>{txt(r[0],ML,y,{size:10});txt(stNum(r[1]),W-ML,y,{b:1,size:10,right:1,color:NAVY});y-=8;
+   pg.drawRectangle({x:ML,y:y-4,width:CW,height:6,color:TINT});pg.drawRectangle({x:ML,y:y-4,width:Math.max(2,CW*r[1]/mx),height:6,color:NAVY});y-=18});y-=6}
  txt("Details",ML,y,{b:1,size:11});y-=8;C.rows.forEach(r=>{y-=20;txt(r[0],ML,y+6,{size:10.5,color:GREY});txt(String(r[1]),W-ML,y+6,{b:1,size:10.5,right:1});pg.drawRectangle({x:ML,y:y,width:CW,height:.7,color:rgb(.89,.91,.94)})});
  txt("TPC Lager App · Statistik "+C.name+" · "+C.R.label,ML,26,{size:8,color:GREY});return await doc.save()}
 async function stPdfOut(){const b=$("#stpdf"),old=b?b.textContent:"";if(b){b.disabled=true;b.textContent="PDF wird erstellt …"}
@@ -124,7 +143,7 @@ const _stBer=berCard;berCard=function(){const h=_stBer.apply(this,arguments);if(
  return h.replace(/<\/div>$/,row+"</div>")};
 document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("#jvst");if(t)go("stat")});
 (function(){const c=document.createElement("style");c.textContent=
- '.stw{display:flex;flex-direction:column;gap:14px}.stsegs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--line,#dfe5ef);border-radius:12px;padding:4px}'+
+ '.stw{display:flex;flex-direction:column;gap:14px}.stsegs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line,#dfe5ef);border-radius:12px;padding:4px}'+
  '.stseg{height:44px;border:0;border-radius:9px;font:inherit;font-size:15px;font-weight:700;background:transparent;color:var(--navy,#234a91);cursor:pointer}.stseg.on{background:var(--navy,#234a91);color:#fff}'+
  '.stnav{display:flex;align-items:center;justify-content:space-between;gap:8px}.stnav b{font-size:16px;text-align:center}.stnb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line,#ccd5e3);background:var(--card,#fff);color:var(--navy,#234a91);font-size:24px;font-weight:700;cursor:pointer}.stnb:disabled{opacity:.35;cursor:default}'+
  '.stlbl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}.stlbl select{height:52px;border-radius:12px;border:1.5px solid var(--navy,#234a91);background:var(--card,#fff);color:var(--ink);font:inherit;font-size:17px;font-weight:700;padding:0 12px}'+
@@ -137,3 +156,4 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.targ
  '.stpdf{height:52px;font-size:16px}'+
  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stbig,:root:not([data-theme="light"]) .strk b{color:#8fb0ea}:root:not([data-theme="light"]) .stdl.up{background:#1f7a4a;color:#fff}:root:not([data-theme="light"]) .stdl.dn{background:#a3261b;color:#fff}:root:not([data-theme="light"]) .stbar i,:root:not([data-theme="light"]) .strt i{background:#5b8ad6}:root:not([data-theme="light"]) .stseg{color:#8fb0ea}:root:not([data-theme="light"]) .stseg.on{background:#3d6fc4;color:#fff}}';
  document.head.appendChild(c)})();
+
