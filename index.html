@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.227";
+<script>const APPV="1.228";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -1974,9 +1974,10 @@ async function pkHiUp(P,z){const txt=String(pkUpHi||"").trim();pkUpHi="";if(!txt
 function pkHiSave(P,k,txt,z){const H=pkH(P),old=k&&H[k];if(old)return pkHSet(P,{[k]:{...old,txt,mod:me,...tabAs("mod"),modT:Date.now()}});
  return pkHSet(P,{["hi_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{txt,by:me,...tabAs("by"),t:Date.now(),...(z?{z:String(z)}:{})}})}
 const pkHiHtml=t=>esc(t).replace(/\n/g,"<br>");
-function pkHiBox(P){const L=pkHiList(P);if(!L.length)return"";const ed=can("pk_b");
- return '<div class="pkhi"><div class="pkhih">ℹ Info zum Herrichten</div>'+L.map(e=>'<div class="pkhie">'+(e.z?'<div class="pkhiz">Zusatz '+esc(e.z)+'</div>':'')+'<div class="pkhit2">'+pkHiHtml(e.txt)+'</div><div class="pkhim">'+esc(nmA(e,"by"))+', '+fmt(e.t)+(e.modT?' · geändert '+fmt(e.modT)+(e.mod&&e.mod!==e.by?' von '+esc(nmA(e,"mod")):''):'')+
-  (ed?' <button class="lnk" type="button" data-hied="'+esc(e.k)+'">Ändern</button>':'')+'</div></div>').join("")+(ed?'<button class="lnk" type="button" id="pkhiadd2">+ Weitere Info</button>':'')+'</div>'}
+/* 1.228: Info eines Zusatzes steht im Block dieses Zusatzes (Jürgen 21.12.); oben nur Infos ohne Zusatz (oder zu einem entfernten Zusatz) */
+function pkHiBox(P,zps){const zs=new Set((P.zus||[]).map(z=>String(z.ps))),L=pkHiList(P).filter(e=>zps?String(e.z||"")===String(zps):!e.z||!zs.has(String(e.z)));if(!L.length)return"";const ed=can("pk_b");
+ return '<div class="pkhi'+(zps?' pkhiin':'')+'"><div class="pkhih">ℹ Info zum Herrichten</div>'+L.map(e=>'<div class="pkhie">'+(e.z&&!zps?'<div class="pkhiz">Zusatz '+esc(e.z)+'</div>':'')+'<div class="pkhit2">'+pkHiHtml(e.txt)+'</div><div class="pkhim">'+esc(nmA(e,"by"))+', '+fmt(e.t)+(e.modT?' · geändert '+fmt(e.modT)+(e.mod&&e.mod!==e.by?' von '+esc(nmA(e,"mod")):''):'')+
+  (ed?' <button class="lnk" type="button" data-hied="'+esc(e.k)+'">Ändern</button>':'')+'</div></div>').join("")+(ed?(zps?'<button class="lnk" type="button" data-hiz="'+esc(zps)+'">+ Weitere Info</button>':'<button class="lnk" type="button" id="pkhiadd2">+ Weitere Info</button>'):'')+'</div>'}
 function pkHiAddLink(P){return can("pk_b")&&!pkHiList(P).length?'<button class="lnk" type="button" id="pkhiadd" style="display:block;padding:6px 0 0">+ Info zum Herrichten eintragen</button>':""}
 function pkHiDlg(P,k,zN){const e=k?pkH(P)[k]:null,zz=zN||(e&&e.z)||null,o=document.createElement("div");o.className="ov";
  o.innerHTML='<div class="card" style="width:100%;max-width:420px;margin:0"><b>Info zum Herrichten</b><p class="mute" style="margin:4px 0 8px">'+esc(P.ev||"")+' · Auftrag '+esc(P.ord||"–")+(zz?' · Zusatz '+esc(zz):'')+'</p><textarea id="pkhit" rows="5" placeholder="Was soll der, der herrichtet, wissen?"></textarea>'+
@@ -1984,8 +1985,8 @@ function pkHiDlg(P,k,zN){const e=k?pkH(P)[k]:null,zz=zN||(e&&e.z)||null,o=docume
  document.body.appendChild(o);const t=o.querySelector("#pkhit");t.value=e?e.txt||"":"";setTimeout(()=>t.focus(),60);o.querySelector("#pkhic").onclick=()=>o.remove();
  o.querySelector("#pkhio").onclick=async()=>{const v=t.value.trim();if(!v){t.classList.add("bad");return errBox("Bitte einen Text eingeben – oder „Löschen“.")}if(e&&v===String(e.txt||"").trim()){o.remove();return}o.remove();await pkHiSave(P,k,v,k?null:zz);toast("Info gespeichert",1);if(view==="packopen")packOpenView()};
  const x=o.querySelector("#pkhix");if(x)x.onclick=()=>ask("Info löschen?",async()=>{o.remove();await pkHSet(P,{[k]:null});toast("Info gelöscht",1);if(view==="packopen")packOpenView()})}
-document.addEventListener("click",ev=>{if(typeof view==="undefined"||view!=="packopen")return;const b=ev.target.closest&&ev.target.closest("#pkhiadd,#pkhiadd2,[data-hied]");if(!b||!can("pk_b"))return;
- const P=packs.find(x=>x.id===curPack);if(!P)return;ev.stopPropagation();pkHiDlg(P,b.dataset.hied||null)});
+document.addEventListener("click",ev=>{if(typeof view==="undefined"||view!=="packopen")return;const b=ev.target.closest&&ev.target.closest("#pkhiadd,#pkhiadd2,[data-hied],[data-hiz]");if(!b||!can("pk_b"))return;
+ const P=packs.find(x=>x.id===curPack);if(!P)return;ev.stopPropagation();pkHiDlg(P,b.dataset.hied||null,b.dataset.hiz||null)});
 
 /* ===== Packscheine ohne Herrichten (1.118) =====
    pack.art = "bst" (Material kommt direkt von einer anderen Baustelle) | "verl" (Verlängerung eines laufenden Auftrags, Kopie mit neuer Auftragsnummer) | leer (normal).
@@ -6048,6 +6049,10 @@ const _zvRen=abgZvView;abgZvView=function(){const r=_zvRen.apply(this,arguments)
 
 /* 1.223: zurückgenommene Zuordnungen bleiben im Verlauf, durchgestrichen + „rückgängig gemacht“ (abzu.undone={by,t} statt löschen) */
 (function(){const c=document.createElement("style");c.textContent='.abgev.undo .abgt b,.abgev.undo .abgn{text-decoration:line-through;opacity:.55}.abgundo{color:var(--bad,#b3261e);font-weight:600;text-decoration:none}';document.head.appendChild(c)})();
+
+/* 1.228: Info zum Herrichten eines Zusatzes direkt im Block des Zusatzes (unter der Kopfzeile) */
+const _hiPO=packOpenView;packOpenView=function(){const r=_hiPO.apply(this,arguments);try{const p=packs.find(x=>x.id===curPack);if(p)(p.zus||[]).forEach(z=>{const ps=String(z.ps),h=pkHiBox(p,ps);if(!h)return;const sec=document.querySelector('#app section.pkf[data-pkf="z'+CSS.escape(ps)+'"]');if(!sec||sec.querySelector(".pkhiin"))return;const hd=sec.querySelector(".pkfh");(hd||sec.firstElementChild).insertAdjacentHTML("afterend",h)})}catch(e){console.error(e)}return r};
+(function(){const c=document.createElement("style");c.textContent='.pkhi.pkhiin{margin:8px 12px 10px}';document.head.appendChild(c)})();
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};

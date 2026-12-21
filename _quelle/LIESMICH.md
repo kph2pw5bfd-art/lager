@@ -769,3 +769,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.227 – Info zum Herrichten nachträglich pro Zusatz
 - Zahnrad eines Zusatzes → „Info zum Herrichten hinzufügen · nur dieser Zusatz“ (Recht pk_b) → pkHiDlg(p,null,ps) speichert hi_… mit z=Zusatz-Nr. Anzeige wie bisher im orangen Info-Kasten oben mit Schild „Zusatz <Nr>“, im PDF und an den Monteur. Test `tests/pkzhi_t.js`. (pkhi_t „Kasten ganz oben“ schlug schon vorher fehl.)
+
+## 1.228 – Info zum Herrichten beim jeweiligen Zusatz
+- pkHiBox(P,zps): oben nur Infos ohne Zusatz (oder zu einem entfernten Zusatz); Infos mit z stehen im Block des Zusatzes direkt unter der Kopfzeile (Hülle um packOpenView in ren.js, Klasse .pkhiin), dort „+ Weitere Info“ mit data-hiz → neue Info für diesen Zusatz. PDF/Monteur unverändert. Test `tests/pkzhi_t.js`.

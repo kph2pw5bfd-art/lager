@@ -14,5 +14,8 @@ const seed=[{col:"pack",id:"A",data:{ord:"260100001",ps:"14402",ev:"Weihnachtsma
  ok("Dialog zeigt Zusatz",/Zusatz 14460/.test(await p.textContent(".ov")));await p.fill("#pkhit","Stative bitte mit Bodenplatte");await p.click("#pkhio");await p.waitForTimeout(500);
  const h=await p.evaluate(()=>Object.entries(pkH(packs.find(x=>x.id==="A"))).filter(([k])=>/^hi_/.test(k)).map(([k,v])=>v));
  ok("gespeichert mit z=14460",h.length===1&&h[0].z==="14460"&&/Bodenplatte/.test(h[0].txt),JSON.stringify(h));
- ok("im Info-Kasten mit Schild Zusatz 14460",/Zusatz 14460\s*Stative bitte mit Bodenplatte/.test((await p.textContent(".pkhi")).replace(/\s+/g," ")));
+ ok("Info im Block von Zusatz 14460",await p.evaluate(()=>{const s=document.querySelector('section[data-pkf="z14460"] .pkhiin');return !!s&&/Bodenplatte/.test(s.textContent)}));
+ ok("nicht mehr oben im gemeinsamen Kasten",await p.evaluate(()=>![...document.querySelectorAll(".pkhi:not(.pkhiin)")].some(b=>/Bodenplatte/.test(b.textContent))));
+ await p.screenshot({path:S+"pkzhi.png",fullPage:true});
+ await p.click('[data-hiz="14460"]');await p.waitForTimeout(200);ok("+ Weitere Info im Zusatz → Dialog für Zusatz",/Zusatz 14460/.test(await p.textContent(".ov")));
  ok("keine JS-Fehler",!errs.length,JSON.stringify(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();

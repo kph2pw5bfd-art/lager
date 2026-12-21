@@ -35,3 +35,7 @@ const _zvRen=abgZvView;abgZvView=function(){const r=_zvRen.apply(this,arguments)
 
 /* 1.223: zurückgenommene Zuordnungen bleiben im Verlauf, durchgestrichen + „rückgängig gemacht“ (abzu.undone={by,t} statt löschen) */
 (function(){const c=document.createElement("style");c.textContent='.abgev.undo .abgt b,.abgev.undo .abgn{text-decoration:line-through;opacity:.55}.abgundo{color:var(--bad,#b3261e);font-weight:600;text-decoration:none}';document.head.appendChild(c)})();
+
+/* 1.228: Info zum Herrichten eines Zusatzes direkt im Block des Zusatzes (unter der Kopfzeile) */
+const _hiPO=packOpenView;packOpenView=function(){const r=_hiPO.apply(this,arguments);try{const p=packs.find(x=>x.id===curPack);if(p)(p.zus||[]).forEach(z=>{const ps=String(z.ps),h=pkHiBox(p,ps);if(!h)return;const sec=document.querySelector('#app section.pkf[data-pkf="z'+CSS.escape(ps)+'"]');if(!sec||sec.querySelector(".pkhiin"))return;const hd=sec.querySelector(".pkfh");(hd||sec.firstElementChild).insertAdjacentHTML("afterend",h)})}catch(e){console.error(e)}return r};
+(function(){const c=document.createElement("style");c.textContent='.pkhi.pkhiin{margin:8px 12px 10px}';document.head.appendChild(c)})();

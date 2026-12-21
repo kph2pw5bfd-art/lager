@@ -576,9 +576,10 @@ async function pkHiUp(P,z){const txt=String(pkUpHi||"").trim();pkUpHi="";if(!txt
 function pkHiSave(P,k,txt,z){const H=pkH(P),old=k&&H[k];if(old)return pkHSet(P,{[k]:{...old,txt,mod:me,modT:Date.now()}});
  return pkHSet(P,{["hi_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{txt,by:me,t:Date.now(),...(z?{z:String(z)}:{})}})}
 const pkHiHtml=t=>esc(t).replace(/\n/g,"<br>");
-function pkHiBox(P){const L=pkHiList(P);if(!L.length)return"";const ed=can("pk_b");
- return '<div class="pkhi"><div class="pkhih">ℹ Info zum Herrichten</div>'+L.map(e=>'<div class="pkhie">'+(e.z?'<div class="pkhiz">Zusatz '+esc(e.z)+'</div>':'')+'<div class="pkhit2">'+pkHiHtml(e.txt)+'</div><div class="pkhim">'+esc(nmA(e,"by"))+', '+fmt(e.t)+(e.modT?' · geändert '+fmt(e.modT)+(e.mod&&e.mod!==e.by?' von '+esc(nmA(e,"mod")):''):'')+
-  (ed?' <button class="lnk" type="button" data-hied="'+esc(e.k)+'">Ändern</button>':'')+'</div></div>').join("")+(ed?'<button class="lnk" type="button" id="pkhiadd2">+ Weitere Info</button>':'')+'</div>'}
+/* 1.228: Info eines Zusatzes steht im Block dieses Zusatzes (Jürgen 21.12.); oben nur Infos ohne Zusatz (oder zu einem entfernten Zusatz) */
+function pkHiBox(P,zps){const zs=new Set((P.zus||[]).map(z=>String(z.ps))),L=pkHiList(P).filter(e=>zps?String(e.z||"")===String(zps):!e.z||!zs.has(String(e.z)));if(!L.length)return"";const ed=can("pk_b");
+ return '<div class="pkhi'+(zps?' pkhiin':'')+'"><div class="pkhih">ℹ Info zum Herrichten</div>'+L.map(e=>'<div class="pkhie">'+(e.z&&!zps?'<div class="pkhiz">Zusatz '+esc(e.z)+'</div>':'')+'<div class="pkhit2">'+pkHiHtml(e.txt)+'</div><div class="pkhim">'+esc(nmA(e,"by"))+', '+fmt(e.t)+(e.modT?' · geändert '+fmt(e.modT)+(e.mod&&e.mod!==e.by?' von '+esc(nmA(e,"mod")):''):'')+
+  (ed?' <button class="lnk" type="button" data-hied="'+esc(e.k)+'">Ändern</button>':'')+'</div></div>').join("")+(ed?(zps?'<button class="lnk" type="button" data-hiz="'+esc(zps)+'">+ Weitere Info</button>':'<button class="lnk" type="button" id="pkhiadd2">+ Weitere Info</button>'):'')+'</div>'}
 function pkHiAddLink(P){return can("pk_b")&&!pkHiList(P).length?'<button class="lnk" type="button" id="pkhiadd" style="display:block;padding:6px 0 0">+ Info zum Herrichten eintragen</button>':""}
 function pkHiDlg(P,k,zN){const e=k?pkH(P)[k]:null,zz=zN||(e&&e.z)||null,o=document.createElement("div");o.className="ov";
  o.innerHTML='<div class="card" style="width:100%;max-width:420px;margin:0"><b>Info zum Herrichten</b><p class="mute" style="margin:4px 0 8px">'+esc(P.ev||"")+' · Auftrag '+esc(P.ord||"–")+(zz?' · Zusatz '+esc(zz):'')+'</p><textarea id="pkhit" rows="5" placeholder="Was soll der, der herrichtet, wissen?"></textarea>'+
@@ -586,8 +587,8 @@ function pkHiDlg(P,k,zN){const e=k?pkH(P)[k]:null,zz=zN||(e&&e.z)||null,o=docume
  document.body.appendChild(o);const t=o.querySelector("#pkhit");t.value=e?e.txt||"":"";setTimeout(()=>t.focus(),60);o.querySelector("#pkhic").onclick=()=>o.remove();
  o.querySelector("#pkhio").onclick=async()=>{const v=t.value.trim();if(!v){t.classList.add("bad");return errBox("Bitte einen Text eingeben – oder „Löschen“.")}if(e&&v===String(e.txt||"").trim()){o.remove();return}o.remove();await pkHiSave(P,k,v,k?null:zz);toast("Info gespeichert",1);if(view==="packopen")packOpenView()};
  const x=o.querySelector("#pkhix");if(x)x.onclick=()=>ask("Info löschen?",async()=>{o.remove();await pkHSet(P,{[k]:null});toast("Info gelöscht",1);if(view==="packopen")packOpenView()})}
-document.addEventListener("click",ev=>{if(typeof view==="undefined"||view!=="packopen")return;const b=ev.target.closest&&ev.target.closest("#pkhiadd,#pkhiadd2,[data-hied]");if(!b||!can("pk_b"))return;
- const P=packs.find(x=>x.id===curPack);if(!P)return;ev.stopPropagation();pkHiDlg(P,b.dataset.hied||null)});
+document.addEventListener("click",ev=>{if(typeof view==="undefined"||view!=="packopen")return;const b=ev.target.closest&&ev.target.closest("#pkhiadd,#pkhiadd2,[data-hied],[data-hiz]");if(!b||!can("pk_b"))return;
+ const P=packs.find(x=>x.id===curPack);if(!P)return;ev.stopPropagation();pkHiDlg(P,b.dataset.hied||null,b.dataset.hiz||null)});
 
 /* ===== Packscheine ohne Herrichten (1.118) =====
    pack.art = "bst" (Material kommt direkt von einer anderen Baustelle) | "verl" (Verlängerung eines laufenden Auftrags, Kopie mit neuer Auftragsnummer) | leer (normal).
