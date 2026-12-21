@@ -786,3 +786,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.232 – Abgleich-Excel ohne Vorschläge in der Bemerkung
 - In der Spalte „Bemerkung“ stehen keine „Vorschlag: … zu viel bei …“ / „fehlen bei …“ / „kein Vorschlag“ mehr. Blatt „Zu viel – Zuordnungen“ unverändert.
+
+## 1.233 – Abgleich-Excel ohne Blatt „Zu viel – Zuordnungen“
+- Das zweite Blatt (mit Vorschlägen und Zuordnungen) wird nicht mehr erzeugt.
