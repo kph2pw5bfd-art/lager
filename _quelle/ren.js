@@ -39,3 +39,10 @@ const _zvRen=abgZvView;abgZvView=function(){const r=_zvRen.apply(this,arguments)
 /* 1.228: Info zum Herrichten eines Zusatzes direkt im Block des Zusatzes (unter der Kopfzeile) */
 const _hiPO=packOpenView;packOpenView=function(){const r=_hiPO.apply(this,arguments);try{const p=packs.find(x=>x.id===curPack);if(p)(p.zus||[]).forEach(z=>{const ps=String(z.ps),h=pkHiBox(p,ps);if(!h)return;const sec=document.querySelector('#app section.pkf[data-pkf="z'+CSS.escape(ps)+'"]');if(!sec||sec.querySelector(".pkhiin"))return;const hd=sec.querySelector(".pkfh");(hd||sec.firstElementChild).insertAdjacentHTML("afterend",h)})}catch(e){console.error(e)}return r};
 (function(){const c=document.createElement("style");c.textContent='.pkhi.pkhiin{margin:8px 12px 10px}';document.head.appendChild(c)})();
+
+/* 1.231: Tempo – abgBal pro Auftrag innerhalb eines Durchlaufs nur einmal rechnen.
+   Die Lager Übersicht fragt bei jedem fehlenden Artikel alle Aufträge ab (abgMoreElse) → vorher tausende Male dasselbe.
+   Zwischenspeicher gilt nur bis zum Ende der aktuellen Aufgabe (setTimeout 0), danach wieder frisch. */
+(function(){if(typeof abgBal!=="function")return;const o=abgBal;let C=null;
+ window.abgBal=function(p,ov){if(ov||!p||!p.id)return o.apply(this,arguments);if(!C){C=new Map();setTimeout(()=>{C=null},0)}let r=C.get(p.id);if(!r||r.p!==p){r=o.call(this,p);C.set(p.id,r)}return r};
+ window.abgBalClear=()=>{C=null}})();

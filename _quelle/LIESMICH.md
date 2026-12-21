@@ -780,3 +780,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.230 – Statistik: Datum unter den Balken
 - Monat: unter „KW nn“ klein der Zeitraum (z. B. 14.12.–20.12., am Monatsrand gekürzt); Woche: unter Mo–So das Datum. Auch im PDF.
+
+## 1.231 – Tempo Lager Übersicht
+- `abgBal` wird pro Auftrag innerhalb eines Durchlaufs zwischengespeichert (Wrapper in ren.js, gilt bis setTimeout 0). Vorher rief `abgMoreElse` für jeden fehlenden Artikel alle Aufträge neu ab (Test mit 20 Aufträgen: 6540 Aufrufe, 800 ms → 9 ms; 120 Aufträge: Minuten → 40 ms).

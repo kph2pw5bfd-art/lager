@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.230";
+<script>const APPV="1.231";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -6073,6 +6073,13 @@ const _zvRen=abgZvView;abgZvView=function(){const r=_zvRen.apply(this,arguments)
 /* 1.228: Info zum Herrichten eines Zusatzes direkt im Block des Zusatzes (unter der Kopfzeile) */
 const _hiPO=packOpenView;packOpenView=function(){const r=_hiPO.apply(this,arguments);try{const p=packs.find(x=>x.id===curPack);if(p)(p.zus||[]).forEach(z=>{const ps=String(z.ps),h=pkHiBox(p,ps);if(!h)return;const sec=document.querySelector('#app section.pkf[data-pkf="z'+CSS.escape(ps)+'"]');if(!sec||sec.querySelector(".pkhiin"))return;const hd=sec.querySelector(".pkfh");(hd||sec.firstElementChild).insertAdjacentHTML("afterend",h)})}catch(e){console.error(e)}return r};
 (function(){const c=document.createElement("style");c.textContent='.pkhi.pkhiin{margin:8px 12px 10px}';document.head.appendChild(c)})();
+
+/* 1.231: Tempo – abgBal pro Auftrag innerhalb eines Durchlaufs nur einmal rechnen.
+   Die Lager Übersicht fragt bei jedem fehlenden Artikel alle Aufträge ab (abgMoreElse) → vorher tausende Male dasselbe.
+   Zwischenspeicher gilt nur bis zum Ende der aktuellen Aufgabe (setTimeout 0), danach wieder frisch. */
+(function(){if(typeof abgBal!=="function")return;const o=abgBal;let C=null;
+ window.abgBal=function(p,ov){if(ov||!p||!p.id)return o.apply(this,arguments);if(!C){C=new Map();setTimeout(()=>{C=null},0)}let r=C.get(p.id);if(!r||r.p!==p){r=o.call(this,p);C.set(p.id,r)}return r};
+ window.abgBalClear=()=>{C=null}})();
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};
