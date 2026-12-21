@@ -107,9 +107,9 @@ function rShareFiles(files,subj,body,to,dl){return new Promise(res=>{const can=!
 function rB64(buf){const u=new Uint8Array(buf);let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/.{76}/g,"$&\r\n")}
 const rAsc=t=>String(t).replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/Ä/g,"Ae").replace(/Ö/g,"Oe").replace(/Ü/g,"Ue").replace(/ß/g,"ss").replace(/[^\x20-\x7E]/g,"_").replace(/["\\]/g,"_");
 const rEnc=t=>"=?UTF-8?B?"+btoa(unescape(encodeURIComponent(t)))+"?=";
-async /* 1.235: Absender der Mail-Vorlage = Lager-Postfach */
-const R_FROM="lager@powercompany.at";
-function rEmlFile(files,subj,body,to,html){const B="tpc_"+Date.now().toString(36),A=B+"_alt",L=[];const te=new TextEncoder();
+/* 1.235: Absender der Mail-Vorlage = Lager-Postfach */
+const R_FROM="lager@thepowercompany.at";
+async function rEmlFile(files,subj,body,to,html){const B="tpc_"+Date.now().toString(36),A=B+"_alt",L=[];const te=new TextEncoder();
  L.push("X-Unsent: 1","From: Lager <"+R_FROM+">","To: "+(/@/.test(to||"")?to:""),"Subject: "+rEnc(subj),"MIME-Version: 1.0","Content-Type: multipart/mixed; boundary=\""+B+"\"","","--"+B);
  if(html)L.push("Content-Type: multipart/alternative; boundary=\""+A+"\"","","--"+A,"Content-Type: text/plain; charset=\"UTF-8\"","Content-Transfer-Encoding: base64","",rB64(te.encode(body)),"--"+A,"Content-Type: text/html; charset=\"UTF-8\"","Content-Transfer-Encoding: base64","",rB64(te.encode(html)),"--"+A+"--");
  else L.push("Content-Type: text/plain; charset=\"UTF-8\"","Content-Transfer-Encoding: base64","",rB64(te.encode(body)));
