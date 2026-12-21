@@ -249,7 +249,7 @@ async function abgXlMake(p){if(!window.ExcelJS)throw new Error("Excel-Bibliothek
  const ord=e=>e.soll>e.back?0:e.back>e.soll+e.fr+e.l55?1:2;let sa=0,sb=0;
  B.L.slice().sort((a,b)=>ord(a)-ord(b)||String(a.name).localeCompare(String(b.name),"de")).forEach((e,i)=>{const f=e.soll-e.back,z=e.back-e.soll-e.fr-e.l55,bm=[];
   if(e.nach)bm.push("inkl. "+pkNum(e.nach)+" Nachlieferung");if(e.l55)bm.push(pkNum(e.l55)+" über Lager 55 (zählen nicht)");if(e.via55)bm.push(e.via55+" kam über uns statt Lager 55 zurück");if(e.fr)bm.push(pkNum(e.fr)+" Fremdmiete (zählen nicht)");
-  if(f>0){const h=abgMoreElse(p,e)[0];if(h)bm.push("Vorschlag: "+h.q+" zu viel bei "+(h.p.ev||h.p.ord))}if(z>0){const c=abgCands(p,e,z)[0];bm.push(c?"Vorschlag: fehlen bei "+(c.p.ev||c.p.ord):"kein Vorschlag")}
+  /* 1.232: keine Vorschläge mehr in der Bemerkung (Excel geht an den Projektleiter) */
   if(e.zin)bm.push(e.zin+" von anderem Auftrag zugeordnet");if(e.zout)bm.push(e.zout+" an anderen Auftrag zugeordnet");
   rw++;const row=ws.getRow(rw);row.values=[e.code||"",e.name,e.soll,e.back,f>0?-f:z>0?z:0,bm.join(" · ")];sa+=e.soll;sb+=e.back;
   const zf=i%2?fill("FFF6F8FB"):null;for(let n=1;n<=6;n++){const c=row.getCell(n);c.border=bx;c.alignment={horizontal:n>=3&&n<=5?"center":"left",vertical:"middle",wrapText:n===6};if(zf)c.fill=zf}

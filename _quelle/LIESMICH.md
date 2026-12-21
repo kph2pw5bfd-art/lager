@@ -783,3 +783,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.231 – Tempo Lager Übersicht
 - `abgBal` wird pro Auftrag innerhalb eines Durchlaufs zwischengespeichert (Wrapper in ren.js, gilt bis setTimeout 0). Vorher rief `abgMoreElse` für jeden fehlenden Artikel alle Aufträge neu ab (Test mit 20 Aufträgen: 6540 Aufrufe, 800 ms → 9 ms; 120 Aufträge: Minuten → 40 ms).
+
+## 1.232 – Abgleich-Excel ohne Vorschläge in der Bemerkung
+- In der Spalte „Bemerkung“ stehen keine „Vorschlag: … zu viel bei …“ / „fehlen bei …“ / „kein Vorschlag“ mehr. Blatt „Zu viel – Zuordnungen“ unverändert.
