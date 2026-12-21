@@ -762,3 +762,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.225 – Packliste mit Zusätzen: zurück zur alten Ansicht
 - Jürgen (17.12.): „Mach es rückgängig.“ pkc.js aus build.py genommen (Datei bleibt in _quelle, Test als tests/_aus_pkc_t.js.txt). Ansicht wie vor 1.224; alle anderen Änderungen bleiben.
+
+## 1.226 – Manuelle Artikel aus der Packliste zählen im Abgleich
+- Fall 21.12.: „Halbschelle Alu“ (Retourschein-Kachel „Aus der Packliste · manuell“) gezählt 2, Kachel blieb „0 von 2“. Ursache: In der Packliste hat der Artikel eine epirent-Nummer, die nicht in der App-Artikelliste steht → Abgleich-Schlüssel = Nummer; der manuell gezählte Eintrag hatte keine Nummer → Schlüssel = Name → keine Übereinstimmung (der Rollwagen ohne Nummer ging).
+- Neu: Zählen gibt die Nummer aus der Packliste mit (base.nr = e.code). abgBal ordnet gezählte Einträge ohne Nummer per gleichem Namen dem Packlisten-Eintrag mit Nummer zu – bereits gezählte Retourscheine stimmen damit sofort. Test `tests/hs_t.js`.

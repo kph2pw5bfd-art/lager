@@ -26,8 +26,11 @@ function abgBal(p,ov){if(p&&p.art==="verl"&&pkRoot(p)!==p)return{p,L:[],R:[],mis
   if(st.s!=="open")(st.alt||[]).forEach(a=>{const k=pkKat({a:a.a});add(artCode(a.a),k?k.name:a.t,!!o.z,+a.n||0,0)})});
  const R=pkRets(p);
  if(typeof pkX==="function")pkX(p).forEach(e=>add(artCode(e.a),pkXName(e),false,+e.n||0,0));
- R.forEach(r=>{const it=ov&&ov.id&&r.id===ov.id?ov.items:rIt(r);Object.values(it||{}).forEach(i=>{const c=artCode(i.nr);if(i.g==="Zubehör"&&!abgInPk(M,c,i.name))return;get(abgKey(c,i.name),c,i.name).back0+=+i.q||0})});
- if(ov&&!ov.id)Object.values(ov.items||{}).forEach(i=>{const c=artCode(i.nr);if(i.g==="Zubehör"&&!abgInPk(M,c,i.name))return;get(abgKey(c,i.name),c,i.name).back0+=+i.q||0});
+ /* 1.226: manuell gezählter Artikel ohne Nummer, der in der Packliste MIT Nummer steht (nicht in der Artikelliste) → gleicher Eintrag (gleicher Name) */
+ const nmK=(c,nm)=>{if(c)return abgKey(c,nm);const n=String(nm||"").trim().toLowerCase();const e=n&&Object.values(M).find(x=>x.code&&String(x.name||"").trim().toLowerCase()===n);return e?e.k:abgKey(c,nm)};
+ const addB=i=>{const c=artCode(i.nr);if(i.g==="Zubehör"&&!abgInPk(M,c,i.name))return;const k=nmK(c,i.name),e=M[k]||get(k,c,i.name);e.back0+=+i.q||0};
+ R.forEach(r=>{const it=ov&&ov.id&&r.id===ov.id?ov.items:rIt(r);Object.values(it||{}).forEach(addB)});
+ if(ov&&!ov.id)Object.values(ov.items||{}).forEach(addB);
  /* 1.118: Material, das direkt an eine andere Baustelle weitergeht („Von Baustelle“ mit diesem Auftrag als Quelle), zählt hier als zurück */
  packs.forEach(b=>{if(b.art!=="bst"||b.von!==p.id)return;(b.pos||[]).forEach(x=>{const own=Math.max(0,(+x.n||0)-(+x.f||0)),c=artCode(x.a),e=get(abgKey(c,pkName(x)),c,pkName(x));e.back0+=own;e.weit=(e.weit||0)+own})});
  ABZ.forEach(z=>{if(z.undone)return;if(z.from===p.id)get(z.k,z.code,z.name).zout+=+z.q||0;if(z.to===p.id)get(z.k,z.code,z.name).zin+=+z.q||0});
@@ -102,7 +105,7 @@ function rPkSec(p,B){const old=document.getElementById("rpksec");if(old)old.remo
   F.map((e,i)=>{const k=fk(e),c=rs.items[k]?rs.items[k].q:0,dn=Math.min(e.back,e.soll)>=e.soll;
   return '<button class="rtile rpkt rpkm'+(dn?' dn':'')+'" data-rmp="'+i+'">'+rBdg(c)+'<b>'+rLbl(e.name)+'</b><span class="mute">'+(dn?'✓ ':'')+abgN(Math.min(e.back,e.soll))+' von '+abgN(e.soll)+' zurück · manuell</span></button>'}).join("")+'</div></div>');/* 1.155: unter den Gruppen (Jürgen) */
  rTileBind(A);
- document.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=ev=>{const e=F[+b.dataset.rmp];if(!e)return;const k=fk(e),base={nr:"",name:e.name,g:"Manuell",u:"",manual:true};
+ document.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=ev=>{const e=F[+b.dataset.rmp];if(!e)return;const k=fk(e),base={nr:e.code||"",name:e.name,g:"Manuell",u:"",manual:true};/* 1.226: Artikelnummer aus der Packliste mitgeben, sonst passt der Abgleich nicht (Halbschelle Alu) */
   if(ev.target.closest("[data-rm]")){rAdd(k,base,-1);return retEdit()}rPad({nr:k,name:e.name,lbl:"Manuell · aus der Packliste"},base)})}
 /* frei mitgegebene Artikel einer Packliste (ohne Artikelnummer aus der Artikelliste) */
 function abgFree(B){const K=rKat();return (B&&B.L||[]).filter(e=>e.soll>0&&e.name&&!(e.code&&K.some(k=>artCode(k.nr)===e.code)))}
