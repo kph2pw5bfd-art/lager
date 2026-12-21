@@ -777,3 +777,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Neuer Zeitraum „Tag“ (2-Stunden-Balken 6–20 Uhr, Vergleich Vortag).
 - Gruppe „Personen“: „Hergerichtet nach Person (Stück)“ (`stHerP`: pro abgehakter Position h.t, Name aus h.by_as bzw. h.by, Menge inkl. Alternativen, nur Stück) und „Weggeräumt nach Person (Stück)“ (`stWegP`: aus dem Zählprotokoll `rlog`, jede Zählung mit Zeit und Menge d, Korrekturen negativ). Rangliste „Nach Person“ in Ansicht und PDF.
 - `rLogPush` schreibt jetzt auch `by_as` (Tablet-Name) ins Protokoll. Ältere Tablet-Zählungen laufen unter dem Tablet-Konto.
+
+## 1.230 – Statistik: Datum unter den Balken
+- Monat: unter „KW nn“ klein der Zeitraum (z. B. 14.12.–20.12., am Monatsrand gekürzt); Woche: unter Mo–So das Datum. Auch im PDF.

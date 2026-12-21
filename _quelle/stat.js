@@ -22,9 +22,9 @@ function stRange(per,off){const now=new Date();now.setHours(0,0,0,0);let a,b,lab
   for(let h=6;h<20;h+=2)bins.push({a:h===6?a:a+h*36e5,b:h===18?b:a+(h+2)*36e5,l:h+"–"+(h+2)})}
  else if(per==="w"){const d=new Date(now);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);a=+d;b=pkAddD(a,7);
   const e=new Date(pkAddD(a,6)),f=x=>x.getDate()+"."+(x.getMonth()+1)+".";label="KW "+pkKW(a)+" · "+f(new Date(a))+" – "+f(e);
-  ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach((l,i)=>bins.push({a:pkAddD(a,i),b:pkAddD(a,i+1),l}))}
+  ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach((l,i)=>{const z=new Date(pkAddD(a,i));bins.push({a:+z,b:pkAddD(a,i+1),l,d:z.getDate()+"."+(z.getMonth()+1)+"."})})}
  else if(per==="m"){const d=new Date(now.getFullYear(),now.getMonth()+off,1);a=+d;b=+new Date(d.getFullYear(),d.getMonth()+1,1);label=ST_MN[d.getMonth()]+" "+d.getFullYear();
-  let w=new Date(a);w.setDate(w.getDate()-((w.getDay()+6)%7));for(let t=+w;t<b;t=pkAddD(t,7)){bins.push({a:Math.max(t,a),b:Math.min(pkAddD(t,7),b),l:"KW "+pkKW(t)})}}
+  let w=new Date(a);w.setDate(w.getDate()-((w.getDay()+6)%7));for(let t=+w;t<b;t=pkAddD(t,7)){{const x=Math.max(t,a),y=Math.min(pkAddD(t,7),b),f=z=>{z=new Date(z);return z.getDate()+"."+(z.getMonth()+1)+"."};bins.push({a:x,b:y,l:"KW "+pkKW(t),d:f(x)+"–"+f(pkAddD(y,-1))})}}}
  else{const y=now.getFullYear()+off;a=+new Date(y,0,1);b=+new Date(y+1,0,1);label=String(y);
   "JFMAMJJASOND".split("").forEach((l,i)=>bins.push({a:+new Date(y,i,1),b:+new Date(y,i+1,1),l}))}
  const len=per==="w"?null:0;let pa,pb;if(per==="t"){pa=pkAddD(a,-1);pb=a}else if(per==="w"){pa=pkAddD(a,-7);pb=a}else if(per==="m"){const d=new Date(a);pa=+new Date(d.getFullYear(),d.getMonth()-1,1);pb=a}else{const y=new Date(a).getFullYear();pa=+new Date(y-1,0,1);pb=a}
@@ -86,7 +86,7 @@ const stEt=(a,b)=>typeof etData==="function"?etData([a,b-1]):{parts:0,sum:[]};
 const stFm=(a,b)=>(typeof fmAusDone==="function"?fmAusDone():[]).filter(x=>x.was!=="ausg"&&stIn(x.aus.t,a,b));
 const stAus=(a,b)=>stDefs().filter(d=>d.aus&&stIn(d.doneT,a,b));
 function stCalc(){const R=stRange(stS.per,stS.off),M=ST[stS.m],val=M.v(R.a,R.b),prev=M.v(R.pa,R.pb);
- const bars=M.rank?[]:R.bins.map(x=>({l:x.l,v:M.v(x.a,x.b),now:R.cur&&Date.now()>=x.a&&Date.now()<x.b}));
+ const bars=M.rank?[]:R.bins.map(x=>({l:x.l,d:x.d,v:M.v(x.a,x.b),now:R.cur&&Date.now()>=x.a&&Date.now()<x.b}));
  let dl=null;if(val!==null&&prev!==null){if(M.pct)dl={t:(val-prev>=0?"+":"")+(val-prev)+" Pkt.",up:val>=prev};else if(prev>0){const d=Math.round((val-prev)/prev*100);dl={t:(d>=0?"+":"")+d+" %",up:d>=0}}else if(val>0)dl={raw:1,up:true}}
  return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:(M.rank||M.people)?M.list(R.a,R.b):null,name:ST_N[stS.m],cmp:stS.per==="t"?"Vortag":stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
 function stBig(C){return C.val===null?"–":C.M.pct?C.val+" %":stNum(C.val)}
@@ -96,7 +96,7 @@ function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHT
  const opts=ST_M.map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(o=>'<option value="'+o[0]+'"'+(stS.m===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</optgroup>').join("");
  const rkH=C.rank?'<div class="strank">'+(C.rank.length?C.rank.slice(0,15).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+stNum(r[1])+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Nichts in diesem Zeitraum.</div>')+'</div>':'';
  const chart=(C.rank&&!C.M.people)?'<div class="strank">'+(C.rank.length?C.rank.slice(0,12).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Keine Aufträge in diesem Zeitraum.</div>')+'</div>':
-  '<div class="stch"><div class="stbars">'+C.bars.map(b=>'<div class="stbar"><small>'+(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v))+'</small><i class="'+(b.now?"now":"")+'" style="height:'+Math.max(2,Math.round((b.v||0)/(C.M.pct?100:mx)*120))+'px"></i></div>').join("")+'</div><div class="stlab">'+C.bars.map(b=>'<span>'+esc(b.l)+'</span>').join("")+'</div></div>';
+  '<div class="stch"><div class="stbars">'+C.bars.map(b=>'<div class="stbar"><small>'+(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v))+'</small><i class="'+(b.now?"now":"")+'" style="height:'+Math.max(2,Math.round((b.v||0)/(C.M.pct?100:mx)*120))+'px"></i></div>').join("")+'</div><div class="stlab">'+C.bars.map(b=>'<span>'+esc(b.l)+(b.d?'<small>'+esc(b.d)+'</small>':'')+'</span>').join("")+'</div></div>';
  $("#app").innerHTML='<div class="stw"><div class="stsegs">'+seg+'</div>'+
   '<div class="stnav"><button type="button" class="stnb" data-sto="-1" aria-label="Zeitraum davor">‹</button><b>'+esc(C.R.label)+'</b><button type="button" class="stnb" data-sto="1" aria-label="Zeitraum danach"'+(stS.off>=0?' disabled':'')+'>›</button></div>'+
   '<label class="stlbl">Kennzahl<select id="stm">'+opts+'</select></label>'+
@@ -125,7 +125,7 @@ async function stPdf(C){await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=
  else{txt(stS.per==="w"?"Verlauf nach Tag":stS.per==="m"?"Verlauf nach Kalenderwoche":"Verlauf nach Monat",ML,y,{b:1,size:11});y-=16;
   const ch=200,base=y-ch,n=C.bars.length,gap=n>8?8:16,bwid=(CW-gap*(n-1))/n,mx=Math.max(1,...C.bars.map(b=>b.v||0)),top=C.M.pct?100:mx;
   C.bars.forEach((b,i)=>{const x=ML+i*(bwid+gap),h=Math.max(1.5,(b.v||0)/top*(ch-18));pg.drawRectangle({x,y:base,width:bwid,height:h,color:b.now?LIGHT:NAVY});
-   txt(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v),x+bwid/2,base+h+4,{b:1,size:8.5,center:1});txt(b.l,x+bwid/2,base-13,{size:8.5,color:GREY,center:1})});
+   txt(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v),x+bwid/2,base+h+4,{b:1,size:8.5,center:1});txt(b.l,x+bwid/2,base-13,{size:8.5,color:GREY,center:1});if(b.d)txt(b.d,x+bwid/2,base-23,{size:6.5,color:GREY,center:1})});
   pg.drawRectangle({x:ML,y:base-1,width:CW,height:1,color:GREY});y=base-34}
  if(C.M.people&&C.rank){txt("Nach Person",ML,y,{b:1,size:11});y-=18;const mx=Math.max(1,...C.rank.map(r=>r[1]));C.rank.slice(0,15).forEach(r=>{txt(r[0],ML,y,{size:10});txt(stNum(r[1]),W-ML,y,{b:1,size:10,right:1,color:NAVY});y-=8;
    pg.drawRectangle({x:ML,y:y-4,width:CW,height:6,color:TINT});pg.drawRectangle({x:ML,y:y-4,width:Math.max(2,CW*r[1]/mx),height:6,color:NAVY});y-=18});y-=6}
@@ -150,7 +150,7 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.targ
  '.stcard{display:flex;flex-direction:column;gap:14px}.sthead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.stbig{font-size:44px;font-weight:800;line-height:1;color:var(--navy,#234a91)}'+
  '.stdl{font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;white-space:nowrap}.stdl.up{background:#e2f3e8;color:#17663a}.stdl.dn{background:#fdecea;color:#a3261b}'+
  '.stbars{height:150px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--line,#ccd5e3)}.stbar{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}.stbar small{font-size:10px;font-weight:700;color:var(--mute)}.stbar i{display:block;width:100%;max-width:26px;border-radius:5px 5px 0 0;background:var(--navy,#234a91)}.stbar i.now{background:#9bb3dd}'+
- '.stlab{display:flex;gap:4px;margin-top:6px}.stlab span{flex:1 1 0;min-width:0;text-align:center;font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden}'+
+ '.stlab{display:flex;gap:4px;margin-top:6px}.stlab span{flex:1 1 0;min-width:0;text-align:center;font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden}.stlab small{display:block;font-size:8.5px;opacity:.8;margin-top:1px}'+
  '.strank{display:flex;flex-direction:column;gap:10px}.strk{display:flex;justify-content:space-between;font-size:14px;gap:8px}.strk b{color:var(--navy,#234a91)}.strt{height:10px;background:var(--bg,#eef1f6);border-radius:5px;margin-top:4px}.strt i{display:block;height:10px;border-radius:5px;background:var(--navy,#234a91)}'+
  '.strows{display:flex;flex-direction:column;border-top:1px solid var(--line,#e3e8f0)}.strows div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#eef1f6);font-size:14px}.strows span{color:var(--mute)}.strows b{text-align:right}'+
  '.stpdf{height:52px;font-size:16px}'+

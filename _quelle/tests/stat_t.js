@@ -41,6 +41,7 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.screenshot({path:S+"stat_tag.png",fullPage:true});
  await pick("herp");const pdf2=await p.evaluate(async()=>(await stPdf(stCalc())).length);ok("PDF Personen",pdf2>1500);
  await p.click('[data-stp="m"]');await pick("auf");
+ ok("KW mit Datum",/KW5114\.12\.–20\.12\./.test((await p.textContent(".stlab")).replace(/\s+/g,"")),await p.textContent(".stlab"));await p.screenshot({path:S+"stat_kw.png"});
  await p.click('[data-stp="j"]');await p.waitForTimeout(250);ok("Jahr: 12 Balken",(await p.$$(".stbar")).length===12);
  await p.click('[data-stp="w"]');await p.waitForTimeout(250);ok("Woche: 7 Balken",(await p.$$(".stbar")).length===7);
  await p.click('[data-sto="-1"]');await p.waitForTimeout(250);ok("Vorwoche: 0",await big()==="0",await big());
