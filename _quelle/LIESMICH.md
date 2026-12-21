@@ -766,3 +766,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.226 – Manuelle Artikel aus der Packliste zählen im Abgleich
 - Fall 21.12.: „Halbschelle Alu“ (Retourschein-Kachel „Aus der Packliste · manuell“) gezählt 2, Kachel blieb „0 von 2“. Ursache: In der Packliste hat der Artikel eine epirent-Nummer, die nicht in der App-Artikelliste steht → Abgleich-Schlüssel = Nummer; der manuell gezählte Eintrag hatte keine Nummer → Schlüssel = Name → keine Übereinstimmung (der Rollwagen ohne Nummer ging).
 - Neu: Zählen gibt die Nummer aus der Packliste mit (base.nr = e.code). abgBal ordnet gezählte Einträge ohne Nummer per gleichem Namen dem Packlisten-Eintrag mit Nummer zu – bereits gezählte Retourscheine stimmen damit sofort. Test `tests/hs_t.js`.
+
+## 1.227 – Info zum Herrichten nachträglich pro Zusatz
+- Zahnrad eines Zusatzes → „Info zum Herrichten hinzufügen · nur dieser Zusatz“ (Recht pk_b) → pkHiDlg(p,null,ps) speichert hi_… mit z=Zusatz-Nr. Anzeige wie bisher im orangen Info-Kasten oben mit Schild „Zusatz <Nr>“, im PDF und an den Monteur. Test `tests/pkzhi_t.js`. (pkhi_t „Kasten ganz oben“ schlug schon vorher fehl.)
