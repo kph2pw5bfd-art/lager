@@ -789,3 +789,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.233 – Abgleich-Excel ohne Blatt „Zu viel – Zuordnungen“
 - Das zweite Blatt (mit Vorschlägen und Zuordnungen) wird nicht mehr erzeugt.
+
+## 1.234 – Retourschein „Aus der Packliste“ sortiert wie beim Herrichten
+- `rPkSec` sortiert die Artikel nach `pkRanks()` (Gruppen/Untergruppen der Artikelliste), ohne Treffer in Packschein-Reihenfolge; manuelle Artikel bleiben am Ende. Test rsort_t.

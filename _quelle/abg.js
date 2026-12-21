@@ -96,6 +96,8 @@ function abgPkBind(){document.querySelectorAll("[data-abgo]").forEach(b=>b.oncli
 /* 1.154: beim Zählen (Ebene Gruppen) oben die Artikel aus der Packliste – Packschein, Zusätze, Alternativen, zusätzlich Mitgegebenes; ohne Lager 55 und Fremdmiete (zählen nicht als raus) */
 function rPkSec(p,B){const old=document.getElementById("rpksec");if(old)old.remove();if(view!=="retedit"||!rs||rs.lvl!=="groups"||(rs.q&&rs.q.trim()))return;
  const K=rKat(),A=[],E=[];B.L.filter(e=>e.soll>0).forEach(e=>{const a=e.code&&K.find(k=>artCode(k.nr)===e.code);if(a&&!A.includes(a)){A.push(a);E.push(e)}});
+ /* 1.234: Reihenfolge wie beim Herrichten (Gruppen/Untergruppen der Artikelliste, pkRanks), sonst Packschein-Reihenfolge */
+ if(typeof pkRanks==="function"){const RK=pkRanks(),o=A.map((a,i)=>{const c=artCode(a.nr);return{a,e:E[i],i,r:c&&c in RK?RK[c]:1e9}}).sort((x,y)=>x.r-y.r||x.i-y.i);A.length=0;E.length=0;o.forEach(x=>{A.push(x.a);E.push(x.e)})}
  const F=abgFree(B);if(!A.length&&!F.length)return;
  const g=document.querySelector("#app .rgrid");if(!g)return;
  /* 1.181: auch frei (manuell) mitgegebene Artikel – Zählen legt sie mit genau dem Namen aus der Packliste an (Jürgen 16.11.) */
