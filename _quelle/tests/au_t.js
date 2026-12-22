@@ -61,7 +61,7 @@ async function run(b,role,rolle,extra,fn){const docs=base.concat(rolle?[{col:"ro
   /* 1.237: Kann nicht geklärt werden */
   {const n0=await p.$$eval('[data-aua]',l=>l.length);if(n0>0){await p.click('[data-aua="'+(n0-1)+'"]');await p.waitForTimeout(200);ok("Option „Kann nicht geklärt werden“",!!(await p.$('[data-ao="nk"]')));await p.click('[data-ao="nk"]');await p.fill("#autx","Monteur weiß nichts");await p.click("#auok");await p.waitForTimeout(500);
    const r=await p.evaluate(()=>{const a=PLAW.find(x=>x.typ==="nk"),f=FMX.find(x=>x.was==="nk");return {a:!!a,read:!!(a&&a.read&&a.read.t),f:!!f,need:f?fmNeedsAus(f):null,aus:fmAus().length}});ok("nk: Antwort gelesen, fmx ohne Austragen",r.a&&r.read&&r.f&&r.need===false&&r.aus===0,JSON.stringify(r));
-   ok("nk in der Ansicht",/Kann nicht geklärt werden/.test(await T(".aucd.red")),await T(".aucd.red"))}else ok("zweiter fehlender Artikel für nk-Test",false,n0)}
+   ok("1.238: alles mit Ausgang → Erledigt/Geklärt",await p.evaluate(()=>{const I=auInfo(packs.find(x=>x.id==="A"));return I.done&&I.lab==="Geklärt"&&!I.missShow}));ok("nk in der Ansicht",/Kann nicht geklärt werden/.test(await T(".aucd")),await T(".aucd"))}else ok("zweiter fehlender Artikel für nk-Test",false,n0)}
   await p.click("#aumsg");await p.waitForTimeout(150);await p.fill("#aumt","Abbau verschiebt sich auf Montag");await p.click("#auok");await p.waitForTimeout(300);
   ok("Nachricht gespeichert",await p.evaluate(()=>PLAW.some(a=>a.typ==="msg"&&a.pk==="A")));
   await p.evaluate(()=>{curAu="E"});await V("auopen");ok("Fremder Auftrag ohne Antworten-Knopf",!(await p.$("#aumsg"))&&!(await p.$("[data-aua]")));console.log("Fremd:",await T(".aute"));

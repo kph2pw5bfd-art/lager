@@ -799,3 +799,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.237 – Projektleiter: „Kann nicht geklärt werden“
 - Neue Antwort `nk` im PL-Dialog (au.js). Speichert plaw mit read.auto (kommt nicht als ungelesen ans Lager) und fmx was:"nk" (kein Austragen, zählt als erledigt; fmHead „erledigt“). Anzeige im Auftragskonto/Abgleich mit Name, Datum, Begründung.
+
+## 1.238 – Auftrag erledigt, wenn jedes Fehlmaterial einen Ausgang hat; Art.-Nr. beim Austragen
+- `auInfo`: fmOk = Endretoure da und fmOpenQ<=0 für alle fehlenden Artikel → done, Label „Geklärt“, Fehlmaterial-Karte grün „geklärt ✓“ (ohne Antworten-Knopf).
+- `ausFmNr`: fehlt code → aus k („c:…“) oder eindeutiger Name in rkat.

@@ -8,7 +8,11 @@
 function ausNrId(s){s=String(s||"").trim();const m=s.match(/^(.*?)\s*(?:–|—|--|\bID\b:?)\s*(.+)$/i);return m&&m[1]?{nr:m[1].trim(),id:m[2].trim()}:{nr:s,id:""}}
 function ausNrTxt(s){const a=ausNrId(s);return (a.nr?"Art.-Nr. "+a.nr:"")+(a.nr&&a.id?" · ":"")+(a.id?"ID "+a.id:"")}
 function ausFmNr(x){/* Anzeige in „Noch auszutragen“: beim Ausmustern live aus dem Defekt (falls nachträglich korrigiert) */
- let s=x.code||"";if(x.was==="ausg"&&x.def&&typeof defs!=="undefined"){const d=defs.find(y=>y.id===x.def);if(d&&d.anr)s=d.anr}return ausNrId(s)}
+ let s=x.code||"";
+ /* 1.238: ohne gespeicherte Nummer → aus dem Schlüssel (c:…) oder per Name aus der Artikelliste */
+ if(!s&&x.k&&/^c:/.test(x.k))s=x.k.slice(2);
+ if(!s&&x.name&&typeof rkat!=="undefined"&&Array.isArray(rkat)){const nn=typeof abgSimN==="function"?abgSimN:(v=>String(v||"").toLowerCase()),w=nn(x.name),a=rkat.filter(k=>k.nr&&nn(k.name)===w);if(a.length===1)s=String(a[0].nr)}
+ if(x.was==="ausg"&&x.def&&typeof defs!=="undefined"){const d=defs.find(y=>y.id===x.def);if(d&&d.anr)s=d.anr}return ausNrId(s)}
 function ausBtn(d){return d.done?'':'<button class="btn" id="dausm" type="button" style="margin-top:10px;background:#b71c1c;border-color:#b71c1c;color:#fff">Nicht reparierbar – ausmustern</button>'}
 function ausLine(d){const a=d.aus;if(!a||!a.t)return "";const x=typeof FMX!=="undefined"?FMX.find(y=>y.id==="ausg_"+d.id):null,et=x&&x.aus&&x.aus.t;
  return '<div class="ausbox"><b>Ausgemustert – nicht reparierbar'+(+a.n>1?' ('+a.n+' Stk)':'')+'</b>'+(d.anr?'<div><b style="display:inline;font-size:15px">'+esc(ausNrTxt(d.anr))+'</b></div>':'')+'<div>'+esc(a.why||"")+'</div><small>'+esc(nmA(a,"by"))+', '+fmt(a.t).slice(0,10)+' · '+(et?'in epirent ausgetragen von '+esc(nmA(x.aus,"by"))+', '+fmt(x.aus.t).slice(0,6):'noch in epirent auszutragen')+'</small>'+(+a.fn?'<div class="thr" id="dausph"></div>':'')+'</div>'}
