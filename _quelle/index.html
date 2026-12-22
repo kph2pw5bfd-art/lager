@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.241";
+<script>const APPV="1.242";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -5810,7 +5810,7 @@ const ST={
  pl:{u:"Aufträge",rank:1,v:(a,b)=>stAuf(a,b).length,list:(a,b)=>{const C={};stAuf(a,b).forEach(p=>{const n=shortName(p.pl)||"ohne Projektleiter";C[n]=(C[n]||0)+1});return Object.entries(C).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],"de"))},
   rows:(a,b)=>{const C=ST.pl.list(a,b);return[["Projektleiter mit Aufträgen",C.filter(c=>c[0]!=="ohne Projektleiter").length]]}},
  her:{u:"Positionen hergerichtet",v:(a,b)=>stHer(a,b).pos,rows:(a,b)=>{const s=stHer(a,b);return[["Stück gesamt",stNum(s.stk)],["Packlisten fertig",s.pk],["Zusätze fertig",s.z]]}},
- pue:{u:"% am geplanten Tag fertig",pct:1,v:(a,b)=>{const s=stPue(a,b);return s.n?Math.round(s.ok/s.n*100):null},rows:(a,b)=>{const s=stPue(a,b);return[["pünktlich",s.ok],["später fertig",s.n-s.ok],["verschoben (mit Grund)",s.sh]]}},
+ pue:{u:"% am geplanten Tag fertig",pct:1,v:(a,b)=>{const s=stPue(a,b);return s.n?Math.round(s.ok/s.n*100):null},rows:(a,b)=>{const s=stPue(a,b);return[["pünktlich",s.ok],["später fertig",s.n-s.ok],["davon Packschein kam erst nach dem Plantag",s.kz],["verschoben (mit Grund)",s.sh]]}},
  abw:{u:"Abweichungen",v:(a,b)=>stAbw(a,b).n,rows:(a,b)=>{const s=stAbw(a,b);return[["mit Alternative",s.alt],["weniger Stück",s.less],["sonstige (zu viel, Fremdmiete …)",s.n-s.alt-s.less]]}},
  ret:{u:"Retourscheine",v:(a,b)=>stRet(a,b).length,rows:(a,b)=>{const L=stRet(a,b);return[["Stück zurückgezählt",stNum(L.reduce((s,r)=>s+stRetQ(r),0))],["Endretouren",L.filter(r=>r.art==="end").length],["Teilretouren",L.filter(r=>r.art!=="end").length]]}},
  dis:{u:"Aufträge zu spät zurück",v:(a,b)=>stDis(a,b).length,rows:(a,b)=>{const L=stDis(a,b),mx=L.reduce((m,x)=>Math.max(m,x.d),0);return[["Tage zu spät (zusammen)",L.reduce((s,x)=>s+x.d,0)],["längster Fall",mx?mx+(mx===1?" Tag":" Tage"):"–"],["Dispo-Ende von Hand geändert",L.filter(x=>typeof dxList==="function"&&dxList(x.p).length).length]]}},
@@ -5840,7 +5840,9 @@ function stAuf(a,b){const S=new Map();stPacks().forEach(p=>{if(!stIn(p.db,a,b))r
 function stPs(a,b){let h=0,z=0,c=0;stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;h++;z+=(p.zus||[]).length;c+=Array.isArray(p.chg)?p.chg.length:(p.mod?1:0)});return{h,z,c,n:h+z+c}}
 function stHer(a,b){let pos=0,stk=0,pk=0,z=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>{if(f.z)z++;else pk++;stItemsOf(f.p,f.z).forEach(o=>{if(o.st.s==="open")return;pos++;
  let q=o.st.q||0;(o.st.alt||[]).forEach(x=>q+=+x.n||0);if(stIsStk(o.x))stk+=q})});return{pos,stk,pk,z}}
-function stPue(a,b){let n=0,ok=0,sh=0;stPacks().forEach(p=>{if(pkNoH(p))return;const H=pkH(p);if(!H.fin||!stIn(H.fin.t,a,b))return;n++;if(pkDay(H.fin.t)<=pkHDay(p))ok++;if(typeof pkShifted==="function"&&pkShifted(p))sh++});return{n,ok,sh}}
+/* 1.242: Kam der Packschein erst am/nach dem Plantag in die App, zählt „fertig am Tag, an dem er kam“ als pünktlich (vorher automatisch zu spät) */
+function stPue(a,b){let n=0,ok=0,sh=0,kz=0;stPacks().forEach(p=>{if(pkNoH(p))return;const H=pkH(p);if(!H.fin||!stIn(H.fin.t,a,b))return;n++;const pl=pkHDay(p),up=p.t?pkDay(p.t):0,late=up&&up>pl;if(late)kz++;
+ if(pkDay(H.fin.t)<=Math.max(pl,up||0))ok++;if(typeof pkShifted==="function"&&pkShifted(p))sh++});return{n,ok,sh,kz}}
 function stAbw(a,b){let n=0,alt=0,less=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>stItemsOf(f.p,f.z).forEach(o=>{if(!stDev(o))return;n++;if((o.st.alt||[]).length)alt++;else if(o.st.s==="part"||(o.st.q||0)<o.st.need)less++}));return{n,alt,less}}
 const stRet=(a,b)=>stRets().filter(r=>r.closed&&stIn(r.closedT,a,b));
 function stDis(a,b){const L=[];stPacks().forEach(p=>{if(!p.de||p.art==="verl")return;const E=stEndOf(p);if(!E||!stIn(E.closedT,a,b))return;const d=Math.round((pkDay(E.closedT)-pkDay(p.de))/864e5);if(d>0)L.push({p,d})});return L}
@@ -5871,7 +5873,7 @@ function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHT
  document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=()=>{stS.per=b.dataset.stp;stS.off=0;stSave();draw()});
  document.querySelectorAll("[data-sto]").forEach(b=>b.onclick=()=>{stS.off=Math.min(0,stS.off+(+b.dataset.sto));draw()});
  $("#stm").onchange=e=>{stS.m=e.target.value;stSave();draw()};$("#stpdf").onclick=()=>stPdfOut();$("#stjb").onclick=()=>stJbOut()}
-function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="fma"?"Gezählt nach dem Tag, an dem der Ausgang eingetragen wurde.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
+function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="fma"?"Gezählt nach dem Tag, an dem der Ausgang eingetragen wurde.":m==="pue"?"Pünktlich = fertig am geplanten Tag (Dispo-Beginn oder verschoben). Kam der Packschein erst später, zählt der Tag, an dem er kam.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
 /* PDF */
 async function stPdf(C,perO){const per=perO||stS.per;await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),LIGHT=rgb(.608,.702,.867),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
@@ -5943,7 +5945,7 @@ async function stJbPdf(off){await wbLoadPdf();if(!ST_RL)await stLoadRL();const {
    if(C.dl&&!C.dl.raw)txt(C.dl.t,X3,y+6,{b:1,size:10,right:1,color:C.dl.up?GRN:RED});pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)});
    if(C.key==="her"){[["Hergerichtet (Stück)",ex(stHerP)],["Weggeräumt (Stück)",ex(stWegP)]].forEach(([l,o])=>{y-=20;txt(l,ML,y+6,{size:10.5});txt(stNum(o.v),X1,y+6,{b:1,size:10.5,right:1});txt(stNum(o.p),X2,y+6,{size:10.5,right:1,color:GREY});
     if(o.p>0){const d=Math.round((o.v-o.p)/o.p*100);txt((d>=0?"+":"")+d+" %",X3,y+6,{b:1,size:10,right:1,color:d>=0?GRN:RED})}pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)})})}});
-  const top=all.filter(a=>a.g===g&&a.C.rank&&a.C.rank.length&&!a.C.M.people);top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
+  const top=[];/* 1.242: keine Namen auf der Übersicht */top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
  txt("Seite 1 · Übersicht",ML,26,{size:8,color:GREY});
  for(const a of all){const bytes=await stPdf(a.C,"j");const src=await PDFDocument.load(bytes);const pp=await doc.copyPages(src,src.getPageIndices());pp.forEach(p=>doc.addPage(p))}
  return await doc.save()}

@@ -813,3 +813,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.241 – Jahresbericht angepasst + Fehlmaterial verrechnet/nicht geklärt
 - Jahresbericht ohne Gruppe „Personen“ (keine Ranglisten nach Person). Lager: Hergerichtet (Positionen), Hergerichtet (Stück), Weggeräumt (Stück) – Summen ohne Namen.
 - Neue Kennzahl `fma` „Fehlmaterial verrechnet / nicht geklärt“: fmx was verr/weg/nk nach Eintragstag, Summen je Art und Liste pro Auftrag mit Artikeln, Nr., Notiz. stPdf bricht Details auf Folgeseiten um.
+
+## 1.242 – Pünktlich hergerichtet korrigiert; Jahresbericht ohne Namen
+- `stPue`: Plantag = max(pkHDay, Tag an dem der Packschein in die App kam). Analyse Sicherung 22.12.: 34 von 65 Packscheinen kamen erst am/nach Dispo-Beginn; 10 davon am selben Tag hergerichtet, wurden aber als zu spät gezählt. Neue Zeile „davon Packschein kam erst nach dem Plantag“.
+- Jahresbericht Übersicht: keine „Spitze bei …“-Zeilen.
