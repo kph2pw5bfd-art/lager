@@ -8,7 +8,7 @@
    die Liste „Noch auszutragen“ gilt trotzdem. Rot ab 7 Tagen. Kein SQL (Standardregel). */
 let FMX=[],fmOn=false,fmT="offen";
 function fmSub(){if(fmOn)return;fmOn=true;try{db.collection("fmx").onSnapshot(s=>{FMX=s.docs.map(d=>({id:d.id,...d.data()}));draw()})}catch(e){console.warn(e)}}
-const FMW={zur:"Kommt noch zurück",bau:"Ist auf einer anderen Baustelle",verr:"Dem Kunden verrechnet",weg:"Verloren / gestohlen / kaputt",nicht:"Fehlt doch nicht",ausg:"Ausgemustert – nicht reparierbar"};
+const FMW={zur:"Kommt noch zurück",bau:"Ist auf einer anderen Baustelle",verr:"Dem Kunden verrechnet",weg:"Verloren / gestohlen / kaputt",nicht:"Fehlt doch nicht",ausg:"Ausgemustert – nicht reparierbar",nk:"Kann nicht geklärt werden"};
 (function(){try{const st=document.createElement("style");st.textContent='.fmnr{display:block;font-size:15px;margin:2px 0}';document.head.appendChild(st)}catch(e){}})();
 function fmNrHtml(x){const a=typeof ausFmNr==="function"?ausFmNr(x):{nr:x.code||"",id:""};if(!a.nr&&!a.id&&x.was!=="ausg")return "";
  return '<span class="fmnr">'+(a.nr?'Art.-Nr. <b>'+esc(a.nr)+'</b>':'')+(a.id?(a.nr?' · ':'')+'ID <b>'+esc(a.id)+'</b>':(x.was==="ausg"?(a.nr?' · ':'')+'<b class="fmred">keine ID angegeben</b>':''))+'</span>'}
@@ -32,7 +32,7 @@ function fmArtLine(p,e){const L=fmFor(p.id,e.k),o=fmOpenQ(p,e),fa=can("fm_a");
    '<div class="fmrb">'+(need&&!done&&fa?'<button class="btn s fmaus" type="button" data-fmaus="'+esc(x.id)+'">In epirent ausgetragen ✓</button>':'')+((fmCanSet()&&(x.by===me||fa))&&!done?'<button class="lnk" type="button" data-fmdel="'+esc(x.id)+'">Rückgängig</button>':'')+'</div></div>'}).join("");
  return '<div class="fmbox">'+rows+(o>0&&fmCanSet()?'<button class="btn s" type="button" data-fmw="'+esc(p.id)+'" data-fmk="'+esc(e.k)+'">Was ist mit '+(o<(e.soll-e.back)?'den restlichen ':'')+pkNum(o)+' '+esc(fmUnit(p,e))+'?</button>':'')+'</div>'}
 function fmUnit(p,e){const x=pkPosAll(p).find(x=>abgKey(artCode(x.a),pkName(x))===e.k);return (x&&x.u)||"Stk"}
-function fmHead(p,B){let of=0,au=0,er=0;B.miss.forEach(e=>{if(fmOpenQ(p,e)>0)of++;const L=fmFor(p.id,e.k);au+=L.filter(x=>fmNeedsAus(x)&&!(x.aus&&x.aus.t)).length;er+=L.filter(x=>x.was==="bau"||x.was==="nicht"||(fmNeedsAus(x)&&x.aus&&x.aus.t)).length});
+function fmHead(p,B){let of=0,au=0,er=0;B.miss.forEach(e=>{if(fmOpenQ(p,e)>0)of++;const L=fmFor(p.id,e.k);au+=L.filter(x=>fmNeedsAus(x)&&!(x.aus&&x.aus.t)).length;er+=L.filter(x=>x.was==="bau"||x.was==="nicht"||x.was==="nk"||(fmNeedsAus(x)&&x.aus&&x.aus.t)).length});
  if(!B.miss.length)return"";return '<div class="fmchips">'+(of?'<span class="fmchip red">'+of+' offen</span>':'')+(au?'<span class="fmchip or">'+au+' noch auszutragen</span>':'')+(er?'<span class="fmchip ok">'+er+' erledigt</span>':'')+(!of&&!au?'<span class="fmchip ok">Fehlmaterial: alles erledigt ✓</span>':'')+'</div>'}
 /* Dialog „Was ist damit?“ */
 function fmDlg(p,k){const B=abgBal(p),e=B.L.find(x=>x.k===k);if(!e)return;const max=fmOpenQ(p,e);if(max<=0)return toast("Für diesen Artikel ist schon alles erledigt.",1);

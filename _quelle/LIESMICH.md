@@ -796,3 +796,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.235 – Mail-Vorlage (.eml) mit Absender Lager
 - `rEmlFile` schreibt „From: Lager <lager@thepowercompany.at>“ (Konstante R_FROM in ask.js).
 - 1.236: Adresse korrigiert auf lager@thepowercompany.at; 1.235 hatte einen Syntaxfehler (async vor dem Kommentar) – App startete nicht.
+
+## 1.237 – Projektleiter: „Kann nicht geklärt werden“
+- Neue Antwort `nk` im PL-Dialog (au.js). Speichert plaw mit read.auto (kommt nicht als ungelesen ans Lager) und fmx was:"nk" (kein Austragen, zählt als erledigt; fmHead „erledigt“). Anzeige im Auftragskonto/Abgleich mit Name, Datum, Begründung.

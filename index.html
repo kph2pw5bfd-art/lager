@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.236";
+<script>const APPV="1.237";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -3048,7 +3048,7 @@ function abgJvBind(){const s=$("#abgstrip");if(s)s.onclick=()=>{abgPrT=abgToChec
    die Liste „Noch auszutragen“ gilt trotzdem. Rot ab 7 Tagen. Kein SQL (Standardregel). */
 let FMX=[],fmOn=false,fmT="offen";
 function fmSub(){if(fmOn)return;fmOn=true;try{db.collection("fmx").onSnapshot(s=>{FMX=s.docs.map(d=>({id:d.id,...d.data()}));draw()})}catch(e){console.warn(e)}}
-const FMW={zur:"Kommt noch zurück",bau:"Ist auf einer anderen Baustelle",verr:"Dem Kunden verrechnet",weg:"Verloren / gestohlen / kaputt",nicht:"Fehlt doch nicht",ausg:"Ausgemustert – nicht reparierbar"};
+const FMW={zur:"Kommt noch zurück",bau:"Ist auf einer anderen Baustelle",verr:"Dem Kunden verrechnet",weg:"Verloren / gestohlen / kaputt",nicht:"Fehlt doch nicht",ausg:"Ausgemustert – nicht reparierbar",nk:"Kann nicht geklärt werden"};
 (function(){try{const st=document.createElement("style");st.textContent='.fmnr{display:block;font-size:15px;margin:2px 0}';document.head.appendChild(st)}catch(e){}})();
 function fmNrHtml(x){const a=typeof ausFmNr==="function"?ausFmNr(x):{nr:x.code||"",id:""};if(!a.nr&&!a.id&&x.was!=="ausg")return "";
  return '<span class="fmnr">'+(a.nr?'Art.-Nr. <b>'+esc(a.nr)+'</b>':'')+(a.id?(a.nr?' · ':'')+'ID <b>'+esc(a.id)+'</b>':(x.was==="ausg"?(a.nr?' · ':'')+'<b class="fmred">keine ID angegeben</b>':''))+'</span>'}
@@ -3072,7 +3072,7 @@ function fmArtLine(p,e){const L=fmFor(p.id,e.k),o=fmOpenQ(p,e),fa=can("fm_a");
    '<div class="fmrb">'+(need&&!done&&fa?'<button class="btn s fmaus" type="button" data-fmaus="'+esc(x.id)+'">In epirent ausgetragen ✓</button>':'')+((fmCanSet()&&(x.by===me||fa))&&!done?'<button class="lnk" type="button" data-fmdel="'+esc(x.id)+'">Rückgängig</button>':'')+'</div></div>'}).join("");
  return '<div class="fmbox">'+rows+(o>0&&fmCanSet()?'<button class="btn s" type="button" data-fmw="'+esc(p.id)+'" data-fmk="'+esc(e.k)+'">Was ist mit '+(o<(e.soll-e.back)?'den restlichen ':'')+pkNum(o)+' '+esc(fmUnit(p,e))+'?</button>':'')+'</div>'}
 function fmUnit(p,e){const x=pkPosAll(p).find(x=>abgKey(artCode(x.a),pkName(x))===e.k);return (x&&x.u)||"Stk"}
-function fmHead(p,B){let of=0,au=0,er=0;B.miss.forEach(e=>{if(fmOpenQ(p,e)>0)of++;const L=fmFor(p.id,e.k);au+=L.filter(x=>fmNeedsAus(x)&&!(x.aus&&x.aus.t)).length;er+=L.filter(x=>x.was==="bau"||x.was==="nicht"||(fmNeedsAus(x)&&x.aus&&x.aus.t)).length});
+function fmHead(p,B){let of=0,au=0,er=0;B.miss.forEach(e=>{if(fmOpenQ(p,e)>0)of++;const L=fmFor(p.id,e.k);au+=L.filter(x=>fmNeedsAus(x)&&!(x.aus&&x.aus.t)).length;er+=L.filter(x=>x.was==="bau"||x.was==="nicht"||x.was==="nk"||(fmNeedsAus(x)&&x.aus&&x.aus.t)).length});
  if(!B.miss.length)return"";return '<div class="fmchips">'+(of?'<span class="fmchip red">'+of+' offen</span>':'')+(au?'<span class="fmchip or">'+au+' noch auszutragen</span>':'')+(er?'<span class="fmchip ok">'+er+' erledigt</span>':'')+(!of&&!au?'<span class="fmchip ok">Fehlmaterial: alles erledigt ✓</span>':'')+'</div>'}
 /* Dialog „Was ist damit?“ */
 function fmDlg(p,k){const B=abgBal(p),e=B.L.find(x=>x.k===k);if(!e)return;const max=fmOpenQ(p,e);if(max<=0)return toast("Für diesen Artikel ist schon alles erledigt.",1);
@@ -3505,7 +3505,7 @@ function auInfo(p){const g=pkProg(p),st=pkState(p),B=abgBal(p),H=pkH(p),kl=!!(H.
  const zlate=(p.zus||[]).some(z=>!pkZFin(p,z)&&pkZDay(p,z)<t0);const hot=!done&&(missShow||over||late||zlate);
  return{p,g,st,B,kl,so,done,over,late,missShow,S,lab,cls,hot,chk}}
 const auAns=(p,k)=>PLAW.filter(a=>a.pk===p.id&&a.k===k&&a.typ!=="msg");
-const auAnsTxt=a=>{const T={anders:"Ist auf einer anderen Baustelle: "+(a.toEv||"")+(a.toOrd?" ("+a.toOrd+")":""),bau:"Ist noch auf der Baustelle"+(a.bis?", kommt bis "+pkWd(pkFromYmd(a.bis)):""),kunde:"Bleibt beim Kunden",verr:"Dem Kunden verrechnet",zur:"Ist schon zurück – bitte nachzählen",weiss:"Weiß ich nicht / kläre ich",msg:"Nachricht"};
+const auAnsTxt=a=>{const T={anders:"Ist auf einer anderen Baustelle: "+(a.toEv||"")+(a.toOrd?" ("+a.toOrd+")":""),bau:"Ist noch auf der Baustelle"+(a.bis?", kommt bis "+pkWd(pkFromYmd(a.bis)):""),kunde:"Bleibt beim Kunden",verr:"Dem Kunden verrechnet",zur:"Ist schon zurück – bitte nachzählen",weiss:"Weiß ich nicht / kläre ich",nk:"Kann nicht geklärt werden",msg:"Nachricht"};
  return (T[a.typ]||"")+(a.txt?(a.typ==="msg"?": ":" – ")+"„"+a.txt+"“":"")};
 const auStepL='<div class="aul"><span>Packliste</span><span>Herrichten</span><span>Unterwegs</span><span>Retouren</span><span>Geprüft</span></div>';
 function auCard(I){const p=I.p,mine=auIsMine(p),pills=[];
@@ -3571,7 +3571,7 @@ function auOpenView(){const p=packs.find(x=>x.id===curAu);if(!p||!can("au_s")){v
  const retT=R.length?R.map(r=>te(r.closed?(r.art==="teil"?"d":(B.fehlt&&!I.kl?"r":"d")):"n",abgRetLbl(r),fmt(abgRetT(r)).slice(0,6)+" · "+abgRetN(r)+" Stück"+(r.closed&&r.art!=="teil"?" · "+(B.fehlt?B.fehlt+" fehlen noch":"alles da"):""))).join(""):te("","Retouren","noch nichts zurück");
  const prA=typeof ABP!=="undefined"?ABP[p.id]:null,doneT=(I.so?te("r","Storniert",(I.so.why?esc(I.so.why)+" · ":"")+fmt(I.so.t).slice(0,6)+" · "+esc(nmA(I.so,"by"))):"")+(I.kl?te("d","Mit Projektleiter geklärt",fmt(H.klar.t).slice(0,6)+" · "+esc(nmA(H.klar,"by"))):"")+(I.chk&&prA?te("d","Geprüft",fmt(prA.t).slice(0,6)+" · "+esc(nmA(prA,"by"))+(prA.note?" – „"+esc(prA.note)+"“":"")):te("","Geprüft",B.hasEnd?"Endretoure da – wartet auf die Prüfung im Lager":"nach der Endretoure prüft das Lager"));/* 1.161 */
  const tl='<section class="card aucd"><b class="ausec">Wie weit ist das Lager?</b><div class="autl">'+te("d","Packliste da",(p.t?fmt(p.t).slice(0,6)+" · ":"")+pkPosN(pkPosAll(p).length)+(fr?", davon "+fr+" mit Fremdmiete":"")+((p.zus||[]).length?" · "+(p.zus.length===1?"1 Zusatz":p.zus.length+" Zusätze"):""))+chgT+herr+zusT+outT+retT+doneT+'</div></section>';
- const ansH=a=>'<div class="auans"><b>'+(a.by===me?'Deine Antwort':esc(nmA(a,"by")))+'</b> · '+fmt(a.t).slice(0,6)+'<br>'+esc(auAnsTxt(a))+(a.read&&a.read.t?'<small>Gelesen von '+esc(nmA(a.read,"by"))+'</small>':'<small>Noch nicht gelesen</small>')+'</div>';
+ const ansH=a=>'<div class="auans"><b>'+(a.by===me?'Deine Antwort':esc(nmA(a,"by")))+'</b> · '+fmt(a.t).slice(0,6)+'<br>'+esc(auAnsTxt(a))+(a.read&&a.read.auto?'<small>Für alle erledigt</small>':a.read&&a.read.t?'<small>Gelesen von '+esc(nmA(a.read,"by"))+'</small>':'<small>Noch nicht gelesen</small>')+'</div>';
  const miss=I.missShow?'<section class="card aucd red"><b class="ausec red">Fehlmaterial</b>'+B.miss.map((e,i)=>{const a=auAns(p,e.k)[0];return '<div class="aurow"><b class="auq">'+auQ(e.soll-e.back,auUnit(p,e.k))+'</b><span class="aun">'+esc(e.name)+'</span>'+(act?'<button class="btn ghost s auab" type="button" data-aua="'+i+'">'+(a?'Ändern':'Antworten')+'</button>':'')+'</div>'+(a?ansH(a):'')}).join("")+'</section>':
   '';/* 1.161: „Noch draußen“ entfällt – steht im Material (Jürgen) */
  const more=B.more.length&&!I.done?'<section class="card aucd"><b class="ausec">Mehr zurück als geplant</b>'+B.more.map(e=>'<div class="aurow"><b class="auq m">+'+auQ(e.back-e.soll-e.fr-e.l55,auUnit(p,e.k))+'</b><span class="aun">'+esc(e.name)+'</span></div>').join("")+'</section>':'';
@@ -3610,7 +3610,7 @@ function auNbDlg(p){const L=auNbList(p),me1=shortName(meName()),v={};L.forEach(r
 async function auSave(o,msg){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  return rSave(()=>db.doc("plaw/"+id).set({...o,by:me,...tabAs("by"),...tabAs("by"),t:Date.now()}),msg)}
 function auAnsDlg(p,e){if(!e)return;const n=e.soll-e.back,o=document.createElement("div");o.className="ov";let typ=null,to=null;
- const O=[["anders","Ist auf einer anderen Baustelle","Auftrag wählen"],["bau","Ist noch auf der Baustelle","kommt bis: Datum (optional)"],["kunde","Bleibt beim Kunden","z. B. Miete verlängert, Verkauf"],["verr","Dem Kunden verrechnet","Lager trägt es in epirent aus – Rechnungsnr. gern in die Notiz"],["zur","Ist schon zurück","Lager soll nachzählen"],["weiss","Weiß ich nicht / kläre ich",""]];
+ const O=[["anders","Ist auf einer anderen Baustelle","Auftrag wählen"],["bau","Ist noch auf der Baustelle","kommt bis: Datum (optional)"],["kunde","Bleibt beim Kunden","z. B. Miete verlängert, Verkauf"],["verr","Dem Kunden verrechnet","Lager trägt es in epirent aus – Rechnungsnr. gern in die Notiz"],["zur","Ist schon zurück","Lager soll nachzählen"],["weiss","Weiß ich nicht / kläre ich",""],["nk","Kann nicht geklärt werden","Für alle erledigt – Begründung gern in die Notiz"]];
  o.innerHTML='<div class="card audlg"><b style="font-size:17px">'+pkNum(n)+' '+esc(auUnit(p,e.k))+' '+esc(e.name)+'</b><div class="mute">'+esc(p.ev||"")+' · Auftrag '+esc(p.ord||"–")+'</div>'+
   O.map(([k,t,s])=>'<button class="auopt" type="button" data-ao="'+k+'"><i></i><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+(k==="anders"?'<small class="auto" id="auto"></small>':'')+(k==="bau"?'<input type="date" id="aubis" hidden>':'')+'</span></button>').join("")+
   '<textarea id="autx" placeholder="Notiz (optional)" style="min-height:60px;margin-top:6px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="aux" type="button">Abbrechen</button><button class="btn" id="auok" type="button" disabled>Antwort ans Lager schicken</button></div></div>';
@@ -3620,8 +3620,9 @@ function auAnsDlg(p,e){if(!e)return;const n=e.soll-e.back,o=document.createEleme
  o.querySelectorAll("[data-ao]").forEach(b=>b.onclick=ev=>{if(ev.target===bis)return;if(b.dataset.ao==="anders"&&typ==="anders"&&to){to=null;tl.textContent="";}sel(b.dataset.ao)});
  o.querySelector("#aux").onclick=()=>o.remove();
  ok.onclick=()=>{if(!typ)return;const d={pk:p.id,ord:p.ord||"",ev:p.ev||"",k:e.k,name:e.name,n,u:auUnit(p,e.k),typ,txt:o.querySelector("#autx").value.trim()};
-  if(typ==="anders"&&to){d.to=to.id;d.toEv=to.ev||"";d.toOrd=to.ord||""}if(typ==="bau"&&bis.value)d.bis=bis.value;o.remove();auSave(d,"Antwort ans Lager geschickt");
-  if(typ==="verr"){const q=typeof fmOpenQ==="function"?fmOpenQ(p,e):n;if(q>0)rSave(()=>db.doc("fmx/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({pk:p.id,k:e.k,code:e.code||"",name:e.name,u:auUnit(p,e.k),q,was:"verr",txt:d.txt,by:me,...tabAs("by"),t:Date.now(),aus:null,pl:true}),"Lager trägt es in epirent aus")}}}
+  if(typ==="anders"&&to){d.to=to.id;d.toEv=to.ev||"";d.toOrd=to.ord||""}if(typ==="bau"&&bis.value)d.bis=bis.value;if(typ==="nk")d.read={by:me,...tabAs("by"),t:Date.now(),auto:true};/* 1.237: kommt nicht als „ungelesen“ ans Lager */o.remove();auSave(d,"Antwort ans Lager geschickt");
+  /* 1.237: „nk“ = Kann nicht geklärt werden → Ausgang ohne Austragen, für alle erledigt */
+  if(typ==="verr"||typ==="nk"){const q=typeof fmOpenQ==="function"?fmOpenQ(p,e):n;if(q>0)rSave(()=>db.doc("fmx/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({pk:p.id,k:e.k,code:e.code||"",name:e.name,u:auUnit(p,e.k),q,was:typ,txt:d.txt,by:me,...tabAs("by"),t:Date.now(),aus:null,pl:true,...(typeof tabAs==="function"?tabAs("by"):{})}),typ==="nk"?"Als nicht klärbar erledigt":"Lager trägt es in epirent aus")}}}
 function auMsgDlg(p){const o=document.createElement("div");o.className="ov";
  o.innerHTML='<div class="card audlg"><b style="font-size:17px">Nachricht ans Lager</b><div class="mute">'+esc(p.ev||"")+' · Auftrag '+esc(p.ord||"–")+'</div><textarea id="aumt" placeholder="z. B. Abbau verschiebt sich auf Montag" style="min-height:110px;margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="aux" type="button">Abbrechen</button><button class="btn" id="auok" type="button">Senden</button></div></div>';
  document.body.appendChild(o);const t=o.querySelector("#aumt");o.querySelector("#aux").onclick=()=>o.remove();
