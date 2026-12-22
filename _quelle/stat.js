@@ -88,7 +88,7 @@ const stAus=(a,b)=>stDefs().filter(d=>d.aus&&stIn(d.doneT,a,b));
 function stCalc(){const R=stRange(stS.per,stS.off),M=ST[stS.m],val=M.v(R.a,R.b),prev=M.v(R.pa,R.pb);
  const bars=M.rank?[]:R.bins.map(x=>({l:x.l,d:x.d,v:M.v(x.a,x.b),now:R.cur&&Date.now()>=x.a&&Date.now()<x.b}));
  let dl=null;if(val!==null&&prev!==null){if(M.pct)dl={t:(val-prev>=0?"+":"")+(val-prev)+" Pkt.",up:val>=prev};else if(prev>0){const d=Math.round((val-prev)/prev*100);dl={t:(d>=0?"+":"")+d+" %",up:d>=0}}else if(val>0)dl={raw:1,up:true}}
- return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:(M.rank||M.people)?M.list(R.a,R.b):null,name:ST_N[stS.m],cmp:stS.per==="t"?"Vortag":stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
+ return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:(M.rank||M.people)?M.list(R.a,R.b):null,key:stS.m,name:ST_N[stS.m],cmp:stS.per==="t"?"Vortag":stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
 function stBig(C){return C.val===null?"–":C.M.pct?C.val+" %":stNum(C.val)}
 function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHTML='<div class="card mute">Die Statistik sehen nur Admins.</div>';return}
  const C=stCalc(),mx=Math.max(1,...C.bars.map(b=>b.v||0));
@@ -103,18 +103,18 @@ function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHT
   '<div class="card stcard"><div class="sthead"><div><div class="stbig">'+stBig(C)+'</div><div class="mute">'+esc(C.M.u)+'</div></div>'+(C.dl?'<span class="stdl '+(C.dl.up?"up":"dn")+'">'+(C.dl.raw?esc(C.cmp)+': 0':(C.dl.up?"▲ ":"▼ ")+esc(C.dl.t)+' zum '+C.cmp)+'</span>':'')+'</div>'+chart+
   (C.M.people?'<b style="font-size:14px">Nach Person</b>'+rkH:'')+'<div class="strows">'+C.rows.map(r=>'<div><span>'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>').join("")+'</div>'+
   '<div class="mute" style="font-size:12px">'+esc(stHint())+(C.R.cur&&!C.M.rank?' Heller Balken: läuft noch.':'')+'</div></div>'+
-  '<button type="button" class="btn stpdf" id="stpdf">Als PDF speichern</button></div>';
+  '<button type="button" class="btn stpdf" id="stpdf">Als PDF speichern</button><button type="button" class="btn ghost stpdf" id="stjb" style="margin-top:8px">Jahresbericht '+stJbYear()+' als PDF (alle Statistiken)</button></div>';
  document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=()=>{stS.per=b.dataset.stp;stS.off=0;stSave();draw()});
  document.querySelectorAll("[data-sto]").forEach(b=>b.onclick=()=>{stS.off=Math.min(0,stS.off+(+b.dataset.sto));draw()});
- $("#stm").onchange=e=>{stS.m=e.target.value;stSave();draw()};$("#stpdf").onclick=()=>stPdfOut()}
-function stHint(){const m=stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
+ $("#stm").onchange=e=>{stS.m=e.target.value;stSave();draw()};$("#stpdf").onclick=()=>stPdfOut();$("#stjb").onclick=()=>stJbOut()}
+function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
 /* PDF */
-async function stPdf(C){await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+async function stPdf(C,perO){const per=perO||stS.per;await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),LIGHT=rgb(.608,.702,.867),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
  const pg=doc.addPage([W,H]);const cl=s=>String(s).replace(/[^\x20-\x7E -ÿ–—‘’“”„•…€]/g,"");
  const txt=(s,x,y,o)=>{o=o||{};const f=o.b?B:F,sz=o.size||10,t=cl(s);let xx=x;if(o.right)xx=x-f.widthOfTextAtSize(t,sz);if(o.center)xx=x-f.widthOfTextAtSize(t,sz)/2;pg.drawText(t,{x:xx,y,size:sz,font:f,color:o.color||INK})};
  let y=H-50;txt("TPC LAGER APP · STATISTIK",ML,y,{b:1,size:9,color:NAVY});y-=26;txt(C.name,ML,y,{b:1,size:22});y-=17;
- txt((stS.per==="w"?"Woche ":stS.per==="m"?"Monat ":"Jahr ")+C.R.label+" · "+stHint(),ML,y,{size:10,color:GREY});
+ txt((per==="w"?"Woche ":per==="m"?"Monat ":"Jahr ")+C.R.label+" · "+stHint(C.key),ML,y,{size:10,color:GREY});
  txt("erstellt "+fmt(Date.now()),W-ML,H-50,{size:8,color:GREY,right:1});txt("von "+(typeof meName==="function"?shortName(meName())||meName():""),W-ML,H-61,{size:8,color:GREY,right:1});
  y-=12;pg.drawRectangle({x:ML,y,width:CW,height:2,color:NAVY});y-=16;
  const bw=(CW-24)/3,box=(i,l,v,c,bg)=>{const x=ML+i*(bw+12);pg.drawRectangle({x,y:y-62,width:bw,height:62,color:bg||TINT});txt(l,x+12,y-18,{size:9,color:c||GREY});txt(v,x+12,y-48,{b:1,size:22,color:c||NAVY})};
@@ -122,7 +122,7 @@ async function stPdf(C){await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=
  if(C.dl&&!C.dl.raw)box(2,"Veränderung",C.dl.t,C.dl.up?GRN:RED,C.dl.up?rgb(.886,.953,.91):rgb(.992,.925,.918));y-=86;
  if(C.rank&&!C.M.people){txt("Rangliste",ML,y,{b:1,size:11});y-=18;const mx=Math.max(1,...C.rank.map(r=>r[1]));C.rank.slice(0,20).forEach(r=>{txt(r[0],ML,y,{size:10});txt(String(r[1]),W-ML,y,{b:1,size:10,right:1,color:NAVY});y-=8;
    pg.drawRectangle({x:ML,y:y-4,width:CW,height:6,color:TINT});pg.drawRectangle({x:ML,y:y-4,width:Math.max(2,CW*r[1]/mx),height:6,color:NAVY});y-=18})}
- else{txt(stS.per==="w"?"Verlauf nach Tag":stS.per==="m"?"Verlauf nach Kalenderwoche":"Verlauf nach Monat",ML,y,{b:1,size:11});y-=16;
+ else{txt(per==="w"?"Verlauf nach Tag":per==="m"?"Verlauf nach Kalenderwoche":"Verlauf nach Monat",ML,y,{b:1,size:11});y-=16;
   const ch=200,base=y-ch,n=C.bars.length,gap=n>8?8:16,bwid=(CW-gap*(n-1))/n,mx=Math.max(1,...C.bars.map(b=>b.v||0)),top=C.M.pct?100:mx;
   C.bars.forEach((b,i)=>{const x=ML+i*(bwid+gap),h=Math.max(1.5,(b.v||0)/top*(ch-18));pg.drawRectangle({x,y:base,width:bwid,height:h,color:b.now?LIGHT:NAVY});
    txt(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v),x+bwid/2,base+h+4,{b:1,size:8.5,center:1});txt(b.l,x+bwid/2,base-13,{size:8.5,color:GREY,center:1});if(b.d)txt(b.d,x+bwid/2,base-23,{size:6.5,color:GREY,center:1})});
@@ -157,3 +157,31 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.targ
  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stbig,:root:not([data-theme="light"]) .strk b{color:#8fb0ea}:root:not([data-theme="light"]) .stdl.up{background:#1f7a4a;color:#fff}:root:not([data-theme="light"]) .stdl.dn{background:#a3261b;color:#fff}:root:not([data-theme="light"]) .stbar i,:root:not([data-theme="light"]) .strt i{background:#5b8ad6}:root:not([data-theme="light"]) .stseg{color:#8fb0ea}:root:not([data-theme="light"]) .stseg.on{background:#3d6fc4;color:#fff}}';
  document.head.appendChild(c)})();
 
+
+/* ===== 1.240: Jahresbericht – alle Statistiken in einem PDF =====
+   Seite 1: Übersicht (jede Kennzahl: Jahr, Vorjahr, Veränderung, nach Gruppen), danach je Kennzahl eine Seite wie „Als PDF speichern“ (Verlauf nach Monat, Rangliste, Details). */
+function stJbOff(){return stS.per==="j"?stS.off:0}
+function stJbYear(){return new Date().getFullYear()+stJbOff()}
+function stCalcFor(m,per,off){const o={...stS};try{stS.m=m;stS.per=per;stS.off=off;return stCalc()}finally{stS.m=o.m;stS.per=o.per;stS.off=o.off}}
+async function stJbPdf(off){await wbLoadPdf();if(!ST_RL)await stLoadRL();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+ const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
+ const cl=s=>String(s).replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”„•…€]/g,"");let pg,y;
+ const txt=(s,x,yy,o)=>{o=o||{};const f=o.b?B:F,sz=o.size||10,t=cl(s);let xx=x;if(o.right)xx=x-f.widthOfTextAtSize(t,sz);pg.drawText(t,{x:xx,y:yy,size:sz,font:f,color:o.color||INK})};
+ const yr=new Date().getFullYear()+off,all=[];ST_M.forEach(([g,L])=>L.forEach(([k])=>all.push({g,k,C:stCalcFor(k,"j",off)})));
+ const newPg=()=>{pg=doc.addPage([W,H]);y=H-50;txt("TPC LAGER APP · JAHRESBERICHT "+yr,ML,y,{b:1,size:9,color:NAVY});txt("erstellt "+fmt(Date.now()),W-ML,y,{size:8,color:GREY,right:1});y-=14};
+ newPg();y-=14;txt("Jahresbericht "+yr,ML,y,{b:1,size:26});y-=18;txt("Alle Statistiken auf einen Blick. Ab Seite 2 jede Kennzahl im Detail mit Verlauf nach Monat.",ML,y,{size:10,color:GREY});y-=12;
+ pg.drawRectangle({x:ML,y,width:CW,height:2,color:NAVY});y-=10;
+ const X1=W-ML-170,X2=W-ML-85,X3=W-ML;
+ ST_M.forEach(([g])=>{if(y<120)newPg();y-=24;txt(g,ML,y,{b:1,size:13,color:NAVY});y-=6;txt(String(yr),X1,y+6,{size:8,color:GREY,right:1});txt(String(yr-1),X2,y+6,{size:8,color:GREY,right:1});txt("Veränderung",X3,y+6,{size:8,color:GREY,right:1});
+  all.filter(a=>a.g===g).forEach(({C})=>{y-=20;const big=stBig(C),pv=C.prev===null?"–":C.M.pct?C.prev+" %":stNum(C.prev);
+   txt(C.name,ML,y+6,{size:10.5});txt(big,X1,y+6,{b:1,size:10.5,right:1});txt(pv,X2,y+6,{size:10.5,right:1,color:GREY});
+   if(C.dl&&!C.dl.raw)txt(C.dl.t,X3,y+6,{b:1,size:10,right:1,color:C.dl.up?GRN:RED});pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)})});
+  const top=all.filter(a=>a.g===g&&a.C.rank&&a.C.rank.length);top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
+ txt("Seite 1 · Übersicht",ML,26,{size:8,color:GREY});
+ for(const a of all){const bytes=await stPdf(a.C,"j");const src=await PDFDocument.load(bytes);const pp=await doc.copyPages(src,src.getPageIndices());pp.forEach(p=>doc.addPage(p))}
+ return await doc.save()}
+async function stJbOut(){const b=$("#stjb"),old=b?b.textContent:"";if(b){b.disabled=true;b.textContent="Jahresbericht wird erstellt …"}
+ try{const off=stJbOff(),bytes=await stJbPdf(off),fn="Jahresbericht_Lager_"+(new Date().getFullYear()+off)+".pdf",blob=new Blob([bytes],{type:"application/pdf"}),file=new File([blob],fn,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:"Jahresbericht"});return}catch(e){if(e&&e.name==="AbortError")return}}
+  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+ catch(e){console.error(e);toast("Jahresbericht konnte nicht erstellt werden.",1)}finally{if(b){b.disabled=false;b.textContent=old}}}

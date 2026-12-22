@@ -40,11 +40,15 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.click('[data-stp="t"]');await p.waitForTimeout(250);ok("Tag: 7 Balken",(await p.$$(".stbar")).length===7,(await p.$$(".stbar")).length);ok("Tag: 7 weggeräumt",await big()==="7",await big());
  await p.screenshot({path:S+"stat_tag.png",fullPage:true});
  await pick("herp");const pdf2=await p.evaluate(async()=>(await stPdf(stCalc())).length);ok("PDF Personen",pdf2>1500);
+ {const r=await p.evaluate(async()=>{const by=await stJbPdf(0);const d=await PDFLib.PDFDocument.load(by);return {n:d.getPageCount(),len:by.length}});const nm=await p.evaluate(()=>ST_M.reduce((a,g)=>a+g[1].length,0));ok("Jahresbericht: Übersicht + 1 Seite je Kennzahl",r.n>=nm+1,JSON.stringify(r)+" / "+nm);
+  const by=await p.evaluate(async()=>Array.from(await stJbPdf(0)));require("fs").writeFileSync(S+"jb.pdf",Buffer.from(by));ok("Knopf Jahresbericht",!!(await p.$("#stjb")))}
  await p.click('[data-stp="m"]');await pick("auf");
  ok("KW mit Datum",/KW5114\.12\.–20\.12\./.test((await p.textContent(".stlab")).replace(/\s+/g,"")),await p.textContent(".stlab"));await p.screenshot({path:S+"stat_kw.png"});
  await p.click('[data-stp="j"]');await p.waitForTimeout(250);ok("Jahr: 12 Balken",(await p.$$(".stbar")).length===12);
  await p.click('[data-stp="w"]');await p.waitForTimeout(250);ok("Woche: 7 Balken",(await p.$$(".stbar")).length===7);
  await p.click('[data-sto="-1"]');await p.waitForTimeout(250);ok("Vorwoche: 0",await big()==="0",await big());
+ {const r=await p.evaluate(async()=>{const by=await stJbPdf(0);const d=await PDFLib.PDFDocument.load(by);return {n:d.getPageCount(),len:by.length}});const nm=await p.evaluate(()=>ST_M.reduce((a,g)=>a+g[1].length,0));ok("Jahresbericht: Übersicht + 1 Seite je Kennzahl",r.n>=nm+1,JSON.stringify(r)+" / "+nm);
+  const by=await p.evaluate(async()=>Array.from(await stJbPdf(0)));require("fs").writeFileSync(S+"jb.pdf",Buffer.from(by));ok("Knopf Jahresbericht",!!(await p.$("#stjb")))}
  await p.click('[data-stp="m"]');await pick("auf");
  const pdf=await p.evaluate(async()=>{const by=await stPdf(stCalc());return by.length});ok("PDF erstellt",pdf>1500,pdf);
  const b64=await p.evaluate(async()=>{const by=await stPdf(stCalc());let s="";by.forEach(c=>s+=String.fromCharCode(c));return btoa(s)});fs.writeFileSync(S+"stat.pdf",Buffer.from(b64,"base64"));

@@ -806,3 +806,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.239 – Zu prüfen: nur „Ansehen“
 - In der Liste „Zu prüfen“ gibt es keinen „Geprüft“-Knopf mehr, nur „Ansehen“ (Abgleich, dort „Geprüft“). Ausnahme: Retourschein ohne Packliste behält „Geprüft“.
+
+## 1.240 – Jahresbericht als PDF
+- Statistik: Knopf „Jahresbericht <Jahr> als PDF (alle Statistiken)“ (`stJbPdf`): Seite 1 Übersicht aller Kennzahlen nach Gruppen (Jahr, Vorjahr, Veränderung, Spitze der Ranglisten), danach je Kennzahl eine Seite wie „Als PDF speichern“ (Jahr, Verlauf nach Monat). Jahr = in der Jahresansicht gewähltes Jahr, sonst aktuelles. `stPdf(C,per)`, `stHint(key)`.
