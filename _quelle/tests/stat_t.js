@@ -9,6 +9,7 @@ const seed=[
  {col:"retour",id:"r1",data:{ev:"Messe B",ord:"260100002",by:"u1",t:T,closed:true,art:"end",closedT:T+0,closedBy:"u1",itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:3}})}},
  {col:"fmx",id:"f1",data:{pk:"A",k:"c:1081",code:"1081",name:"Schuko 20m",u:"Stk",q:2,was:"verr",txt:"Re 4711",by:"u1",t:T,aus:null}},
  {col:"fmx",id:"f2",data:{pk:"A",k:"c:1097",code:"1097",name:"32A Kabel 25m",u:"Stk",q:1,was:"nk",txt:"Monteur weiß nichts",by:"u1",t:T,aus:null}},
+ {col:"rlog",id:"l9",data:{t:T,rid:"geloescht",k:"1081",nr:"1081",name:"Schuko 20m",d:100,by:"u1"}},
  {col:"rlog",id:"l1",data:{t:T,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:3,by:"u1"}},
  {col:"rlog",id:"l2",data:{t:T+60e3,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:5,by:"u1",by_as:"Rosa Tablet"}},
  {col:"rlog",id:"l3",data:{t:T+120e3,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:-1,by:"u1",by_as:"Rosa Tablet"}},

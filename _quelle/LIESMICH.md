@@ -817,3 +817,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.242 – Pünktlich hergerichtet korrigiert; Jahresbericht ohne Namen
 - `stPue`: Plantag = max(pkHDay, Tag an dem der Packschein in die App kam). Analyse Sicherung 22.12.: 34 von 65 Packscheinen kamen erst am/nach Dispo-Beginn; 10 davon am selben Tag hergerichtet, wurden aber als zu spät gezählt. Neue Zeile „davon Packschein kam erst nach dem Plantag“.
 - Jahresbericht Übersicht: keine „Spitze bei …“-Zeilen.
+
+## 1.243 – Weggeräumt ohne gelöschte Retourscheine
+- `stWegP` ignoriert rlog-Einträge, deren Retourschein gelöscht ist (Sicherung 22.12.: 7 gelöschte Scheine mit 751 Stk wurden doppelt gezählt).

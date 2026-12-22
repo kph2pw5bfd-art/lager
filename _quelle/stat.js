@@ -72,7 +72,8 @@ function stHerP(a,b){const L=[];stPacks().forEach(p=>{if(pkNoH(p))return;const H
 let ST_RL=null,stRLBusy=false;
 async function stLoadRL(){if(ST_RL||stRLBusy||typeof SB==="undefined")return;stRLBusy=true;try{if(typeof rlFlush==="function")await rlFlush();let all=[],off=0;for(;;){const {data,error}=await SB.from("docs").select("id,data").eq("col","rlog").range(off,off+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;off+=1000}
  ST_RL=all.map(x=>x.data||{}).filter(x=>x.t&&x.d);if(view==="stat")draw()}catch(e){console.warn("rlog",e);ST_RL=[]}finally{stRLBusy=false}}
-function stWegP(a,b){if(!ST_RL){stLoadRL();return[]}const L=[];ST_RL.forEach(x=>{if(!stIn(x.t,a,b))return;L.push({n:x.by_as?shortName(x.by_as):x.by?shortName(nm(x.by)):"ohne Namen",q:+x.d||0,r:x.rid})});return L}
+/* 1.243: Zählungen auf gelöschten Retourscheinen zählen nicht (sonst doppelt, wenn neu gezählt wurde) */
+function stWegP(a,b){if(!ST_RL){stLoadRL();return[]}const L=[],RI=new Set((typeof rets!=="undefined"?rets:[]).map(r=>r.id));ST_RL.forEach(x=>{if(!stIn(x.t,a,b))return;if(x.rid&&RI.size&&!RI.has(x.rid))return;L.push({n:x.by_as?shortName(x.by_as):x.by?shortName(nm(x.by)):"ohne Namen",q:+x.d||0,r:x.rid})});return L}
 function stAuf(a,b){const S=new Map();stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;const k=pkDig(p.ord)||p.id;if(!S.has(k))S.set(k,p)});return[...S.values()]}
 function stPs(a,b){let h=0,z=0,c=0;stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;h++;z+=(p.zus||[]).length;c+=Array.isArray(p.chg)?p.chg.length:(p.mod?1:0)});return{h,z,c,n:h+z+c}}
 function stHer(a,b){let pos=0,stk=0,pk=0,z=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>{if(f.z)z++;else pk++;stItemsOf(f.p,f.z).forEach(o=>{if(o.st.s==="open")return;pos++;
