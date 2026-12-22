@@ -43,7 +43,7 @@ function fmDlg(p,k){const B=abgBal(p),e=B.L.find(x=>x.k===k);if(!e)return;const 
    (max>1?'<div class="fmq"><span class="mute">Menge</span><span class="fmqs"><button type="button" id="fmqm" aria-label="Weniger">−</button><b>'+pkNum(q)+' '+esc(u)+'</b><button type="button" id="fmqp" aria-label="Mehr">+</button></span><small class="mute">von '+pkNum(max)+' '+esc(u)+'</small></div>':'')+
    '<div style="margin-top:8px">'+opt("zur","Bleibt offen – Erinnerung am gewählten Tag",'<input type="date" id="fmbis" style="margin:6px 0 0">')+
    opt("bau","Auftrag wählen – zählt dort weiter",'<button type="button" class="lnk" id="fmziel">'+(ziel?esc((ziel.ev||"")+" ("+(ziel.ord||"–")+")")+' – ändern':'Auftrag wählen')+'</button>')+
-   opt("verr","Material ist weg – muss in epirent ausgetragen werden")+opt("weg","Muss in epirent ausgetragen werden")+opt("nicht","Zählfehler, ist im Lager")+'</div>'+
+   opt("verr","Material ist weg – muss in epirent ausgetragen werden")+opt("weg","Muss in epirent ausgetragen werden")+opt("nicht","Zählfehler, ist im Lager")+opt("nk","Niemand weiß es – für alle erledigt, nichts austragen")+'</div>'+
    ((was==="verr"||was==="weg")&&fa?'<label class="fmchk"><input type="checkbox" id="fmaus0"><span><b>Schon in epirent ausgetragen</b><small>Sonst landet es bei „Noch auszutragen“</small></span></label>':'')+
    '<label class="mute" for="fmtx" style="display:block;margin-top:8px">Notiz (optional)</label><input id="fmtx" autocomplete="off" placeholder="z. B. Rechnungsnummer">'+
    '<div class="row" style="margin-top:10px"><button class="btn ghost" id="fmc" type="button">Abbrechen</button><button class="btn" id="fmo" type="button">Speichern</button></div></div>';

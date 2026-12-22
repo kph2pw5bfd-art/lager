@@ -831,3 +831,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.246 – Warnung bei langsamem Start
 - err.js: misst Zeit vom Öffnen bis Aufträge geladen (bzw. 2 s nach Anmeldung ohne Aufträge); über 3 s → errlog „Langsames Laden: x s … (n Aufträge, m Retourscheine · Netz)“. Nicht, wenn das Anmeldefenster kam.
+
+## 1.247 – Fehlmaterial: „Zuordnen“-Fenster, Lager kann „Kann nicht geklärt werden“
+- Lager Übersicht Reiter Fehlmaterial: je Artikel nur Name, Menge und Knopf „Zuordnen“ (`fmZuDlg`): alle Baustellen, wo er fehlt (Auftrag, PL, Endretoure/Dispo, Nachfrage), je „Was ist mit …?“ (fmDlg) und „Abgleich“; Vorschläge „x kamen bei Y zu viel zurück – hier zuordnen“ (abzu, Recht abg_z).
+- fmDlg: neue Option „nk“ (Kann nicht geklärt werden) – erledigt, nichts austragen.
