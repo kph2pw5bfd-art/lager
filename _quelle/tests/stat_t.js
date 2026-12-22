@@ -7,6 +7,8 @@ const seed=[
  {col:"pack",id:"P3",data:{ord:"260100003",ps:"P3",ev:"Fest C",pl:"Heinz Tester",db:T,de:T+day,pos:[pos("1",7,"Schuko 20m","1081")],by:"u1",t:T-day}},
  {col:"packh",id:"P1",data:{c:1,h_1:{ok:true,by:"u1",t:T},h_2:{q:3,alt:[{n:2,t:"Kabel CEE 32A 50m",a:"1098"}],by:"u1",by_as:"Rosa Tablet",t:T},h_3:{ok:true,by:"u1",t:T},fin:{by:"u1",t:T}}},
  {col:"retour",id:"r1",data:{ev:"Messe B",ord:"260100002",by:"u1",t:T,closed:true,art:"end",closedT:T+0,closedBy:"u1",itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:3}})}},
+ {col:"fmx",id:"f1",data:{pk:"A",k:"c:1081",code:"1081",name:"Schuko 20m",u:"Stk",q:2,was:"verr",txt:"Re 4711",by:"u1",t:T,aus:null}},
+ {col:"fmx",id:"f2",data:{pk:"A",k:"c:1097",code:"1097",name:"32A Kabel 25m",u:"Stk",q:1,was:"nk",txt:"Monteur weiß nichts",by:"u1",t:T,aus:null}},
  {col:"rlog",id:"l1",data:{t:T,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:3,by:"u1"}},
  {col:"rlog",id:"l2",data:{t:T+60e3,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:5,by:"u1",by_as:"Rosa Tablet"}},
  {col:"rlog",id:"l3",data:{t:T+120e3,rid:"r1",k:"1081",nr:"1081",name:"Schuko 20m",d:-1,by:"u1",by_as:"Rosa Tablet"}},
@@ -40,15 +42,15 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.click('[data-stp="t"]');await p.waitForTimeout(250);ok("Tag: 7 Balken",(await p.$$(".stbar")).length===7,(await p.$$(".stbar")).length);ok("Tag: 7 weggeräumt",await big()==="7",await big());
  await p.screenshot({path:S+"stat_tag.png",fullPage:true});
  await pick("herp");const pdf2=await p.evaluate(async()=>(await stPdf(stCalc())).length);ok("PDF Personen",pdf2>1500);
- {const r=await p.evaluate(async()=>{const by=await stJbPdf(0);const d=await PDFLib.PDFDocument.load(by);return {n:d.getPageCount(),len:by.length}});const nm=await p.evaluate(()=>ST_M.reduce((a,g)=>a+g[1].length,0));ok("Jahresbericht: Übersicht + 1 Seite je Kennzahl",r.n>=nm+1,JSON.stringify(r)+" / "+nm);
-  const by=await p.evaluate(async()=>Array.from(await stJbPdf(0)));require("fs").writeFileSync(S+"jb.pdf",Buffer.from(by));ok("Knopf Jahresbericht",!!(await p.$("#stjb")))}
+ {const r=await p.evaluate(async()=>{const by=await stJbPdf(0);const d=await PDFLib.PDFDocument.load(by);return {n:d.getPageCount(),len:by.length}});const nm=await p.evaluate(()=>ST_M.filter(g=>g[0]!=="Personen").reduce((a,g)=>a+g[1].length,0));ok("Jahresbericht: Übersicht + 1 Seite je Kennzahl",r.n>=nm+1,JSON.stringify(r)+" / "+nm);
+  const by=await p.evaluate(async()=>Array.from(await stJbPdf(0)));require("fs").writeFileSync(S+"jb.pdf",Buffer.from(by));if(await p.evaluate(()=>FMX.length)){await p.evaluate(()=>{stS.per="j";stS.off=0});await pick("fma");ok("fma: 3 Stück",await big()==="3",await big());ok("fma Zeilen",/Schuko 20m.*verrechnet/.test((await p.textContent("#app")).replace(/\s+/g," ")),"")}ok("Knopf Jahresbericht",!!(await p.$("#stjb")))}
  await p.click('[data-stp="m"]');await pick("auf");
  ok("KW mit Datum",/KW5114\.12\.–20\.12\./.test((await p.textContent(".stlab")).replace(/\s+/g,"")),await p.textContent(".stlab"));await p.screenshot({path:S+"stat_kw.png"});
  await p.click('[data-stp="j"]');await p.waitForTimeout(250);ok("Jahr: 12 Balken",(await p.$$(".stbar")).length===12);
  await p.click('[data-stp="w"]');await p.waitForTimeout(250);ok("Woche: 7 Balken",(await p.$$(".stbar")).length===7);
  await p.click('[data-sto="-1"]');await p.waitForTimeout(250);ok("Vorwoche: 0",await big()==="0",await big());
- {const r=await p.evaluate(async()=>{const by=await stJbPdf(0);const d=await PDFLib.PDFDocument.load(by);return {n:d.getPageCount(),len:by.length}});const nm=await p.evaluate(()=>ST_M.reduce((a,g)=>a+g[1].length,0));ok("Jahresbericht: Übersicht + 1 Seite je Kennzahl",r.n>=nm+1,JSON.stringify(r)+" / "+nm);
-  const by=await p.evaluate(async()=>Array.from(await stJbPdf(0)));require("fs").writeFileSync(S+"jb.pdf",Buffer.from(by));ok("Knopf Jahresbericht",!!(await p.$("#stjb")))}
+ {const r=await p.evaluate(async()=>{const by=await stJbPdf(0);const d=await PDFLib.PDFDocument.load(by);return {n:d.getPageCount(),len:by.length}});const nm=await p.evaluate(()=>ST_M.filter(g=>g[0]!=="Personen").reduce((a,g)=>a+g[1].length,0));ok("Jahresbericht: Übersicht + 1 Seite je Kennzahl",r.n>=nm+1,JSON.stringify(r)+" / "+nm);
+  const by=await p.evaluate(async()=>Array.from(await stJbPdf(0)));require("fs").writeFileSync(S+"jb.pdf",Buffer.from(by));if(await p.evaluate(()=>FMX.length)){await p.evaluate(()=>{stS.per="j";stS.off=0});await pick("fma");ok("fma: 3 Stück",await big()==="3",await big());ok("fma Zeilen",/Schuko 20m.*verrechnet/.test((await p.textContent("#app")).replace(/\s+/g," ")),"")}ok("Knopf Jahresbericht",!!(await p.$("#stjb")))}
  await p.click('[data-stp="m"]');await pick("auf");
  const pdf=await p.evaluate(async()=>{const by=await stPdf(stCalc());return by.length});ok("PDF erstellt",pdf>1500,pdf);
  const b64=await p.evaluate(async()=>{const by=await stPdf(stCalc());let s="";by.forEach(c=>s+=String.fromCharCode(c));return btoa(s)});fs.writeFileSync(S+"stat.pdf",Buffer.from(b64,"base64"));

@@ -809,3 +809,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.240 – Jahresbericht als PDF
 - Statistik: Knopf „Jahresbericht <Jahr> als PDF (alle Statistiken)“ (`stJbPdf`): Seite 1 Übersicht aller Kennzahlen nach Gruppen (Jahr, Vorjahr, Veränderung, Spitze der Ranglisten), danach je Kennzahl eine Seite wie „Als PDF speichern“ (Jahr, Verlauf nach Monat). Jahr = in der Jahresansicht gewähltes Jahr, sonst aktuelles. `stPdf(C,per)`, `stHint(key)`.
+
+## 1.241 – Jahresbericht angepasst + Fehlmaterial verrechnet/nicht geklärt
+- Jahresbericht ohne Gruppe „Personen“ (keine Ranglisten nach Person). Lager: Hergerichtet (Positionen), Hergerichtet (Stück), Weggeräumt (Stück) – Summen ohne Namen.
+- Neue Kennzahl `fma` „Fehlmaterial verrechnet / nicht geklärt“: fmx was verr/weg/nk nach Eintragstag, Summen je Art und Liste pro Auftrag mit Artikeln, Nr., Notiz. stPdf bricht Details auf Folgeseiten um.

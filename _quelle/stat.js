@@ -8,7 +8,7 @@ const ST_M=[
  ["Aufträge",[["auf","Aufträge"],["ps","Packscheine"],["pl","Aufträge pro Projektleiter"]]],
  ["Lager",[["her","Hergerichtet"],["pue","Pünktlich hergerichtet"],["abw","Abweichungen beim Herrichten"],["ret","Retourscheine"],["dis","Dispo abgelaufen"]]],
  ["Personen",[["herp","Hergerichtet nach Person (Stück)"],["wegp","Weggeräumt nach Person (Stück)"]]],
- ["Werkstatt / Material",[["rep","Reparaturen"],["def","Defekte"],["et","Ersatzteile"],["fm","Fehlmaterial ausgetragen"],["aus","Ausgemustert"]]]];
+ ["Werkstatt / Material",[["rep","Reparaturen"],["def","Defekte"],["et","Ersatzteile"],["fm","Fehlmaterial ausgetragen"],["fma","Fehlmaterial verrechnet / nicht geklärt"],["aus","Ausgemustert"]]]];
 const ST_N=Object.fromEntries(ST_M.flatMap(g=>g[1]));
 let stS=(()=>{try{return JSON.parse(localStorage.getItem("tpc_stat")||"")||{}}catch(e){return{}}})();
 stS={per:/^[twmj]$/.test(stS.per||"")?stS.per:"m",m:ST_N[stS.m]?stS.m:"auf",off:0};
@@ -59,6 +59,7 @@ const ST={
  et:{u:"Ersatzteile verbaut",v:(a,b)=>stEt(a,b).parts,rows:(a,b)=>{const s=stEt(a,b);return s.sum.slice(0,3).map(e=>[e.nm,stNum(e.n)+" "+(e.u||"Stk")])}},
  fm:{u:"Stück in epirent ausgetragen",v:(a,b)=>stFm(a,b).reduce((s,x)=>s+(+x.q||0),0),rows:(a,b)=>{const L=stFm(a,b),C={};L.forEach(x=>{C[x.name]=(C[x.name]||0)+(+x.q||0)});const top=Object.entries(C).sort((x,y)=>y[1]-x[1])[0];
   return[["Einträge ausgetragen",L.length],["Aufträge betroffen",new Set(L.map(x=>x.pk||x.pid)).size],["häufigster Artikel",top?top[0]+" ("+stNum(top[1])+")":"–"]]}},
+ fma:{u:"Stück verrechnet, verloren oder nicht geklärt",v:(a,b)=>stFma(a,b).reduce((s,x)=>s+(+x.q||0),0),rows:(a,b)=>stFmaRows(stFma(a,b))},
  aus:{u:"Stück ausgemustert",v:(a,b)=>stAus(a,b).reduce((s,d)=>s+stQ(d),0),rows:(a,b)=>{const L=stAus(a,b);return[["Meldungen",L.length],["noch in epirent auszutragen",typeof FMX!=="undefined"?FMX.filter(x=>x.was==="ausg"&&!(x.aus&&x.aus.t)&&L.some(d=>d.id===x.def)).length:"–"]]}}};
 const stQ=d=>typeof dxQ==="function"?dxQ(d):(+d.n||1);
 /* 1.229: Personen – hergerichtet (pro Position: h.by/h.by_as, h.t) und weggeräumt (Retourschein: pro Artikel item.w = {Name: Stück}, seit 1.229; ältere: wer abgeschlossen hat) */
@@ -107,11 +108,11 @@ function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHT
  document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=()=>{stS.per=b.dataset.stp;stS.off=0;stSave();draw()});
  document.querySelectorAll("[data-sto]").forEach(b=>b.onclick=()=>{stS.off=Math.min(0,stS.off+(+b.dataset.sto));draw()});
  $("#stm").onchange=e=>{stS.m=e.target.value;stSave();draw()};$("#stpdf").onclick=()=>stPdfOut();$("#stjb").onclick=()=>stJbOut()}
-function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
+function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|pue|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="fma"?"Gezählt nach dem Tag, an dem der Ausgang eingetragen wurde.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
 /* PDF */
 async function stPdf(C,perO){const per=perO||stS.per;await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),LIGHT=rgb(.608,.702,.867),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
- const pg=doc.addPage([W,H]);const cl=s=>String(s).replace(/[^\x20-\x7E -ÿ–—‘’“”„•…€]/g,"");
+ let pg=doc.addPage([W,H]);const cl=s=>String(s).replace(/[^\x20-\x7E -ÿ–—‘’“”„•…€]/g,"");
  const txt=(s,x,y,o)=>{o=o||{};const f=o.b?B:F,sz=o.size||10,t=cl(s);let xx=x;if(o.right)xx=x-f.widthOfTextAtSize(t,sz);if(o.center)xx=x-f.widthOfTextAtSize(t,sz)/2;pg.drawText(t,{x:xx,y,size:sz,font:f,color:o.color||INK})};
  let y=H-50;txt("TPC LAGER APP · STATISTIK",ML,y,{b:1,size:9,color:NAVY});y-=26;txt(C.name,ML,y,{b:1,size:22});y-=17;
  txt((per==="w"?"Woche ":per==="m"?"Monat ":"Jahr ")+C.R.label+" · "+stHint(C.key),ML,y,{size:10,color:GREY});
@@ -129,7 +130,7 @@ async function stPdf(C,perO){const per=perO||stS.per;await wbLoadPdf();const {PD
   pg.drawRectangle({x:ML,y:base-1,width:CW,height:1,color:GREY});y=base-34}
  if(C.M.people&&C.rank){txt("Nach Person",ML,y,{b:1,size:11});y-=18;const mx=Math.max(1,...C.rank.map(r=>r[1]));C.rank.slice(0,15).forEach(r=>{txt(r[0],ML,y,{size:10});txt(stNum(r[1]),W-ML,y,{b:1,size:10,right:1,color:NAVY});y-=8;
    pg.drawRectangle({x:ML,y:y-4,width:CW,height:6,color:TINT});pg.drawRectangle({x:ML,y:y-4,width:Math.max(2,CW*r[1]/mx),height:6,color:NAVY});y-=18});y-=6}
- txt("Details",ML,y,{b:1,size:11});y-=8;C.rows.forEach(r=>{y-=20;txt(r[0],ML,y+6,{size:10.5,color:GREY});txt(String(r[1]),W-ML,y+6,{b:1,size:10.5,right:1});pg.drawRectangle({x:ML,y:y,width:CW,height:.7,color:rgb(.89,.91,.94)})});
+ txt("Details",ML,y,{b:1,size:11});y-=8;C.rows.forEach(r=>{if(y<70){pg=doc.addPage([W,H]);y=H-50;txt(C.name+" – Fortsetzung",ML,y,{b:1,size:11});y-=8}y-=20;txt(String(r[0]).length>95?String(r[0]).slice(0,94)+"…":r[0],ML,y+6,{size:String(r[0]).length>70?8.5:10.5,color:/^▸/.test(r[0])?INK:GREY,b:/^▸/.test(r[0])?1:0});txt(String(r[1]),W-ML,y+6,{b:1,size:10.5,right:1});pg.drawRectangle({x:ML,y:y,width:CW,height:.7,color:rgb(.89,.91,.94)})});
  txt("TPC Lager App · Statistik "+C.name+" · "+C.R.label,ML,26,{size:8,color:GREY});return await doc.save()}
 async function stPdfOut(){const b=$("#stpdf"),old=b?b.textContent:"";if(b){b.disabled=true;b.textContent="PDF wird erstellt …"}
  try{const C=stCalc(),bytes=await stPdf(C),fn=("Statistik_"+C.name+"_"+C.R.label).replace(/[^\wÄÖÜäöüß.-]+/g,"_").replace(/_+/g,"_")+".pdf",blob=new Blob([bytes],{type:"application/pdf"}),file=new File([blob],fn,{type:"application/pdf"});
@@ -167,16 +168,19 @@ async function stJbPdf(off){await wbLoadPdf();if(!ST_RL)await stLoadRL();const {
  const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
  const cl=s=>String(s).replace(/[^\x20-\x7E\xA0-\xFF–—‘’“”„•…€]/g,"");let pg,y;
  const txt=(s,x,yy,o)=>{o=o||{};const f=o.b?B:F,sz=o.size||10,t=cl(s);let xx=x;if(o.right)xx=x-f.widthOfTextAtSize(t,sz);pg.drawText(t,{x:xx,y:yy,size:sz,font:f,color:o.color||INK})};
- const yr=new Date().getFullYear()+off,all=[];ST_M.forEach(([g,L])=>L.forEach(([k])=>all.push({g,k,C:stCalcFor(k,"j",off)})));
+ const yr=new Date().getFullYear()+off,all=[],JM=ST_M.filter(([g])=>g!=="Personen");JM.forEach(([g,L])=>L.forEach(([k])=>all.push({g,k,C:stCalcFor(k,"j",off)})));
+ const R0=stRange("j",off),ex=(f)=>({v:stSum(f(R0.a,R0.b)),p:stSum(f(R0.pa,R0.pb))});
  const newPg=()=>{pg=doc.addPage([W,H]);y=H-50;txt("TPC LAGER APP · JAHRESBERICHT "+yr,ML,y,{b:1,size:9,color:NAVY});txt("erstellt "+fmt(Date.now()),W-ML,y,{size:8,color:GREY,right:1});y-=14};
  newPg();y-=14;txt("Jahresbericht "+yr,ML,y,{b:1,size:26});y-=18;txt("Alle Statistiken auf einen Blick. Ab Seite 2 jede Kennzahl im Detail mit Verlauf nach Monat.",ML,y,{size:10,color:GREY});y-=12;
  pg.drawRectangle({x:ML,y,width:CW,height:2,color:NAVY});y-=10;
  const X1=W-ML-170,X2=W-ML-85,X3=W-ML;
- ST_M.forEach(([g])=>{if(y<120)newPg();y-=24;txt(g,ML,y,{b:1,size:13,color:NAVY});y-=6;txt(String(yr),X1,y+6,{size:8,color:GREY,right:1});txt(String(yr-1),X2,y+6,{size:8,color:GREY,right:1});txt("Veränderung",X3,y+6,{size:8,color:GREY,right:1});
+ JM.forEach(([g])=>{if(y<120)newPg();y-=24;txt(g,ML,y,{b:1,size:13,color:NAVY});y-=6;txt(String(yr),X1,y+6,{size:8,color:GREY,right:1});txt(String(yr-1),X2,y+6,{size:8,color:GREY,right:1});txt("Veränderung",X3,y+6,{size:8,color:GREY,right:1});
   all.filter(a=>a.g===g).forEach(({C})=>{y-=20;const big=stBig(C),pv=C.prev===null?"–":C.M.pct?C.prev+" %":stNum(C.prev);
-   txt(C.name,ML,y+6,{size:10.5});txt(big,X1,y+6,{b:1,size:10.5,right:1});txt(pv,X2,y+6,{size:10.5,right:1,color:GREY});
-   if(C.dl&&!C.dl.raw)txt(C.dl.t,X3,y+6,{b:1,size:10,right:1,color:C.dl.up?GRN:RED});pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)})});
-  const top=all.filter(a=>a.g===g&&a.C.rank&&a.C.rank.length);top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
+   txt(C.key==="her"?"Hergerichtet (Positionen)":C.name,ML,y+6,{size:10.5});txt(big,X1,y+6,{b:1,size:10.5,right:1});txt(pv,X2,y+6,{size:10.5,right:1,color:GREY});
+   if(C.dl&&!C.dl.raw)txt(C.dl.t,X3,y+6,{b:1,size:10,right:1,color:C.dl.up?GRN:RED});pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)});
+   if(C.key==="her"){[["Hergerichtet (Stück)",ex(stHerP)],["Weggeräumt (Stück)",ex(stWegP)]].forEach(([l,o])=>{y-=20;txt(l,ML,y+6,{size:10.5});txt(stNum(o.v),X1,y+6,{b:1,size:10.5,right:1});txt(stNum(o.p),X2,y+6,{size:10.5,right:1,color:GREY});
+    if(o.p>0){const d=Math.round((o.v-o.p)/o.p*100);txt((d>=0?"+":"")+d+" %",X3,y+6,{b:1,size:10,right:1,color:d>=0?GRN:RED})}pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)})})}});
+  const top=all.filter(a=>a.g===g&&a.C.rank&&a.C.rank.length&&!a.C.M.people);top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
  txt("Seite 1 · Übersicht",ML,26,{size:8,color:GREY});
  for(const a of all){const bytes=await stPdf(a.C,"j");const src=await PDFDocument.load(bytes);const pp=await doc.copyPages(src,src.getPageIndices());pp.forEach(p=>doc.addPage(p))}
  return await doc.save()}
@@ -185,3 +189,12 @@ async function stJbOut(){const b=$("#stjb"),old=b?b.textContent:"";if(b){b.disab
   if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:"Jahresbericht"});return}catch(e){if(e&&e.name==="AbortError")return}}
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
  catch(e){console.error(e);toast("Jahresbericht konnte nicht erstellt werden.",1)}finally{if(b){b.disabled=false;b.textContent=old}}}
+
+/* 1.241: Fehlmaterial-Ausgang für den Chef – verrechnet / verloren / nicht geklärt, pro Auftrag mit Artikeln (Zeitpunkt = Eintrag) */
+const ST_FMA={verr:"verrechnet",weg:"verloren",nk:"nicht geklärt"};
+function stFma(a,b){return (typeof FMX!=="undefined"?FMX:[]).filter(x=>ST_FMA[x.was]&&stIn(x.t,a,b))}
+function stFmaRows(L){const S={verr:0,weg:0,nk:0};L.forEach(x=>S[x.was]+=+x.q||0);const R=[["Dem Kunden verrechnet",stNum(S.verr)+" Stk"],["Verloren / gestohlen / kaputt",stNum(S.weg)+" Stk"],["Kann nicht geklärt werden",stNum(S.nk)+" Stk"]];
+ const G={};L.forEach(x=>{(G[x.pk]=G[x.pk]||[]).push(x)});
+ Object.entries(G).map(([pk,X])=>({p:packs.find(p=>p.id===pk),X})).sort((x,y)=>(x.p&&x.p.db||0)-(y.p&&y.p.db||0)).forEach(({p,X})=>{
+  R.push(["▸ "+(p?(p.ev||"–")+" · Auftrag "+(p.ord||"–")+(p.pl?" · "+shortName(p.pl):""):"Auftrag gelöscht"),""]);
+  X.forEach(x=>R.push(["    "+pkNum(+x.q||0)+" "+(x.u||"Stk")+" "+x.name+(x.code?" ("+x.code+")":"")+(x.txt?" – „"+x.txt+"“":""),ST_FMA[x.was]]))});return R}
