@@ -820,3 +820,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.243 – Weggeräumt ohne gelöschte Retourscheine
 - `stWegP` ignoriert rlog-Einträge, deren Retourschein gelöscht ist (Sicherung 22.12.: 7 gelöschte Scheine mit 751 Stk wurden doppelt gezählt).
+
+## 1.244 – Pünktlich hergerichtet: letzter Haken + Nachfrist bei spätem Packschein
+- `stPue`: fertig = Tag des letzten Hakens (falls vor dem Fertig-Knopf); kam Packschein am/nach Plantag → bis nächster Werktag. Echte Daten 2026: 57 von 65 (88 %) statt 41 (63 %).

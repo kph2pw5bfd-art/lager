@@ -47,7 +47,7 @@ const ST={
  pl:{u:"Aufträge",rank:1,v:(a,b)=>stAuf(a,b).length,list:(a,b)=>{const C={};stAuf(a,b).forEach(p=>{const n=shortName(p.pl)||"ohne Projektleiter";C[n]=(C[n]||0)+1});return Object.entries(C).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],"de"))},
   rows:(a,b)=>{const C=ST.pl.list(a,b);return[["Projektleiter mit Aufträgen",C.filter(c=>c[0]!=="ohne Projektleiter").length]]}},
  her:{u:"Positionen hergerichtet",v:(a,b)=>stHer(a,b).pos,rows:(a,b)=>{const s=stHer(a,b);return[["Stück gesamt",stNum(s.stk)],["Packlisten fertig",s.pk],["Zusätze fertig",s.z]]}},
- pue:{u:"% am geplanten Tag fertig",pct:1,v:(a,b)=>{const s=stPue(a,b);return s.n?Math.round(s.ok/s.n*100):null},rows:(a,b)=>{const s=stPue(a,b);return[["pünktlich",s.ok],["später fertig",s.n-s.ok],["davon Packschein kam erst nach dem Plantag",s.kz],["verschoben (mit Grund)",s.sh]]}},
+ pue:{u:"% am geplanten Tag fertig",pct:1,v:(a,b)=>{const s=stPue(a,b);return s.n?Math.round(s.ok/s.n*100):null},rows:(a,b)=>{const s=stPue(a,b);return[["pünktlich",s.ok],["später fertig",s.n-s.ok],["Packschein kam erst am Plantag oder später",s.kz],["verschoben (mit Grund)",s.sh]]}},
  abw:{u:"Abweichungen",v:(a,b)=>stAbw(a,b).n,rows:(a,b)=>{const s=stAbw(a,b);return[["mit Alternative",s.alt],["weniger Stück",s.less],["sonstige (zu viel, Fremdmiete …)",s.n-s.alt-s.less]]}},
  ret:{u:"Retourscheine",v:(a,b)=>stRet(a,b).length,rows:(a,b)=>{const L=stRet(a,b);return[["Stück zurückgezählt",stNum(L.reduce((s,r)=>s+stRetQ(r),0))],["Endretouren",L.filter(r=>r.art==="end").length],["Teilretouren",L.filter(r=>r.art!=="end").length]]}},
  dis:{u:"Aufträge zu spät zurück",v:(a,b)=>stDis(a,b).length,rows:(a,b)=>{const L=stDis(a,b),mx=L.reduce((m,x)=>Math.max(m,x.d),0);return[["Tage zu spät (zusammen)",L.reduce((s,x)=>s+x.d,0)],["längster Fall",mx?mx+(mx===1?" Tag":" Tage"):"–"],["Dispo-Ende von Hand geändert",L.filter(x=>typeof dxList==="function"&&dxList(x.p).length).length]]}},
@@ -78,9 +78,13 @@ function stAuf(a,b){const S=new Map();stPacks().forEach(p=>{if(!stIn(p.db,a,b))r
 function stPs(a,b){let h=0,z=0,c=0;stPacks().forEach(p=>{if(!stIn(p.db,a,b))return;h++;z+=(p.zus||[]).length;c+=Array.isArray(p.chg)?p.chg.length:(p.mod?1:0)});return{h,z,c,n:h+z+c}}
 function stHer(a,b){let pos=0,stk=0,pk=0,z=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>{if(f.z)z++;else pk++;stItemsOf(f.p,f.z).forEach(o=>{if(o.st.s==="open")return;pos++;
  let q=o.st.q||0;(o.st.alt||[]).forEach(x=>q+=+x.n||0);if(stIsStk(o.x))stk+=q})});return{pos,stk,pk,z}}
-/* 1.242: Kam der Packschein erst am/nach dem Plantag in die App, zählt „fertig am Tag, an dem er kam“ als pünktlich (vorher automatisch zu spät) */
-function stPue(a,b){let n=0,ok=0,sh=0,kz=0;stPacks().forEach(p=>{if(pkNoH(p))return;const H=pkH(p);if(!H.fin||!stIn(H.fin.t,a,b))return;n++;const pl=pkHDay(p),up=p.t?pkDay(p.t):0,late=up&&up>pl;if(late)kz++;
- if(pkDay(H.fin.t)<=Math.max(pl,up||0))ok++;if(typeof pkShifted==="function"&&pkShifted(p))sh++});return{n,ok,sh,kz}}
+/* 1.244: Pünktlich (Analyse Sicherung 22.12.):
+   – fertig = Tag des letzten Hakens, wenn der vor dem „Fertig“-Knopf liegt (Knopf wird manchmal erst Tage später gedrückt oder nach Wieder-Öffnen erneut)
+   – Plantag = Dispo-Beginn bzw. verschoben; kam der Packschein erst am Plantag oder später, gilt bis zum nächsten Werktag nach dem Eingang */
+function stNextWd(d){let x=pkAddD(d,1);while([0,6].includes(new Date(x).getDay()))x=pkAddD(x,1);return x}
+function stDoneDay(H){let t=H.fin.t,m=0;Object.keys(H).forEach(k=>{if(/^h_/.test(k)&&H[k]&&H[k].t>m)m=H[k].t});return pkDay(m&&m<t?m:t)}
+function stPue(a,b){let n=0,ok=0,sh=0,kz=0;stPacks().forEach(p=>{if(pkNoH(p))return;const H=pkH(p);if(!H.fin||!stIn(H.fin.t,a,b))return;n++;const pl=pkHDay(p),up=p.t?pkDay(p.t):0,late=up&&up>=pl;if(late)kz++;
+ if(stDoneDay(H)<=(late?stNextWd(up):pl))ok++;if(typeof pkShifted==="function"&&pkShifted(p))sh++});return{n,ok,sh,kz}}
 function stAbw(a,b){let n=0,alt=0,less=0;stFinList().filter(f=>stIn(f.t,a,b)).forEach(f=>stItemsOf(f.p,f.z).forEach(o=>{if(!stDev(o))return;n++;if((o.st.alt||[]).length)alt++;else if(o.st.s==="part"||(o.st.q||0)<o.st.need)less++}));return{n,alt,less}}
 const stRet=(a,b)=>stRets().filter(r=>r.closed&&stIn(r.closedT,a,b));
 function stDis(a,b){const L=[];stPacks().forEach(p=>{if(!p.de||p.art==="verl")return;const E=stEndOf(p);if(!E||!stIn(E.closedT,a,b))return;const d=Math.round((pkDay(E.closedT)-pkDay(p.de))/864e5);if(d>0)L.push({p,d})});return L}
@@ -111,7 +115,7 @@ function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHT
  document.querySelectorAll("[data-stp]").forEach(b=>b.onclick=()=>{stS.per=b.dataset.stp;stS.off=0;stSave();draw()});
  document.querySelectorAll("[data-sto]").forEach(b=>b.onclick=()=>{stS.off=Math.min(0,stS.off+(+b.dataset.sto));draw()});
  $("#stm").onchange=e=>{stS.m=e.target.value;stSave();draw()};$("#stpdf").onclick=()=>stPdfOut();$("#stjb").onclick=()=>stJbOut()}
-function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="fma"?"Gezählt nach dem Tag, an dem der Ausgang eingetragen wurde.":m==="pue"?"Pünktlich = fertig am geplanten Tag (Dispo-Beginn oder verschoben). Kam der Packschein erst später, zählt der Tag, an dem er kam.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
+function stHint(mk){const m=mk||stS.m;return/^(auf|ps|pl)$/.test(m)?"Gezählt nach Dispo-Beginn.":/^(her|abw)$/.test(m)?"Gezählt nach Abschluss des Herrichtens.":m==="ret"?"Gezählt nach Abschluss des Retourscheins.":m==="dis"?"Gezählt nach Endretoure.":m==="herp"?"Gezählt nach dem Abhaken der Position, nur Stück.":m==="wegp"?"Gezählt nach dem Zeitpunkt des Zurückzählens (Zählprotokoll), Korrekturen werden abgezogen.":m==="fma"?"Gezählt nach dem Tag, an dem der Ausgang eingetragen wurde.":m==="pue"?"Pünktlich = alles abgehakt bis zum geplanten Tag (Dispo-Beginn oder verschoben). Kam der Packschein erst am Plantag oder später: bis zum nächsten Werktag.":m==="def"?"Gezählt nach Meldung.":m==="fm"?"Gezählt nach Austragen.":"Gezählt nach Erledigt."}
 /* PDF */
 async function stPdf(C,perO){const per=perO||stS.per;await wbLoadPdf();const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const W=595.28,H=841.89,ML=46,CW=W-2*ML,NAVY=rgb(.137,.29,.569),INK=rgb(.106,.141,.2),GREY=rgb(.35,.4,.47),TINT=rgb(.933,.945,.965),LIGHT=rgb(.608,.702,.867),GRN=rgb(.09,.4,.227),RED=rgb(.64,.15,.106);
