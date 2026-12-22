@@ -828,3 +828,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Fehler-Melder: shim.js fängt error/unhandledrejection (max. 15/Sitzung, dedupliziert) → docs „errlog“. err.js: Liste „Fehler-Melder“ in Berichte und Listen (nur owner), gruppiert, löschbar. Test err_t.
 - Tempo: artCode gemerkt (Map), pkRets über Index nach Auftragsnummer (ren.js). Belastungstest mit 6× echten Daten: Startseite 660 → 140 ms, Lager Übersicht 600 → 200 ms.
 - Tests: feste Versionsprüfungen auf APPV aus shim.js umgestellt, alte Scratchpad-Pfade → $SP, herr_t ohne PL-Info-Frage, defauf_t mit neuen Zeilen. pack_t braucht pk_beispiel.pdf (fehlt).
+
+## 1.246 – Warnung bei langsamem Start
+- err.js: misst Zeit vom Öffnen bis Aufträge geladen (bzw. 2 s nach Anmeldung ohne Aufträge); über 3 s → errlog „Langsames Laden: x s … (n Aufträge, m Retourscheine · Netz)“. Nicht, wenn das Anmeldefenster kam.

@@ -1,4 +1,4 @@
-const APPV="1.245";
+const APPV="1.246";
 /* 1.245: Fehler-Melder – Laufzeitfehler still sammeln und in docs „errlog“ speichern (max. 15 pro Sitzung, gleiche Meldung nur einmal) */
 const ERRQ=[],ERRS=new Set();let errN=0;
 function errNote(msg,src,line,stack){try{msg=String(msg||"").slice(0,300);if(!msg||/ResizeObserver|Script error\.?$/.test(msg))return;const key=msg+"|"+(src||"")+"|"+(line||"");if(ERRS.has(key)||errN>=15)return;ERRS.add(key);errN++;

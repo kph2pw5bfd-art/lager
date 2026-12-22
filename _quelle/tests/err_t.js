@@ -12,5 +12,7 @@ const {chromium}=require("playwright");const fs=require("fs");const S=process.en
  await p.screenshot({path:S+"errlog.png"});
  await p.click('[data-errx="0"]');await p.waitForTimeout(200);await p.evaluate(()=>{const o=[...document.querySelectorAll(".ov button")].find(x=>/^(Ja|OK|Löschen)/i.test(x.textContent.trim()));if(o)o.click()});await p.waitForTimeout(600);
  const n2=await p.evaluate(async()=>((await SB.from("docs").select("id,data").eq("col","errlog")).data||[]).length);ok("Löschen",n2===1,n2);
+ {const p2=await ctx.newPage();await p2.addInitScript(()=>{const o=performance.now.bind(performance);performance.now=()=>o()+5000});await p2.goto("https://app.test/");await p2.waitForTimeout(8000);
+  const m=await p2.evaluate(async()=>((await SB.from("docs").select("id,data").eq("col","errlog")).data||[]).map(d=>d.data.msg).filter(x=>/Langsames Laden/.test(x)));ok("Langsames Laden gemeldet",m.length>=1,JSON.stringify(m));await p2.close()}
  await p.evaluate(()=>{view="jarvis";draw()});await p.waitForTimeout(400);
  console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();
