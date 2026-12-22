@@ -45,7 +45,7 @@ const XL=`(()=>{const mkCell=()=>({});class WS{constructor(n){this.name=n;this.r
  ok("Zuordnung: d1 (Auftrag) + d2 (beim Zählen), nicht d3",await p.evaluate(()=>dfaDefs(packs.find(x=>x.id==="A"),null).map(d=>d.id).join(","))==="d1,d2");
  await p.evaluate(()=>{abgPrT="zu";go("abgpr")});await p.waitForTimeout(400);ok("Schild „1 Defekt offen“",/1 Defekt offen/.test(await p.textContent(".abgcard")));
  await p.screenshot({path:S+"dfa_liste.png",fullPage:true});
- await p.click("[data-prk]");await p.waitForTimeout(300);ok("Geprüft-Fenster: roter Kasten mit dem Defekt",/noch 1 Defekt offen/.test(await p.textContent("#dfabox"))&&/Verteiler 63A – FI löst aus/.test(await p.textContent("#dfabox")));
+ await p.click("[data-prv]");await p.waitForTimeout(300);await p.click("#abgpr");await p.waitForTimeout(300);ok("Geprüft-Fenster: roter Kasten mit dem Defekt",/noch 1 Defekt offen/.test(await p.textContent("#dfabox"))&&/Verteiler 63A – FI löst aus/.test(await p.textContent("#dfabox")));
  ok("Knopf heißt „Trotzdem geprüft“",(await p.textContent("#abgns"))==="Trotzdem geprüft");await p.screenshot({path:S+"dfa_dlg.png"});
  await p.click("[data-dfa]");await p.waitForTimeout(500);ok("„Öffnen“ springt zum Defekt",await p.evaluate(()=>view==="defopen"&&curDef==="d1"));
  await p.evaluate(()=>{curPack="A";go("pkabg")});await p.waitForTimeout(500);ok("Auftragskonto: Hinweis offene Defekte",/1 Defekt offen: Verteiler 63A/.test(await p.textContent("#dfahint")));
@@ -65,5 +65,5 @@ const XL=`(()=>{const mkCell=()=>({});class WS{constructor(n){this.name=n;this.r
  R=await rx("rT");ok("Retourschein-Excel Teilretoure: kein Blatt",!R.some(w=>w.name==="Defekte"),R.map(w=>w.name).join(","));
  /* Prüfen ohne offene Defekte: normales Fenster */
  await p.evaluate(()=>{abgPrT="zu";go("abgpr")});await p.waitForTimeout(400);ok("Liste: kein Schild mehr",!/Defekt offen/.test(await p.textContent(".abgcard")));
- await p.click("[data-prk]");await p.waitForTimeout(300);ok("Geprüft-Fenster normal",!(await p.$("#dfabox"))&&(await p.textContent("#abgns"))==="Geprüft");
+ await p.click("[data-prv]");await p.waitForTimeout(300);await p.click("#abgpr");await p.waitForTimeout(300);ok("Geprüft-Fenster normal",!(await p.$("#dfabox"))&&(await p.textContent("#abgns"))==="Geprüft");
  ok("keine JS-Fehler",!errs.length,errs.join(" | "));await b.close();console.log(fail?"FEHLER: "+fail:"ALLES OK")})();

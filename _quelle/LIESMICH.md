@@ -803,3 +803,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.238 – Auftrag erledigt, wenn jedes Fehlmaterial einen Ausgang hat; Art.-Nr. beim Austragen
 - `auInfo`: fmOk = Endretoure da und fmOpenQ<=0 für alle fehlenden Artikel → done, Label „Geklärt“, Fehlmaterial-Karte grün „geklärt ✓“ (ohne Antworten-Knopf).
 - `ausFmNr`: fehlt code → aus k („c:…“) oder eindeutiger Name in rkat.
+
+## 1.239 – Zu prüfen: nur „Ansehen“
+- In der Liste „Zu prüfen“ gibt es keinen „Geprüft“-Knopf mehr, nur „Ansehen“ (Abgleich, dort „Geprüft“). Ausnahme: Retourschein ohne Packliste behält „Geprüft“.

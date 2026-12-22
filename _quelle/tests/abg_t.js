@@ -46,7 +46,7 @@ const XL=`window.ExcelJS={Workbook:class{constructor(){this.ws=[]}addWorksheet(n
  await p.screenshot({path:S+"abg_konto.png",fullPage:true});
  /* Excel */
  await p.click("#abgxl");await p.waitForTimeout(500);const xl=await p.evaluate(()=>__saved[0]);
- if(xl){const W=JSON.parse(xl.txt);console.log("Excel:",xl.fn,"| Blätter:",W.map(w=>w.name+" ("+w.rows.length+" Zeilen)").join(", "));console.log("  Übersicht:",W[0].rows.slice(4).map(r=>r.join(" ; ")).join("\n             "));console.log("  Verlauf 1-3:",W[1].rows.slice(5,8).map(r=>r.join(" ; ")).join(" || "));console.log("  Zu viel:",W[2].rows.slice(5).map(r=>r.join(" ; ")).join(" || "))}else console.log("Excel: nichts gespeichert");
+ if(xl){const W=JSON.parse(xl.txt);console.log("Excel:",xl.fn,"| Blätter:",W.map(w=>w.name+" ("+w.rows.length+" Zeilen)").join(", "));console.log("  Übersicht:",W[0].rows.slice(4).map(r=>r.join(" ; ")).join("\n             "));console.log("  Verlauf 1-3:",(W[1]||{rows:[]}).rows.slice(5,8).map(r=>r.join(" ; ")).join(" || "));console.log("  Zu viel:",W[2].rows.slice(5).map(r=>r.join(" ; ")).join(" || "))}else console.log("Excel: nichts gespeichert");
  /* Zu viel zurück – nur Vorschläge */
  await V("abgzv");console.log("Zu viel zurück:",(await T(".abgzv")).slice(0,600));
  await p.screenshot({path:S+"abg_zv.png",fullPage:true});
@@ -69,7 +69,7 @@ const XL=`window.ExcelJS={Workbook:class{constructor(){this.ws=[]}addWorksheet(n
  console.log("Gespeichert:",await p.evaluate(()=>{const r=rets.find(x=>x.id==="rC");return r.closed+" "+r.art}),"| Status Stadtfest:",await p.evaluate(()=>pkState(packs.find(x=>x.id==="C")).l),"| zu prüfen:",await p.evaluate(()=>abgToCheck().map(x=>x.id).join(",")));
  /* Zu prüfen */
  await V("abgpr");console.log("Zu prüfen:",await T(".abgcard"));await p.screenshot({path:S+"abg_pr.png",fullPage:true});
- await p.click('[data-prk="0"]');await p.waitForTimeout(500);console.log("Nach Geprüft:",await p.evaluate(()=>abgToCheck().map(x=>x.id).join(",")),"| Zähler",await p.evaluate(()=>jvHot()));
+ await p.click('[data-prv="0"]');await p.waitForTimeout(300);await p.click('#abgpr');await p.waitForTimeout(500);console.log("Nach Geprüft:",await p.evaluate(()=>abgToCheck().map(x=>x.id).join(",")),"| Zähler",await p.evaluate(()=>jvHot()));
  /* Mail mit Anhang */
  await p.evaluate(()=>{curRet="rA2"});await V("retopen");await p.evaluate(()=>rMailAsk(rets.find(x=>x.id==="rA2")));await p.waitForTimeout(200);console.log("Mail-Dialog:",await T(".ov .abgbox"));
  await p.click("#mtg");await p.waitForTimeout(800);console.log("Fehlerfenster:",await T(".eov"));await p.evaluate(()=>document.querySelectorAll(".eov").forEach(o=>o.remove()));const sh=await p.evaluate(()=>__shared);console.log("Geteilt:",sh&&sh.n.join(" + "),"\n  Text-Ende:",sh&&sh.text.slice(-260).replace(/\n/g," / "));

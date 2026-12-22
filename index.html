@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.238";
+<script>const APPV="1.239";
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -2968,7 +2968,7 @@ function abgPrView(){if(!can("abg_p")){view="start";return startView()}$("#t").t
  $("#app").innerHTML=tabs+'<p class="mute" style="margin:0 0 10px;line-height:1.45">Jede Endretoure landet hier, bis jemand mit dem Recht „Abgleich prüfen“ sie als geprüft markiert.</p>'+
   (L.length?L.map((x,i)=>'<section class="abgcard"><div class="abgh"><span><b>'+esc(x.p?x.p.ev||"–":x.r.ev||"–")+'</b><small>Auftrag '+esc((x.p?x.p.ord:x.r.ord)||"–")+(x.p&&x.p.pl?' · '+esc(shortName(x.p.pl)):'')+' · Endretoure von '+esc(nmA(x.r,"closedBy"))+', '+fmt(x.r.closedT).slice(0,6)+'</small></span></div>'+
    '<div class="abgtags">'+abgTag(abgWait(x.r.closedT),"grey")+(x.B?abgBadge(x.B)+(x.B.more.length?abgTag(x.B.more.length===1?"1 Vorschlag":x.B.more.length+" Vorschläge","grey"):""):abgTag("keine Packliste – nur Retourschein","grey"))+'</div>'+
-   '<div class="abg2"><button class="btn ghost" type="button" data-prv="'+i+'">Ansehen</button><button class="btn" type="button" data-prk="'+i+'">Geprüft</button></div></section>').join(""):'<div class="card mute">Nichts zu prüfen.</div>');
+   '<div class="abg2"><button class="btn'+(x.p?'':' ghost')+'" type="button" data-prv="'+i+'">Ansehen</button>'+(x.p?'':'<button class="btn" type="button" data-prk="'+i+'">Geprüft</button>')+'</div></section>').join(""):'<div class="card mute">Nichts zu prüfen.</div>');
  document.querySelectorAll("[data-prv]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.prv];if(x.p){curPack=x.p.id;go("pkabg")}else{curRet=x.r.id;go("retopen")}});
  document.querySelectorAll("[data-prk]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.prk];abgCheckDlg(x.id,x.r.closedT,(x.p?x.p.ev||"":x.r.ev||"")+" · Auftrag "+((x.p?x.p.ord:x.r.ord)||"–"))})}
  document.querySelectorAll("[data-prt]").forEach(b=>b.onclick=()=>{abgPrT=b.dataset.prt;abgPrView()})}

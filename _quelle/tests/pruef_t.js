@@ -32,11 +32,11 @@ await ctx.addInitScript(()=>{window.__saved=[];window.__shared=null;navigator.ca
  await V("jarvis");ok("Feld orange mit Anzahl",await p.evaluate(()=>{const s=document.querySelector("#abgstrip");return s&&s.classList.contains("hot")&&s.querySelector(".abgcnt").textContent==="2"}),await T("#abgstrip"));
  await p.screenshot({path:S+"pruef_strip.png"});
  await p.click("#abgstrip");await p.waitForTimeout(300);ok("Reiter Zu prüfen (2)",/Zu prüfen \(2\)/.test(await T("[data-prt]")));ok("wartet seit",/wartet seit heute/.test(await T(".abgcard")));
- await p.click('[data-prk="0"]');await p.waitForTimeout(200);await p.click('[data-anc="0"]');await p.waitForTimeout(100);
+ await V("abgpr");await p.waitForTimeout(200);if(await p.$('[data-prk="0"]'))await p.click('[data-prk="0"]');else{await p.click('[data-prv="0"]');await p.waitForTimeout(300);await p.click('#abgpr')}await p.waitForTimeout(200);await p.click('[data-anc="0"]');await p.waitForTimeout(100);
  ok("Knopf setzt Text",(await p.inputValue("#abgnt"))==="Retoure per Mail an Projektleiter gesendet");await p.screenshot({path:S+"pruef_dlg.png"});
  await p.click("#abgns");await p.waitForTimeout(500);
  const pr=await p.evaluate(()=>JSON.stringify(Object.values(ABP).map(x=>x.note)));ok("Notiz gespeichert",pr==='["Retoure per Mail an Projektleiter gesendet"]',pr);
- await p.click('[data-prk="0"]');await p.waitForTimeout(200);await p.click("#abgns");await p.waitForTimeout(500);
+ await V("abgpr");await p.waitForTimeout(200);if(await p.$('[data-prk="0"]'))await p.click('[data-prk="0"]');else{await p.click('[data-prv="0"]');await p.waitForTimeout(300);await p.click('#abgpr')}await p.waitForTimeout(200);await p.click("#abgns");await p.waitForTimeout(500);
  ok("ohne Notiz geht auch",await p.evaluate(()=>Object.keys(ABP).length===2&&!abgToCheck().length));
  await V("jarvis");ok("Feld neutral wenn nichts zu prüfen",await p.evaluate(()=>{const s=document.querySelector("#abgstrip");return s&&!s.classList.contains("hot")&&s.classList.contains("abgnone")}),await T("#abgstrip"));
  await p.click("#abgstrip");await p.waitForTimeout(300);ok("öffnet Reiter Geprüft",await p.evaluate(()=>abgPrT==="ok"));
