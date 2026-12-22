@@ -1,4 +1,4 @@
-const {chromium}=require("playwright");const fs=require("fs");const S="/tmp/claude-0/-home-claude/a6efebc1-256e-5874-b05e-dc76785976da/scratchpad/";
+const {chromium}=require("playwright");const fs=require("fs");const S="/tmp/sp/";
 (async()=>{const b=await chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});const ctx=await b.newContext({viewport:{width:390,height:844},permissions:["camera"]});
  await ctx.addInitScript(()=>{window.__code=null;window.BarcodeDetector=class{async detect(){if(window.__code){const c=window.__code;window.__code=null;return[{rawValue:c}]}return[]}}});
  const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));

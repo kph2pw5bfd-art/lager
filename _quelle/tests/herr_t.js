@@ -33,9 +33,9 @@ const seed=[{col:"pack",id:"20260714",data:{ord:"260111401",ps:"20260714",ev:"Wi
  await p.click('[data-pkff="main"][data-v="offen"]');await p.waitForTimeout(150);console.log("Filter Noch offen:",await p.evaluate(()=>[...document.querySelectorAll(".pkp .pkt")].map(e=>e.textContent.slice(0,25)).join(" | ")));await p.click('[data-pkff="main"][data-v="alle"]');
  await p.screenshot({path:S+"herr_view.png",fullPage:true});
  await p.click('[data-pkfg="main"]');await p.click("#pkfin");await p.waitForTimeout(150);console.log("Abschließen-Frage:",(await p.textContent(".ov p")).trim());await p.click(".ov #y");await p.waitForTimeout(400);
- console.log("Info-Frage:",(await p.textContent(".ov p")).trim());await p.click(".ov #y");await p.waitForTimeout(300);
- console.log("Mail-Betreff:",(await p.textContent(".ov .mute")).trim());console.log("Mail-Text:\n"+await p.inputValue("#kpmt"));
- await p.screenshot({path:S+"herr_mail.png"});await p.click("#kpmx");await p.waitForTimeout(200);
+ /* 1.223: keine PL-Info-Frage mehr */await p.waitForTimeout(300);
+
+
  console.log("Nach Abschluss:",await prog(),"| Kreise gesperrt:",await p.evaluate(()=>[...document.querySelectorAll(".pkc")].every(b=>b.disabled)));
  await p.click('[data-pe="4"]');await p.waitForTimeout(200);console.log("Text antippen →",await p.evaluate(()=>{const e=document.querySelector(".eov");const t=e&&e.textContent.replace(/\s+/g," ");if(e)e.remove();return t||"(kein Hinweis)"}));
  await p.click("#bk");await p.waitForTimeout(200);console.log("Liste:",await p.evaluate(()=>document.querySelector('[data-pk="20260714"]').innerText.replace(/\s+/g," ")));

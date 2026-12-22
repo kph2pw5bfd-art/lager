@@ -46,3 +46,11 @@ const _hiPO=packOpenView;packOpenView=function(){const r=_hiPO.apply(this,argume
 (function(){if(typeof abgBal!=="function")return;const o=abgBal;let C=null;
  window.abgBal=function(p,ov){if(ov||!p||!p.id)return o.apply(this,arguments);if(!C){C=new Map();setTimeout(()=>{C=null},0)}let r=C.get(p.id);if(!r||r.p!==p){r=o.call(this,p);C.set(p.id,r)}return r};
  window.abgBalClear=()=>{C=null}})();
+
+/* 1.245: Tempo bei vielen Daten (Belastungstest: 6× Datenmenge) – artCode merken, Retourscheine nach Auftragsnummer vorsortieren */
+(function(){if(typeof artCode!=="function")return;const o=artCode,M=new Map();
+ window.artCode=function(nr){const k=nr==null?"":typeof nr==="string"?nr:String(nr);let r=M.get(k);if(r===undefined){r=o(k);if(M.size>20000)M.clear();M.set(k,r)}return r}})();
+(function(){if(typeof pkRets!=="function")return;let ref=null,len=-1,IX=null;
+ const ix=()=>{if(ref!==rets||len!==rets.length){IX=new Map();rets.forEach(x=>{const k=pkDig(x.ord);if(!k)return;let a=IX.get(k);if(!a)IX.set(k,a=[]);a.push(x)});ref=rets;len=rets.length}return IX};
+ window.pkRets=function(p){const r=pkRoot(p),os=new Set([r].concat(pkVerlKids(r)).map(x=>pkDig(x.ord)).filter(Boolean));if(!os.size)return[];const I=ix();if(os.size===1){const a=I.get([...os][0]);return a?a.slice():[]}
+  return rets.filter(x=>os.has(pkDig(x.ord)))}})();

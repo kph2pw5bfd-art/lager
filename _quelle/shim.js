@@ -1,4 +1,13 @@
-const APPV="1.244";
+const APPV="1.245";
+/* 1.245: Fehler-Melder – Laufzeitfehler still sammeln und in docs „errlog“ speichern (max. 15 pro Sitzung, gleiche Meldung nur einmal) */
+const ERRQ=[],ERRS=new Set();let errN=0;
+function errNote(msg,src,line,stack){try{msg=String(msg||"").slice(0,300);if(!msg||/ResizeObserver|Script error\.?$/.test(msg))return;const key=msg+"|"+(src||"")+"|"+(line||"");if(ERRS.has(key)||errN>=15)return;ERRS.add(key);errN++;
+ ERRQ.push({t:Date.now(),msg,src:String(src||"").split("/").pop().slice(0,60),line:line||0,stack:String(stack||"").slice(0,800),view:typeof view!=="undefined"?String(view):"",appv:APPV,ua:navigator.userAgent.slice(0,160),w:innerWidth});setTimeout(errFlush,1500)}catch(e){}}
+async function errFlush(){try{if(!ERRQ.length||typeof db==="undefined"||typeof me==="undefined"||!me)return setTimeout(errFlush,10000);
+ while(ERRQ.length){const x=ERRQ.shift();const id="e"+x.t.toString(36)+Math.random().toString(36).slice(2,6);
+  await db.doc("errlog/"+id).set({...x,by:me,...(typeof TAB!=="undefined"&&TAB.act&&TAB.act.name?{by_as:TAB.act.name}:{})})}}catch(e){}}
+addEventListener("error",e=>errNote(e.message,e.filename,e.lineno,e.error&&e.error.stack));
+addEventListener("unhandledrejection",e=>{const r=e.reason;errNote(r&&r.message||String(r),"promise",0,r&&r.stack)});
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);

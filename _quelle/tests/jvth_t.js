@@ -1,5 +1,5 @@
 // Test Thorsten-Stimme (1.53): Stub-Modul statt echter vits-web-Bibliothek; Fall 2: Bibliothek nicht erreichbar -> Gerätestimme
-const {chromium}=require("playwright");const fs=require("fs");const S="/tmp/claude-0/-home-claude/a6efebc1-256e-5874-b05e-dc76785976da/scratchpad/";
+const {chromium}=require("playwright");const fs=require("fs");const S="/tmp/sp/";
 const stub=`let have=[];export async function stored(){return have}
 export async function download(id,cb){window.__dl=id;for(const l of [20,60,100]){cb({url:"x",total:100,loaded:l});await new Promise(r=>setTimeout(r,60))}have.push(id)}
 function wav(ms){const n=Math.round(22050*ms/1000),b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));

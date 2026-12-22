@@ -1,4 +1,4 @@
-const {chromium}=require("playwright");const fs=require("fs");const S="/tmp/claude-0/-home-claude/a6efebc1-256e-5874-b05e-dc76785976da/scratchpad/";const now=Date.now();
+const {chromium}=require("playwright");const fs=require("fs");const S="/tmp/sp/";const now=Date.now();
 const seed="const T={docs:["+JSON.stringify([
  {col:"retour",id:"r1",data:{ev:"Stadtfest Linz",ord:"2601080-01",itemsJson:"{}",by:"u1",t:now-864e5,modT:now-3600e3}},
  {col:"retour",id:"r3",data:{ev:"Ice Magic Innsbruck",ord:"2601090-02",itemsJson:"{}",by:"u1",t:now-2*864e5}},

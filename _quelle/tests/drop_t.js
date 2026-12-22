@@ -9,7 +9,7 @@ let bad=0;const ok=(c,m,x)=>{console.log((c?"OK   ":"FEHLER")+" "+m+(x!==undefin
   await p.evaluate(()=>{document.querySelectorAll(".ov,.toast").forEach(o=>o.remove());go("pack")});await p.waitForTimeout(400);return{ctx,p}};
  /* PC */
  let {ctx,p}=await run({width:1280,height:900},false);
- ok(await p.evaluate(()=>APPV)==="1.110","Version 1.110");
+ ok(await p.evaluate(()=>APPV)===require("fs").readFileSync("/home/claude/gh/shim.js","utf8").match(/APPV="([^"]+)"/)[1],"Version 1.110");
  ok(await p.isVisible("#pkdrop"),"Feld „PDF hierher ziehen“ am PC sichtbar");
  await p.evaluate(()=>{window.__got=[];window.pkUpload=async fs=>{window.__got.push(...fs.map(f=>f.name))}});
  const drop=async(el,names)=>p.evaluate(([el,names])=>{const dt=new DataTransfer();names.forEach(n=>dt.items.add(new File(["%PDF"],n,{type:/\.pdf$/i.test(n)?"application/pdf":"text/plain"})));

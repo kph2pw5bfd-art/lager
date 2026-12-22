@@ -570,7 +570,16 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.244";
+<script>const APPV="1.245";
+/* 1.245: Fehler-Melder – Laufzeitfehler still sammeln und in docs „errlog“ speichern (max. 15 pro Sitzung, gleiche Meldung nur einmal) */
+const ERRQ=[],ERRS=new Set();let errN=0;
+function errNote(msg,src,line,stack){try{msg=String(msg||"").slice(0,300);if(!msg||/ResizeObserver|Script error\.?$/.test(msg))return;const key=msg+"|"+(src||"")+"|"+(line||"");if(ERRS.has(key)||errN>=15)return;ERRS.add(key);errN++;
+ ERRQ.push({t:Date.now(),msg,src:String(src||"").split("/").pop().slice(0,60),line:line||0,stack:String(stack||"").slice(0,800),view:typeof view!=="undefined"?String(view):"",appv:APPV,ua:navigator.userAgent.slice(0,160),w:innerWidth});setTimeout(errFlush,1500)}catch(e){}}
+async function errFlush(){try{if(!ERRQ.length||typeof db==="undefined"||typeof me==="undefined"||!me)return setTimeout(errFlush,10000);
+ while(ERRQ.length){const x=ERRQ.shift();const id="e"+x.t.toString(36)+Math.random().toString(36).slice(2,6);
+  await db.doc("errlog/"+id).set({...x,by:me,...tabAs("by"),...(typeof TAB!=="undefined"&&TAB.act&&TAB.act.name?{by_as:TAB.act.name}:{})})}}catch(e){}}
+addEventListener("error",e=>errNote(e.message,e.filename,e.lineno,e.error&&e.error.stack));
+addEventListener("unhandledrejection",e=>{const r=e.reason;errNote(r&&r.message||String(r),"promise",0,r&&r.stack)});
 
 /* ===== Verbindung zu Supabase (ersetzt die Claude-Datenbank) ===== */
 const RECOVERY=/type=recovery/.test(location.hash);
@@ -6136,6 +6145,32 @@ const _hiPO=packOpenView;packOpenView=function(){const r=_hiPO.apply(this,argume
 (function(){if(typeof abgBal!=="function")return;const o=abgBal;let C=null;
  window.abgBal=function(p,ov){if(ov||!p||!p.id)return o.apply(this,arguments);if(!C){C=new Map();setTimeout(()=>{C=null},0)}let r=C.get(p.id);if(!r||r.p!==p){r=o.call(this,p);C.set(p.id,r)}return r};
  window.abgBalClear=()=>{C=null}})();
+
+/* 1.245: Tempo bei vielen Daten (Belastungstest: 6× Datenmenge) – artCode merken, Retourscheine nach Auftragsnummer vorsortieren */
+(function(){if(typeof artCode!=="function")return;const o=artCode,M=new Map();
+ window.artCode=function(nr){const k=nr==null?"":typeof nr==="string"?nr:String(nr);let r=M.get(k);if(r===undefined){r=o(k);if(M.size>20000)M.clear();M.set(k,r)}return r}})();
+(function(){if(typeof pkRets!=="function")return;let ref=null,len=-1,IX=null;
+ const ix=()=>{if(ref!==rets||len!==rets.length){IX=new Map();rets.forEach(x=>{const k=pkDig(x.ord);if(!k)return;let a=IX.get(k);if(!a)IX.set(k,a=[]);a.push(x)});ref=rets;len=rets.length}return IX};
+ window.pkRets=function(p){const r=pkRoot(p),os=new Set([r].concat(pkVerlKids(r)).map(x=>pkDig(x.ord)).filter(Boolean));if(!os.size)return[];const I=ix();if(os.size===1){const a=I.get([...os][0]);return a?a.slice():[]}
+  return rets.filter(x=>os.has(pkDig(x.ord)))}})();
+
+/* ===== 1.245: Fehler-Melder – Liste für Admins =====
+   docs „errlog“ {t,msg,src,line,stack,view,appv,ua,w,by,by_as?}. Zeile in „Berichte und Listen“ nur für owner. */
+let ERRL=null;
+async function errLoad(){try{const {data,error}=await SB.from("docs").select("id,data").eq("col","errlog").limit(500);if(error)throw error;ERRL=(data||[]).map(d=>({id:d.id,...(d.data||{})})).sort((a,b)=>(b.t||0)-(a.t||0));if(view==="errlog")draw()}catch(e){ERRL=[]}}
+const errDev=ua=>/iPad/.test(ua)?"iPad":/iPhone/.test(ua)?"iPhone":/Android/.test(ua)?(/Mobile/.test(ua)?"Android-Handy":"Android-Tablet"):/Windows/.test(ua)?"Windows-PC":/Mac/.test(ua)?"Mac":"Gerät";
+function errLogView(){$("#t").textContent="Fehler-Melder";if(!owner){view="start";return startView()}if(!ERRL){errLoad();$("#app").innerHTML='<div class="card mute">Wird geladen …</div>';return}
+ const G={};ERRL.forEach(x=>{const k=x.msg+"|"+x.src+"|"+x.line;(G[k]=G[k]||[]).push(x)});const L=Object.values(G).sort((a,b)=>b[0].t-a[0].t);
+ $("#app").innerHTML='<div class="card mute" style="font-size:13px">Hier landen Fehler, die in der App bei irgendwem aufgetreten sind – automatisch, ohne dass jemand etwas tun muss. Gleiche Fehler sind zusammengefasst.</div>'+
+  (L.length?L.map((X,i)=>{const x=X[0],who=[...new Set(X.map(y=>{try{return nmA(y,"by")}catch(e){return""}}))].filter(Boolean).join(", ");
+   return '<section class="card"><b style="display:block;word-break:break-word">'+esc(x.msg)+'</b><small class="mute">'+X.length+'× · zuletzt '+fmt(x.t)+' · Version '+esc(x.appv||"?")+' · Seite „'+esc(x.view||"?")+'“ · '+esc(errDev(x.ua||""))+(who?' · '+esc(who):'')+'</small>'+
+    '<details style="margin-top:6px"><summary class="mute" style="font-size:12px">Technische Details</summary><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0 0">'+esc((x.src||"")+":"+(x.line||"")+"\n"+(x.stack||""))+'</pre></details>'+
+    '<div class="row" style="margin-top:8px"><button class="btn ghost s" type="button" data-errx="'+i+'">Erledigt – löschen</button></div></section>'}).join(""):'<div class="card mute">Keine Fehler gemeldet. 👍</div>');
+ document.querySelectorAll("[data-errx]").forEach(b=>b.onclick=()=>{const X=L[+b.dataset.errx];ask("Diesen Fehler ("+X.length+"×) aus der Liste löschen?",async()=>{await rSave(async()=>{for(const y of X)await db.doc("errlog/"+y.id).delete()},"Gelöscht");ERRL=null;draw()})})}
+const _errBer=berCard;berCard=function(){const h=_errBer.apply(this,arguments);if(!owner)return h;const n=ERRL?ERRL.length:0;if(!ERRL)errLoad();
+ const row=berRow("jverr",'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',n?"r":"b","Fehler-Melder",n?n+" Meldung"+(n===1?"":"en")+" · nur Admins":"Keine Fehler · nur Admins","","n");
+ return h.replace(/<\/div>$/,row+"</div>")};
+document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("#jverr");if(t){ERRL=null;go("errlog")}});
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};
@@ -6178,6 +6213,7 @@ function draw(){if(!db)return;document.body.classList.toggle("jvon",view==="jarv
  if(view==="druckst"&&can("pk_s"))return gbStView();
  if(view==="auftr")return auftrView();
  if(view==="stat")return statView();
+ if(view==="errlog")return errLogView();
  if(view==="pack"&&can("pk_s"))return packOverView();
  if(view==="packall"&&can("pk_s"))return packView();
  if(view==="packopen"&&can("pk_s"))return packOpenView();

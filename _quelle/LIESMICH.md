@@ -823,3 +823,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.244 – Pünktlich hergerichtet: letzter Haken + Nachfrist bei spätem Packschein
 - `stPue`: fertig = Tag des letzten Hakens (falls vor dem Fertig-Knopf); kam Packschein am/nach Plantag → bis nächster Werktag. Echte Daten 2026: 57 von 65 (88 %) statt 41 (63 %).
+
+## 1.245 – Fehler-Melder, Tempo, Tests aufgeräumt
+- Fehler-Melder: shim.js fängt error/unhandledrejection (max. 15/Sitzung, dedupliziert) → docs „errlog“. err.js: Liste „Fehler-Melder“ in Berichte und Listen (nur owner), gruppiert, löschbar. Test err_t.
+- Tempo: artCode gemerkt (Map), pkRets über Index nach Auftragsnummer (ren.js). Belastungstest mit 6× echten Daten: Startseite 660 → 140 ms, Lager Übersicht 600 → 200 ms.
+- Tests: feste Versionsprüfungen auf APPV aus shim.js umgestellt, alte Scratchpad-Pfade → $SP, herr_t ohne PL-Info-Frage, defauf_t mit neuen Zeilen. pack_t braucht pk_beispiel.pdf (fehlt).
