@@ -835,3 +835,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.247 – Fehlmaterial: „Zuordnen“-Fenster, Lager kann „Kann nicht geklärt werden“
 - Lager Übersicht Reiter Fehlmaterial: je Artikel nur Name, Menge und Knopf „Zuordnen“ (`fmZuDlg`): alle Baustellen, wo er fehlt (Auftrag, PL, Endretoure/Dispo, Nachfrage), je „Was ist mit …?“ (fmDlg) und „Abgleich“; Vorschläge „x kamen bei Y zu viel zurück – hier zuordnen“ (abzu, Recht abg_z).
 - fmDlg: neue Option „nk“ (Kann nicht geklärt werden) – erledigt, nichts austragen.
+
+## 1.248 – Packschein mit zweizeiliger Tabellen-Kopfzeile
+- pkparse: Tabelle beginnt auch, wenn „Pos.“ und „Anzahl“ in einer Zeile und „Bezeichnung“ in der nächsten stehen (Packschein 20270053 Nachtslalom Flachau wurde abgelehnt: „Keine Positionen gefunden“). Test-Skript tests/pkhead2_t.js.txt (PDF liegt nicht im Repo).

@@ -570,7 +570,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.247";
+<script>const APPV="1.248";
 /* 1.245: Fehler-Melder – Laufzeitfehler still sammeln und in docs „errlog“ speichern (max. 15 pro Sitzung, gleiche Meldung nur einmal) */
 const ERRQ=[],ERRS=new Set();let errN=0;
 function errNote(msg,src,line,stack){try{msg=String(msg||"").slice(0,300);if(!msg||/ResizeObserver|Script error\.?$/.test(msg))return;const key=msg+"|"+(src||"")+"|"+(line||"");if(ERRS.has(key)||errN>=15)return;ERRS.add(key);errN++;
@@ -1386,7 +1386,9 @@ function pkParse(items){
  let cur=null,inTab=false;
  for(const r of L){const s0=r.it[0]?r.it[0].s:"";
   /* 1.166: „Pos. Anzahl“ kann auch ein einziges Textstück sein */
-  if(r.it.some(t=>/^Pos\.?(\s|$)/.test(t.s))&&r.it.some(t=>/^Bezeichnung$/.test(t.s))){inTab=true;continue}
+  /* 1.248: Kopfzeile kann auf zwei Zeilen stehen („Pos. Anzahl“ / „Bezeichnung …“) */
+  if(r.it.some(t=>/^Pos\.?(\s|$)/.test(t.s))&&r.it.some(t=>/^(Bezeichnung|Anzahl)$|Anzahl/.test(t.s))){inTab=true;continue}
+  if(inTab&&!cur&&!P.pos.length&&r.it.length<=6&&r.it.some(t=>/^Bezeichnung$/.test(t.s)))continue;
   if(!inTab)continue;
   if(r.it.some(t=>/^Gesamt$/.test(t.s))){inTab=false;continue}
   if(r.y<70||r.it.some(t=>/^Packliste\/Jobinfo|^Seite \d+ von|Power Company.*GmbH|^Tel\.:|^Fax:|IBAN|Bankverbindung/.test(t.s)))continue;
