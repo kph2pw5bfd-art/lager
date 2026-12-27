@@ -1,4 +1,12 @@
-const APPV="1.248";
+const APPV="1.249";
+/* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
+const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
+/* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */
+const LIBP={};
+function libLoad(u){if(!LIBP[u])LIBP[u]=new Promise(res=>{const s=document.createElement("script");let to=0;const end=ok=>{clearTimeout(to);if(!ok){delete LIBP[u];s.remove()}res(ok)};to=setTimeout(()=>end(false),20000);s.src=u;s.onload=()=>end(true);s.onerror=()=>end(false);document.head.appendChild(s)});return LIBP[u]}
+const libXl=async()=>{if(window.ExcelJS)return;await libLoad("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js")};
+const libScan=async()=>{const bd="BarcodeDetector" in window,z=!!window.ZXing;if(bd&&z)return;const L=[];if(!bd)L.push(libLoad("https://cdn.jsdelivr.net/npm/barcode-detector@2.2.11/dist/iife/side-effects.js"));if(!z){const q=libLoad("https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js");if(!bd)L.push(q)}await Promise.all(L)};
+let libBgOn=false;function libBg(){if(libBgOn)return;libBgOn=true;const t0=Date.now(),iv=setInterval(async()=>{if(!("pack" in TM)&&Date.now()-t0<15000)return;clearInterval(iv);setTimeout(async()=>{await libScan();setTimeout(libXl,1500)},2000)},300)}
 /* 1.245: Fehler-Melder – Laufzeitfehler still sammeln und in docs „errlog“ speichern (max. 15 pro Sitzung, gleiche Meldung nur einmal) */
 const ERRQ=[],ERRS=new Set();let errN=0;
 function errNote(msg,src,line,stack){try{msg=String(msg||"").slice(0,300);if(!msg||/ResizeObserver|Script error\.?$/.test(msg))return;const key=msg+"|"+(src||"")+"|"+(line||"");if(ERRS.has(key)||errN>=15)return;ERRS.add(key);errN++;
@@ -22,27 +30,35 @@ const LIVE=["lists","artikel","defekte","infos","werkstatt","users","lager","ret
 async function sbTry(f){let r=await f();if(r&&r.error&&/jwt|token|expired|401|PGRST30/i.test(String(r.error.message||r.error.code||""))){try{await SB.auth.refreshSession()}catch(e){}r=await f()}return r}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&typeof SB!=="undefined"&&SB.auth){try{SB.auth.getSession().then(r=>{const x=r&&r.data&&r.data.session;if(x&&x.expires_at&&x.expires_at*1000-Date.now()<120000)SB.auth.refreshSession().catch(()=>{})}).catch(()=>{})}catch(e){}}});
 const sbErr=e=>{const m=String(e&&(e.message||e.details||e.hint||e.code)||e||"").trim();return m?" ("+m.slice(0,160)+")":""};
-const DBX=(()=>{const subs={};let ch=null;
+const DBX=(()=>{const subs={};let ch=null,first=true;const t0=Date.now(),busy=new Set(),pre={};
+ const rows=async c=>{let all=[],from=0;for(;;){const {data,error}=await SB.from("docs").select("id,data").eq("col",c).range(from,from+999);if(error)return{error};all=all.concat(data);if(data.length<1000)break;from+=1000}return{all}};
  const snap=s=>({docs:[...s.rows.values()].map(r=>({id:r.id,data:()=>r.data}))});
  const emit=c=>{const s=subs[c];if(!s||!s.ready)return;const v=snap(s);s.cbs.slice().forEach(f=>{try{f(v)}catch(e){console.error(e)}})};
- async function load(c){const s=subs[c];let all=[],from=0;for(;;){const {data,error}=await SB.from("docs").select("id,data").eq("col",c).range(from,from+999);if(error){console.error(error);return}all=all.concat(data);if(data.length<1000)break;from+=1000}s.rows=new Map(all.map(r=>[r.id,window.dbOverlay?{id:r.id,data:window.dbOverlay(c,r.id,r.data)}:r]));if(window.dbOverlayIds)window.dbOverlayIds(c).forEach(id=>{if(!s.rows.has(id))s.rows.set(id,{id,data:window.dbOverlay(c,id,{})})});s.ready=true;emit(c)}
+ function load(c){const p=load1(c).catch(e=>console.error(e)).finally(()=>busy.delete(p));busy.add(p);return p}
+ async function load1(c){const s=subs[c],pp=pre[c];delete pre[c];let r=pp?await pp:await rows(c);if(r.error&&pp)r=await rows(c);if(r.error){console.error(r.error);return}const all=r.all;s.rows=new Map(all.map(r=>[r.id,window.dbOverlay?{id:r.id,data:window.dbOverlay(c,r.id,r.data)}:r]));if(window.dbOverlayIds)window.dbOverlayIds(c).forEach(id=>{if(!s.rows.has(id))s.rows.set(id,{id,data:window.dbOverlay(c,id,{})})});s.ready=true;if(c==="pack")tmark("pack");emit(c)}
  const put=(c,id,data)=>{const s=subs[c];if(s){if(window.dbOverlay)data=window.dbOverlay(c,id,data);s.rows.set(id,{id,data});emit(c)}};
  const del=(c,id)=>{const s=subs[c];if(s&&s.rows.delete(id))emit(c)};
  const reload=()=>Object.keys(subs).forEach(load);
+ /* 1.249: Beim ersten Verbinden nicht mehr alles ein zweites Mal laden, sondern nur nachholen, was sich seit dem Öffnen geändert hat (10 Min. Reserve für falsch gehende Uhren) */
+ async function catchUp(){while(busy.size)await Promise.all([...busy]);const cols=Object.keys(subs);cols.filter(c=>!subs[c].ready).forEach(load);
+  const {data,error}=await SB.from("docs").select("col,id,data").in("col",cols).gt("updated_at",new Date(t0-6e5).toISOString()).limit(1000);if(error||!data||data.length>=1000)return reload();
+  const ch2=new Set();data.forEach(r=>{const s=subs[r.col];if(!s||!s.ready)return;const d=window.dbOverlay?window.dbOverlay(r.col,r.id,r.data):r.data,o=s.rows.get(r.id);if(o&&JSON.stringify(o.data)===JSON.stringify(d))return;s.rows.set(r.id,{id:r.id,data:d});ch2.add(r.col)});ch2.forEach(emit)}
  function listen(){if(ch)return;const f="col=in.("+LIVE.join(",")+")";
   ch=SB.channel("docs-live")
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"docs",filter:f},p=>p.new&&put(p.new.col,p.new.id,p.new.data))
    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"docs",filter:f},p=>p.new&&put(p.new.col,p.new.id,p.new.data))
    .on("postgres_changes",{event:"DELETE",schema:"public",table:"docs"},p=>p.old&&del(p.old.col,p.old.id))
    .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>loadProfs())
-   .subscribe(st=>{if(st==="SUBSCRIBED")reload();
+   .subscribe(st=>{if(st==="SUBSCRIBED"){if(first){first=false;catchUp().catch(()=>reload())}else reload()}
     /* Verbindung weg (WLAN, Laptop lange offen) → neu verbinden statt still stehen zu bleiben */
     else if((st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")&&ch===me0){ch=null;try{SB.removeChannel(me0)}catch(e){}setTimeout(()=>{if(ME)listen()},5000)}});const me0=ch}
  /* Sicherheitsnetz: alle 5 Min. neu laden, solange die App sichtbar ist (Druckstation-Laptop bleibt immer offen) */
  setInterval(()=>{if(ME&&document.visibilityState==="visible")reload()},300000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ME){reload();loadProfs()}});
  window.addEventListener("online",()=>{if(ME){reload();loadProfs()}});
- const api={reloadAll:()=>reload(),local:(c,id,data)=>put(c,id,data),
+ const api={reloadAll:()=>reload(),
+  /* 1.249: wichtigste Daten schon während der Profil-Abfrage holen */
+  prefetch:L=>L.forEach(c=>{if(!subs[c])pre[c]=rows(c).catch(error=>({error}))}),dropPre:()=>Object.keys(pre).forEach(c=>delete pre[c]),local:(c,id,data)=>put(c,id,data),
   collection:c=>({onSnapshot(cb){let s=subs[c];if(!s){s=subs[c]={rows:new Map(),cbs:[],ready:false};load(c)}s.cbs.push(cb);if(s.ready)cb(snap(s));listen();return()=>{s.cbs=s.cbs.filter(f=>f!==cb)}},doc:id=>api.doc(c+"/"+id)}),
   doc:p=>{const i=p.indexOf("/"),c=p.slice(0,i),id=p.slice(i+1);return{
    async set(d){const {data,error}=await sbTry(()=>SB.from("docs").upsert({col:c,id,data:d,updated_at:new Date().toISOString()}).select("data").single());if(error)throw error;put(c,id,data.data)},
@@ -88,10 +104,11 @@ function newPwView(){authShell("Neues Passwort",'<div class="card"><label class=
 function waitView(){authShell("Warte auf Freigabe",'<div class="card"><b>Dein Konto ist noch nicht freigegeben.</b><p class="mute">Sag dem Administrator Bescheid, damit er dich in den Einstellungen freigibt. Danach hier auf „Nochmal prüfen“ tippen.</p><div style="display:grid;gap:8px"><button class="btn" id="wr">Nochmal prüfen</button><button class="btn ghost" id="wo">Abmelden</button></div></div>');
  $("#wr").onclick=()=>afterLogin();$("#wo").onclick=()=>SB.auth.signOut()}
 let booted=false;
-async function afterLogin(){const {data,error}=await SB.from("profiles").select("*").eq("id",ME.id).maybeSingle();
- if(error){$("#app").innerHTML='<div class="card">Keine Verbindung zur Datenbank. Bitte Internet prüfen und neu laden.</div>';return}
- PROF=data;if(!PROF||!PROF.active)return waitView();
- if(PROF.name)names[ME.id]=PROF.name;if(booted)return;booted=true;await loadProfs();init();setTimeout(()=>rSyncLocal(),4000)}
+async function afterLogin(){tmark("sess");if(!booted)DBX.prefetch(["pack","packh","retour","rkat","titel","rolle","defekte","lager"]);
+ const [{data,error}]=await Promise.all([SB.from("profiles").select("*").eq("id",ME.id).maybeSingle(),loadProfs().catch(()=>{})]);
+ if(error){DBX.dropPre();$("#app").innerHTML='<div class="card">Keine Verbindung zur Datenbank. Bitte Internet prüfen und neu laden.</div>';return}
+ PROF=data;if(!PROF||!PROF.active){DBX.dropPre();return waitView()}tmark("prof");
+ if(PROF.name)names[ME.id]=PROF.name;if(booted)return;booted=true;libBg();init();setTimeout(()=>rSyncLocal(),4000)}
 async function boot(){SB.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")location.replace(HERE);if(ev==="PASSWORD_RECOVERY")newPwView()});
  const {data:{session}}=await SB.auth.getSession();if(RECOVERY&&session){ME=session.user;return newPwView()}
  if(!session)return loginView();ME=session.user;afterLogin()}

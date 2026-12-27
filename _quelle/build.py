@@ -265,6 +265,7 @@ rep(''' defFvLine(d)+\'<p style="white-space:pre-wrap;margin:10px 0">\'''',''' d
 rep('''<span class="tag" style="flex:0">\'+(d.done?"Erledigt":"Offen")+\'</span></div>\'''','''<span class="tag" style="flex:0">\'+(d.aus&&d.aus.t?"Ausgemustert":d.done?"Erledigt":"Offen")+\'</span></div>\'''')
 rep(''' if(d.foto)loadTh("dph",d);etBind(d);''',''' if(d.foto)loadTh("dph",d);etBind(d);if($("#dausm"))$("#dausm").onclick=()=>ausStart(d);if(d.aus&&typeof ausPhotos==="function")ausPhotos(d);''')
 rep(''' if($("#dd"))$("#dd").onclick=()=>!d.done?wsRepair(d):''',''' if($("#dd"))$("#dd").onclick=()=>d.done&&d.aus&&d.aus.t?ausUndo(d):!d.done?wsRepair(d):''')
+exec(open("/home/claude/gh/libpatch.py",encoding="utf-8").read())
 open("/home/claude/gh/index.html","w",encoding="utf-8").write(s)
 json.dump({"name":"TPC Lager","short_name":"TPC Lager","description":"Lager-App von The Power Company","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#114a97","theme_color":"#114a97","lang":"de",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},

@@ -7,6 +7,7 @@ function Q(tab){this.tab=tab;this.f=[];this.op="select";this.cols=null;this.rng=
 Q.prototype.select=function(c){if(this.op==="select")this.op="select";this.cols=c;return this};
 Q.prototype.eq=function(k,v){this.f.push(r=>r[k]===v);return this};
 Q.prototype.in=function(k,v){this.f.push(r=>v.includes(r[k]));return this};
+Q.prototype.gt=function(k,v){this.f.push(r=>r[k]===undefined?false:r[k]>v);return this};
 Q.prototype.order=function(){return this};
 Q.prototype.range=function(a,b){this.rng=[a,b];return this};
 Q.prototype.limit=function(){return this};

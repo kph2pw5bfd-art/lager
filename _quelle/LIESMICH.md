@@ -838,3 +838,11 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.248 – Packschein mit zweizeiliger Tabellen-Kopfzeile
 - pkparse: Tabelle beginnt auch, wenn „Pos.“ und „Anzahl“ in einer Zeile und „Bezeichnung“ in der nächsten stehen (Packschein 20270053 Nachtslalom Flachau wurde abgelehnt: „Keine Positionen gefunden“). Test-Skript tests/pkhead2_t.js.txt (PDF liegt nicht im Repo).
+
+## 1.249 – Schnellerer Start
+- Anlass: errlog 23.–26.12.: 8× „Langsames Laden“ 3,6–5,6 s bei nur 68 Aufträgen. Ursache nicht Datenmenge, sondern Startablauf.
+- `libpatch.py` (letzter Patch in build.py): exceljs, zxing, barcode-detector nicht mehr im Kopf. `libXl()`/`libScan()` (shim.js) laden bei Bedarf, `libBg()` 2 s nach den Aufträgen im Hintergrund. Neue Stellen mit ExcelJS/ZXing/BarcodeDetector müssen vorher `await libXl()` bzw. `await libScan()` aufrufen.
+- DBX: beim ersten SUBSCRIBED kein komplettes `reload()` mehr, sondern `catchUp()` (nur docs mit updated_at seit Öffnen −10 Min.); Wiederverbinden und 5-Min.-Netz laden weiter alles.
+- `afterLogin`: eigenes Profil, alle Profile und die wichtigsten Sammlungen (`DBX.prefetch`) gleichzeitig.
+- Fehler-Melder: „Langsames Laden“ in einer Karte, mit Dauer je Schritt (`TM`/`tmark`). Zählt nicht, wenn die App beim Start im Hintergrund war.
+- Test `tests/start_t.js` (ALT=/pfad/alte index.html zum Vergleich). fakesb.js kann jetzt `.gt`.
