@@ -22,7 +22,8 @@ function auInfo(p){const g=pkProg(p),st=pkState(p),B=abgBal(p),H=pkH(p),kl=!!(H.
  const so=pkSto(p);
  /* 1.238: Endretoure da und jeder fehlende Artikel hat einen Ausgang (verrechnet, verloren, Zählfehler, andere Baustelle, nicht klärbar …) → erledigt wie „Geklärt“ */
  const fmOk=!so&&!kl&&B.hasEnd&&B.fehlt>0&&typeof fmOpenQ==="function"&&B.miss.every(e=>fmOpenQ(p,e)<=0);
- const missShow=!so&&(B.hasEnd||over)&&!kl&&!fmOk&&B.fehlt>0;const done=!!so||kl||fmOk||(B.hasEnd&&!B.fehlt);
+ /* 1.250: Fehlmaterial erst mit Endretoure; davor bei abgelaufener Dispo nur „noch unterwegs“ (outShow) */
+ const missShow=!so&&B.hasEnd&&!kl&&!fmOk&&B.fehlt>0,outShow=!so&&!B.hasEnd&&over&&!kl&&B.fehlt>0;const done=!!so||kl||fmOk||(B.hasEnd&&!B.fehlt);
  const out=B.R.length>0||(g.fin&&auOutDay(p)&&auOutDay(p)<=t0);
  /* 1.161: alles hergerichtet (auch Zusätze) = blau, auch mit Abweichungen; letzter Schritt „Geprüft“ (Sonja, docs abpr) */
  const zAll=(p.zus||[]).every(z=>pkZFin(p,z)),endT=B.R.filter(r=>r.closed&&r.art==="end").reduce((a,r)=>Math.max(a,r.closedT||0),0),pr=typeof ABP!=="undefined"?ABP[p.id]:null,chk=!!(B.hasEnd&&pr&&(pr.t||0)>=endT);
@@ -39,14 +40,14 @@ function auInfo(p){const g=pkProg(p),st=pkState(p),B=abgBal(p),H=pkH(p),kl=!!(H.
  else if(g.d){lab=g.d+" / "+g.n;cls="b"}
  else{lab=st.k==="herr"?"Heute herrichten":"Herrichten "+pkDM(pkHDay(p));cls="g"}
  const zlate=(p.zus||[]).some(z=>!pkZFin(p,z)&&pkZDay(p,z)<t0);const hot=!done&&(missShow||over||late||zlate);
- return{p,g,st,B,kl,so,fmOk,done,over,late,missShow,S,lab,cls,hot,chk}}
+ return{p,g,st,B,kl,so,fmOk,done,over,late,missShow,outShow,S,lab,cls,hot,chk}}
 const auAns=(p,k)=>PLAW.filter(a=>a.pk===p.id&&a.k===k&&a.typ!=="msg");
 const auAnsTxt=a=>{const T={anders:"Ist auf einer anderen Baustelle: "+(a.toEv||"")+(a.toOrd?" ("+a.toOrd+")":""),bau:"Ist noch auf der Baustelle"+(a.bis?", kommt bis "+pkWd(pkFromYmd(a.bis)):""),kunde:"Bleibt beim Kunden",verr:"Dem Kunden verrechnet",zur:"Ist schon zurück – bitte nachzählen",weiss:"Weiß ich nicht / kläre ich",nk:"Kann nicht geklärt werden",msg:"Nachricht"};
  return (T[a.typ]||"")+(a.txt?(a.typ==="msg"?": ":" – ")+"„"+a.txt+"“":"")};
 const auStepL='<div class="aul"><span>Packliste</span><span>Herrichten</span><span>Unterwegs</span><span>Retouren</span><span>Geprüft</span></div>';
 function auCard(I){const p=I.p,mine=auIsMine(p),pills=[];
- if(I.missShow)pills.push(abgTag(I.B.hasEnd?"Endretoure – "+I.B.fehlt+(I.B.fehlt===1?" Stück fehlt":" Stück fehlen"):I.B.fehlt+" Stück noch unterwegs","red"));
- if(I.missShow&&mine&&I.B.miss.some(e=>!auAns(p,e.k).length))pills.push(abgTag("Noch nicht beantwortet","or"));
+ if(I.missShow)pills.push(abgTag("Endretoure – "+I.B.fehlt+(I.B.fehlt===1?" Stück fehlt":" Stück fehlen"),"red"));else if(I.outShow)pills.push(abgTag(I.B.fehlt+" Stück noch unterwegs","or"));
+ if((I.missShow||I.outShow)&&mine&&I.B.miss.some(e=>!auAns(p,e.k).length))pills.push(abgTag("Noch nicht beantwortet","or"));
  if(!I.done)(p.zus||[]).forEach(z=>{if(pkZFin(p,z)||auHerrAll(p,String(z.ps)))return;const d=pkZDay(p,z),late=d<pkDay(Date.now());pills.push(abgTag("Nachlieferung "+(late?"noch nicht hergerichtet":"herrichten "+pkDM(d)),late?"red":"blue"))});
  if(I.g.dev&&!I.done)pills.push(abgTag(I.g.dev+(I.g.dev===1?" Abweichung":" Abweichungen")+" zum Packschein","or"));
  if(I.B.zuviel&&!I.done)pills.push(abgTag(I.B.zuviel+" mehr zurück","grey"));
@@ -108,7 +109,7 @@ function auOpenView(){const p=packs.find(x=>x.id===curAu);if(!p||!can("au_s")){v
  const prA=typeof ABP!=="undefined"?ABP[p.id]:null,doneT=(I.so?te("r","Storniert",(I.so.why?esc(I.so.why)+" · ":"")+fmt(I.so.t).slice(0,6)+" · "+esc(nmA(I.so,"by"))):"")+(I.kl?te("d","Mit Projektleiter geklärt",fmt(H.klar.t).slice(0,6)+" · "+esc(nmA(H.klar,"by"))):"")+(I.chk&&prA?te("d","Geprüft",fmt(prA.t).slice(0,6)+" · "+esc(nmA(prA,"by"))+(prA.note?" – „"+esc(prA.note)+"“":"")):te("","Geprüft",B.hasEnd?"Endretoure da – wartet auf die Prüfung im Lager":"nach der Endretoure prüft das Lager"));/* 1.161 */
  const tl='<section class="card aucd"><b class="ausec">Wie weit ist das Lager?</b><div class="autl">'+te("d","Packliste da",(p.t?fmt(p.t).slice(0,6)+" · ":"")+pkPosN(pkPosAll(p).length)+(fr?", davon "+fr+" mit Fremdmiete":"")+((p.zus||[]).length?" · "+(p.zus.length===1?"1 Zusatz":p.zus.length+" Zusätze"):""))+chgT+herr+zusT+outT+retT+doneT+'</div></section>';
  const ansH=a=>'<div class="auans"><b>'+(a.by===me?'Deine Antwort':esc(nmA(a,"by")))+'</b> · '+fmt(a.t).slice(0,6)+'<br>'+esc(auAnsTxt(a))+(a.read&&a.read.auto?'<small>Für alle erledigt</small>':a.read&&a.read.t?'<small>Gelesen von '+esc(nmA(a.read,"by"))+'</small>':'<small>Noch nicht gelesen</small>')+'</div>';
- const miss=I.missShow||I.fmOk?'<section class="card aucd'+(I.fmOk?'':' red')+'"><b class="ausec'+(I.fmOk?'':' red')+'">Fehlmaterial'+(I.fmOk?' – geklärt ✓':'')+'</b>'+B.miss.map((e,i)=>{const a=auAns(p,e.k)[0];return '<div class="aurow"><b class="auq">'+auQ(e.soll-e.back,auUnit(p,e.k))+'</b><span class="aun">'+esc(e.name)+'</span>'+(act&&!I.fmOk?'<button class="btn ghost s auab" type="button" data-aua="'+i+'">'+(a?'Ändern':'Antworten')+'</button>':'')+'</div>'+(a?ansH(a):'')}).join("")+'</section>':
+ const miss=I.missShow||I.fmOk||I.outShow?'<section class="card aucd'+(I.missShow?' red':'')+'"><b class="ausec'+(I.missShow?' red':'')+'">'+(I.outShow?'Noch unterwegs – Dispo abgelaufen':'Fehlmaterial'+(I.fmOk?' – geklärt ✓':''))+'</b>'+B.miss.map((e,i)=>{const a=auAns(p,e.k)[0];return '<div class="aurow"><b class="auq">'+auQ(e.soll-e.back,auUnit(p,e.k))+'</b><span class="aun">'+esc(e.name)+'</span>'+(act&&!I.fmOk?'<button class="btn ghost s auab" type="button" data-aua="'+i+'">'+(a?'Ändern':'Antworten')+'</button>':'')+'</div>'+(a?ansH(a):'')}).join("")+'</section>':
   '';/* 1.161: „Noch draußen“ entfällt – steht im Material (Jürgen) */
  const more=B.more.length&&!I.done?'<section class="card aucd"><b class="ausec">Mehr zurück als geplant</b>'+B.more.map(e=>'<div class="aurow"><b class="auq m">+'+auQ(e.back-e.soll-e.fr-e.l55,auUnit(p,e.k))+'</b><span class="aun">'+esc(e.name)+'</span></div>').join("")+'</section>':'';
  const M=PLAW.filter(a=>a.pk===p.id&&a.typ==="msg");

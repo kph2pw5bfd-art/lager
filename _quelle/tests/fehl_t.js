@@ -1,0 +1,14 @@
+/* 1.250: Fehlmaterial erst mit Endretoure, nicht bei abgelaufener Dispo */
+const {chromium}=require("playwright");const fs=require("fs");const S=(process.env.SP||"/tmp")+"/";
+const day=864e5,now=Date.now(),J=JSON.stringify,pos=[{p:"1",n:5,u:"Stk",t:"Schuko 20m",a:"1081",f:0}];
+const seed=[{col:"pack",id:"A",data:{ord:"270001",ps:"A",ev:"Markt Nord",pl:"Jürgen Hartmann",db:now-9*day,de:now-2*day,pos,by:"u1",t:now-9*day}},{col:"packh",id:"A",data:{h_1:{ok:true,by:"u1",t:now-9*day},fin:{by:"u1",t:now-9*day}}},
+ {col:"retour",id:"rA",data:{ev:"Markt Nord",ord:"270001",by:"u1",t:now-day,closed:true,art:"teil",closedT:now-day,closedBy:"u1",itemsJson:J({"1081":{nr:"1081",name:"Schuko 20m",q:2}})}}];
+(async()=>{const b=await chromium.launch();let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==undefined?": "+v:""))};const p=await b.newPage({viewport:{width:430,height:900}});const errs=[];p.on("pageerror",e=>errs.push(e.message));
+ const fk=fs.readFileSync(S+"fakesb.js","utf8").replace("const T={docs:[]",()=>"const T={docs:"+J(seed));
+ await p.route("**/*",r=>{const u=r.request().url();if(u.startsWith("https://app.test/"))return r.fulfill({body:fs.readFileSync("/home/claude/gh/index.html"),contentType:"text/html"});if(u.includes("supabase-js"))return r.fulfill({body:fk,contentType:"text/javascript"});return r.fulfill({status:404,body:""})});
+ await p.goto("https://app.test/");await p.waitForTimeout(1500);
+ const st=()=>p.evaluate(()=>{const P=packs[0],I=auInfo(P);curAu=P.id;view="auopen";draw();return{miss:abgMissing().length,over:pkGroups().over.length,lab:I.lab,ms:I.missShow,os:I.outShow,todo:plTodo([I]).map(x=>x.why+": "+x.t),seite:document.querySelector("#app").innerText.replace(/\s+/g," ")}});
+ let a=await st();ok("Dispo abgelaufen, nur Teilretoure: kein Fehlmaterial",a.miss===0&&!a.ms&&!/Fehlmaterial/.test(a.seite),a.seite.slice(0,260));ok("bleibt bei „Dispo abgelaufen“",a.over===1&&a.lab==="Dispo abgelaufen",a.lab);ok("PL sieht „noch unterwegs“ und kann antworten",a.os&&/Dispo abgelaufen: Noch 3 Stk unterwegs/.test(a.todo.join())&&/Noch unterwegs – Dispo abgelaufen/.test(a.seite)&&!!(await p.$("[data-aua]")),a.todo.join());await p.screenshot({path:S+"fehl_a.png"});
+ await p.evaluate(()=>db.doc("retour/rE").set({ev:"Markt Nord",ord:"270001",by:"u1",t:Date.now(),closed:true,art:"end",closedT:Date.now(),closedBy:"u1",itemsJson:JSON.stringify({"1081":{nr:"1081",name:"Schuko 20m",q:1}})}));await p.waitForTimeout(400);
+ a=await st();ok("Endretoure abgeschlossen: 2 Stück Fehlmaterial",a.miss===1&&a.ms&&!a.os&&/Fehlmaterial/.test(a.seite)&&/2 Stück fehlen nach der Endretoure/.test(a.todo.join()),a.lab+" | "+a.todo.join());ok("nicht mehr „Dispo abgelaufen“",a.over===0);
+ ok("keine JS-Fehler",!errs.length,errs.join());console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();

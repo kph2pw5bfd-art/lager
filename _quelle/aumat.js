@@ -38,7 +38,7 @@ function amFilters(R,ph2,endish){const F=[["alle","Alle",R.length],["dev","Abwei
  return F.filter(f=>f[0]==="alle"||f[2]>0)}
 function amPass(e){if(amF==="dev"&&!e.isDev)return false;if(amF==="fr"&&!(e.fr>0))return false;if(amF==="l55"&&!(e.l55>0))return false;if((amF==="out"||amF==="miss")&&!(e.diff<0))return false;if(amF==="back"&&!(e.back>0))return false;
  const q=amQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxNorm(e.name+" "+e.code+" "+e.grp)+" ";return T.every(t=>h.includes(t))}
-function amBody(p,B,I){const R=amRows(p,B),ph2=!!(B.R&&B.R.length),endish=!!(B.hasEnd||(I&&I.over)),F=amFilters(R,ph2,endish);if(!F.some(f=>f[0]===amF))amF="alle";
+function amBody(p,B,I){const R=amRows(p,B),ph2=!!(B.R&&B.R.length),endish=!!B.hasEnd,F=amFilters(R,ph2,endish);if(!F.some(f=>f[0]===amF))amF="alle";
  const L=R.filter(amPass),n=v=>pkNum(v),dash='<span class="q m">–</span>';
  const sum=k=>R.reduce((a,e)=>a+(+e[k]||0),0),raus=sum("raus"),back=R.reduce((a,e)=>a+Math.min(e.back,e.raus),0),devN=R.filter(e=>e.isDev).length,miss=R.reduce((a,e)=>a+(e.diff<0?-e.diff:0),0),more=R.reduce((a,e)=>a+(e.diff>0?e.diff:0),0);
  const kpi=ph2?'<div class="amk"><div><b>'+n(raus)+'</b>raus</div><div><b>'+n(back)+'</b>rein</div><div class="'+(miss?'red':'')+'"><b>'+n(miss)+'</b>'+(endish?'Fehlmaterial':'noch unterwegs')+'</div><div class="'+(more?'or':'')+'"><b>'+n(more)+'</b>zu viel</div></div>'

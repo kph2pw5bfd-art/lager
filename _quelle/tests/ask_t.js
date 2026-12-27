@@ -28,7 +28,7 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  await p.click("#abgask");await p.waitForTimeout(200);await p.click("#jvmc");await p.waitForTimeout(500);await p.evaluate(()=>{document.querySelectorAll(".ov").forEach(o=>o.remove());draw()});await p.waitForTimeout(300);
  t=await p.textContent(".asknote");ok("2× nachgefragt",/2× nachgefragt/.test(t),t);
  await p.evaluate(()=>{view="jarvis";jvTab="miss";draw()});await p.waitForTimeout(400);
- t=await p.textContent("#app");ok("Fehlmaterial-Reiter: Schild",/nachgefragt \d/.test(t));
+ t=await p.textContent("#app");ok("Fehlmaterial → Zuordnen-Fenster: Schild (1.247)",await p.evaluate(()=>{const g=abgMissing()[0];fmZuDlg(g.k);const x=/nachgefragt \d/.test([...document.querySelectorAll(".ov")].pop().textContent);document.querySelector("#fmzx").click();return x}));
  await p.evaluate(()=>{curAuf="o:260125701";view="auftr";draw()});await p.waitForTimeout(400);
  ok("Auftrags-Seite: Verlauf",/Nachfrage an Didi M/.test(await p.textContent("#app")));
  /* 1.213: Dispo abgelaufen ohne Retourschein */

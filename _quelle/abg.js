@@ -58,8 +58,8 @@ function abgMoreElse(B0,e){const out=[];packs.forEach(p=>{if(p.id===B0.id)return
 /* ---------- Listen über alle Aufträge ---------- */
 function abgAllMore(){const out=[];packs.forEach(p=>{const B=abgBal(p);B.more.forEach(e=>{const q=e.back-e.soll-e.fr-e.l55;const last=B.R.slice().sort((a,b)=>(b.modT||b.closedT||b.t||0)-(a.modT||a.closedT||a.t||0))[0];out.push({p,e,q,last})})});
  return out.sort((a,b)=>((b.last&&(b.last.closedT||b.last.modT||b.last.t))||0)-((a.last&&(a.last.closedT||a.last.modT||a.last.t))||0))}
-function abgMissing(){/* Aufträge mit Endretoure oder abgelaufener Dispo, nicht geklärt; pro Artikel zusammengezählt */
- const G={};packs.forEach(p=>{const kl=(packh[p.id]||{}).klar;if(kl&&kl.t||pkSto(p))return;const st=pkState(p).k,B=abgBal(p);if(!(B.hasEnd||st==="over"))return;
+function abgMissing(){/* 1.250: nur Aufträge mit abgeschlossener Endretoure (nicht mehr bei abgelaufener Dispo), nicht geklärt; pro Artikel zusammengezählt */
+ const G={};packs.forEach(p=>{const kl=(packh[p.id]||{}).klar;if(kl&&kl.t||pkSto(p))return;const st=pkState(p).k,B=abgBal(p);if(!B.hasEnd)return;
   B.miss.forEach(e=>{const f=typeof fmOpenQ==="function"?fmOpenQ(p,e):e.soll-e.back;if(f<=0)return;const g=G[e.k]=G[e.k]||{k:e.k,name:e.name,n:0,at:[]};g.n+=f;g.at.push({p,f,over:st==="over",end:B.hasEnd})})});
  return Object.values(G).map(g=>{g.at.sort((a,b)=>(b.over-a.over)||b.f-a.f);g.hint=null;
   for(const a of g.at){const m=abgMoreElse(a.p,{k:g.k});if(m.length){g.hint={from:m[0].p,q:m[0].q};break}}return g}).sort((a,b)=>b.n-a.n)}
@@ -283,7 +283,7 @@ function abgPrStrip(){if(!can("abg_p"))return"";const L=abgToCheck();
  if(!L.length)return '<button class="abgstrip abgnone" type="button" id="abgstrip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span><b>Nichts zu prüfen</b> · Geprüfte Aufträge ansehen</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';const nm=L.slice(0,2).map(x=>x.p?x.p.ev||x.p.ord:x.r.ev).join(", ")+(L.length>2?" …":"");
  return '<button class="abgstrip hot" type="button" id="abgstrip"><span class="abgcnt">'+L.length+'</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span><b>'+(L.length===1?"1 Auftrag":L.length+" Aufträge")+' zu prüfen</b> · '+esc(nm)+'</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>'}
 function abgMissTab(){const G=abgMissing(),Z=abgAllMore().length;
- return{h:"Fehlmaterial",e:"Es fehlt nichts. Gezählt werden Aufträge mit Endretoure oder abgelaufener Dispo.",
+ return{h:"Fehlmaterial",e:"Es fehlt nichts. Gezählt werden nur Aufträge mit abgeschlossener Endretoure.",
   /* 1.247: nur Artikel + Knopf „Zuordnen“ → Fenster mit allen Baustellen, wo es fehlt */
   L:G.map(g=>'<div class="jvln fmzrow"><span class="jvlt"><b>'+esc(g.name)+'</b><button class="btn s fmzbtn" type="button" data-fmzu="'+esc(g.k)+'">Zuordnen'+(g.at.length>1?' · '+g.at.length+' Baustellen':'')+'</button></span><span class="jvlr warn">'+g.n+(g.n===1?' fehlt':' fehlen')+'</span></div>'),
   foot:Z?'<button class="jvln abgzvl" type="button" data-abgzv="1"><span class="jvlt"><b>Zu viel zurück: '+Z+' offen zum Klären</b></span><span class="jvlr">›</span></button>':""}}

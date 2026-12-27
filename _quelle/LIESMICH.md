@@ -846,3 +846,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - `afterLogin`: eigenes Profil, alle Profile und die wichtigsten Sammlungen (`DBX.prefetch`) gleichzeitig.
 - Fehler-Melder: „Langsames Laden“ in einer Karte, mit Dauer je Schritt (`TM`/`tmark`). Zählt nicht, wenn die App beim Start im Hintergrund war.
 - Test `tests/start_t.js` (ALT=/pfad/alte index.html zum Vergleich). fakesb.js kann jetzt `.gt`.
+
+## 1.250 – Fehlmaterial erst mit abgeschlossener Endretoure
+- Wunsch Jürgen 27.12.: nicht mehr schon bei abgelaufener Dispo. `abgMissing()` (Reiter, Zuordnen, Wochenbericht „Noch offen“) und `auInfo().missShow` nur noch mit `B.hasEnd`.
+- Dispo abgelaufen ohne Endretoure: neues `auInfo().outShow` → „noch unterwegs“ (Meine Aufträge, PL „Zu erledigen“; PL kann weiter pro Artikel antworten). Auftrags-Seite, Material-Filter und Nachfrage-Text sprechen dann nicht mehr von Fehlmaterial.
+- Test `tests/fehl_t.js`.
