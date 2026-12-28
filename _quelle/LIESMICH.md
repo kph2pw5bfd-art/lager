@@ -856,3 +856,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - `aupl.js`, View „aupl“: Karte je Projektleiter (Anzahl, Dispo abgelaufen, Fehlmaterial, nicht hergerichtet, kommt noch), aufklappbar, Klick öffnet den Auftrag. PDF `aplPdf()` (Übersicht + Liste je Projektleiter). Recht au_s.
 - „Laufend“ = `auInfo().done===false`, gleiche Zahl wie „Meine Aufträge – Laufend“.
 - Einstieg: Knopf in „Meine Aufträge“ (#aplgo) und Zeile in „Berichte und Listen“ (#jvapl). Test `tests/aupl_t.js` (SEED= für echte Daten).
+
+## 1.252 – Startbild ohne Hexe
+- splashpatch.py: Silhouette und Flug-Animation entfernt; Logo-Zoom und Schnee/Silvester bleiben.
