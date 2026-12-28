@@ -851,3 +851,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Wunsch Jürgen 27.12.: nicht mehr schon bei abgelaufener Dispo. `abgMissing()` (Reiter, Zuordnen, Wochenbericht „Noch offen“) und `auInfo().missShow` nur noch mit `B.hasEnd`.
 - Dispo abgelaufen ohne Endretoure: neues `auInfo().outShow` → „noch unterwegs“ (Meine Aufträge, PL „Zu erledigen“; PL kann weiter pro Artikel antworten). Auftrags-Seite, Material-Filter und Nachfrage-Text sprechen dann nicht mehr von Fehlmaterial.
 - Test `tests/fehl_t.js`.
+
+## 1.251 – Aufträge nach Projektleiter (Chef-Wunsch)
+- `aupl.js`, View „aupl“: Karte je Projektleiter (Anzahl, Dispo abgelaufen, Fehlmaterial, nicht hergerichtet, kommt noch), aufklappbar, Klick öffnet den Auftrag. PDF `aplPdf()` (Übersicht + Liste je Projektleiter). Recht au_s.
+- „Laufend“ = `auInfo().done===false`, gleiche Zahl wie „Meine Aufträge – Laufend“.
+- Einstieg: Knopf in „Meine Aufträge“ (#aplgo) und Zeile in „Berichte und Listen“ (#jvapl). Test `tests/aupl_t.js` (SEED= für echte Daten).
