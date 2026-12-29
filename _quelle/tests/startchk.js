@@ -1,0 +1,4 @@
+const {chromium}=require("playwright");const fs=require("fs");
+(async()=>{const b=await chromium.launch();const p=await b.newPage();let bad=0;p.on("pageerror",e=>{bad++;console.log("ERR",e.message)});const fk=fs.readFileSync("/tmp/sp/fakesb.js","utf8");
+ await p.route("**/*",r=>{const u=r.request().url();if(u.startsWith("https://app.test/"))return r.fulfill({body:fs.readFileSync("/home/claude/gh/index.html"),contentType:"text/html"});if(u.includes("supabase-js"))return r.fulfill({body:fk,contentType:"text/javascript"});return r.fulfill({status:404,body:""})});
+ await p.goto("https://app.test/");await p.waitForTimeout(1800);const s=await p.evaluate(()=>APPV+" me="+me+" TM="+JSON.stringify(TM)+" "+document.querySelector("#app").innerText.length);console.log(s,bad?"START KAPUTT":"start-ok");await b.close();process.exit(bad?1:0)})();
