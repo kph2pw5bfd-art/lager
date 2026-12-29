@@ -557,7 +557,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.254";
+<script>const APPV="1.255";
 /* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
 const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
 /* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */
@@ -3560,7 +3560,7 @@ function auCard(I){const p=I.p,mine=auIsMine(p),pills=[];
   '<span class="aus">'+I.S.map(s=>'<i class="'+s.c+'"></i>').join("")+'</span>'+auStepL+(pills.length?'<span class="aupills">'+pills.join("")+'</span>':'')+'</button>'}
 function auList(){const t0=pkDay(Date.now()),q=jvNorm(auq);
  const A=packs.map(auInfo).filter(I=>(auf==="alle"||(auf==="done")===I.done)&&(!q||jvNorm((I.p.ev||"")+" "+(I.p.ord||"")+" "+(I.p.pl||"")).includes(q)));
- const srt=(a,b)=>(b.hot-a.hot)||(auf==="done"?(b.p.de||0)-(a.p.de||0):(a.done-b.done)||((pkHDay(a.p)||a.p.db||0)-(pkHDay(b.p)||b.p.db||0)));
+ const srt=(a,b)=>(b.hot-a.hot)||(auf==="done"?(b.p.de||0)-(a.p.de||0):(a.done-b.done)||(a.done?(b.p.de||0)-(a.p.de||0):a.hot?(pkHDay(a.p)||a.p.db||0)-(pkHDay(b.p)||b.p.db||0):(b.p.t||0)-(a.p.t||0)));/* 1.255 (Jürgen 29.12.): nach den Roten der zuletzt angelegte Auftrag oben */
  return{mine:A.filter(I=>auIsMine(I.p)).sort(srt),rest:A.filter(I=>!auIsMine(I.p)).sort(srt)}}
 function auView(){if(!can("au_s")){view="start";return startView()}$("#t").textContent="Meine Aufträge";const L=auList(),nm0=shortName(auMyName());
  const empty=auf==="done"?"Keine erledigten Aufträge.":auf==="lauf"?"Keine laufenden Aufträge.":"Noch keine Aufträge.";

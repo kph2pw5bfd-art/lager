@@ -57,7 +57,7 @@ function auCard(I){const p=I.p,mine=auIsMine(p),pills=[];
   '<span class="aus">'+I.S.map(s=>'<i class="'+s.c+'"></i>').join("")+'</span>'+auStepL+(pills.length?'<span class="aupills">'+pills.join("")+'</span>':'')+'</button>'}
 function auList(){const t0=pkDay(Date.now()),q=jvNorm(auq);
  const A=packs.map(auInfo).filter(I=>(auf==="alle"||(auf==="done")===I.done)&&(!q||jvNorm((I.p.ev||"")+" "+(I.p.ord||"")+" "+(I.p.pl||"")).includes(q)));
- const srt=(a,b)=>(b.hot-a.hot)||(auf==="done"?(b.p.de||0)-(a.p.de||0):(a.done-b.done)||((pkHDay(a.p)||a.p.db||0)-(pkHDay(b.p)||b.p.db||0)));
+ const srt=(a,b)=>(b.hot-a.hot)||(auf==="done"?(b.p.de||0)-(a.p.de||0):(a.done-b.done)||(a.done?(b.p.de||0)-(a.p.de||0):a.hot?(pkHDay(a.p)||a.p.db||0)-(pkHDay(b.p)||b.p.db||0):(b.p.t||0)-(a.p.t||0)));/* 1.255 (Jürgen 29.12.): nach den Roten der zuletzt angelegte Auftrag oben */
  return{mine:A.filter(I=>auIsMine(I.p)).sort(srt),rest:A.filter(I=>!auIsMine(I.p)).sort(srt)}}
 function auView(){if(!can("au_s")){view="start";return startView()}$("#t").textContent="Meine Aufträge";const L=auList(),nm0=shortName(auMyName());
  const empty=auf==="done"?"Keine erledigten Aufträge.":auf==="lauf"?"Keine laufenden Aufträge.":"Noch keine Aufträge.";

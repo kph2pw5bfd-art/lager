@@ -870,3 +870,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - **Defekte im Retourschein** (`dxRetFor`, `dxRetExtra`, `dxRetAll`): auch über „Defekt melden“ gemeldete, nur bei dem Retourschein, der beim Melden offen war (war keiner offen: beim nächsten danach). Zuordnung über Auftragsnummer, ohne Nummer über exakt gleichen, eindeutigen Veranstaltungsnamen. + und − im Zahlenfeld betreffen weiter nur die beim Zählen gemeldeten.
 - **Blatt „Defekte“** kommt immer, Offene als „Noch in Reparatur“; Fotos im Blatt, nicht einzeln in der Mail.
 - Test: `such_t.js`; angepasst: extra_t, zx_t, pv_t, defx_t, defauf_t.
+
+## 1.255 – Meine Aufträge: Neueste oben
+- `auList`: zuerst rote (Fehlmaterial, Dispo abgelaufen, verspätet; ältester Herrichttag oben), danach laufende nach Anlegedatum `p.t`, neuester oben; Erledigte nach Dispo-Ende, neuester oben.
