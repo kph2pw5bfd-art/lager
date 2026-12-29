@@ -557,7 +557,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.253";
+<script>const APPV="1.254";
 /* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
 const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
 /* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */
@@ -1245,7 +1245,7 @@ function artList2(){$("#t").textContent="Artikelliste";
  $("#alq").oninput=e=>{alq=e.target.value;alBody()};$("#aladd").onclick=()=>alEdit(null);alBody()}
 function alBody(){const box=$("#albody");if(!box)return;const q=alq.trim().toLowerCase();
  if(!rkat.length){box.innerHTML='<div class="card mute">Noch keine Artikelliste importiert. Bitte unter App-Verwaltung → „Artikelliste importieren“ die Excel-Datei hochladen.</div>';return}
- const L=rkat.filter(a=>!q||[a.name,a.nr,a.g,a.u].join(" ").toLowerCase().includes(q)).slice().sort((a,b)=>alRow(a)-alRow(b)||String(a.name).localeCompare(b.name,"de",{numeric:true}));
+ const L=rkat.filter(a=>!q||aqScore(q,[a.name,a.g,a.u].join(" "),a.nr)>0).slice().sort((a,b)=>alRow(a)-alRow(b)||String(a.name).localeCompare(b.name,"de",{numeric:true}));
  const scanOnly=[];
  const groups=[];L.forEach(a=>{let g=groups.find(x=>x.g===a.g);if(!g)groups.push(g={g:a.g,subs:[]});let u=g.subs.find(x=>x.u===(a.u||""));if(!u)g.subs.push(u={u:a.u||"",items:[]});u.items.push(a)});
  const row=a=>'<button class="alrow" data-ak="'+esc(a._k)+'"><span class="nr">'+esc(a.nr&&!/^X\d+_*$/.test(a.nr)?a.nr:"–")+'</span><span class="nm">'+esc(a.name)+'</span><span class="tg">'+(a.id?'<span>ID</span>':'')+(a.zub?'<span>Zub.</span>':'')+(a.l55?'<span class="l55">L55</span>':'')+'<span class="'+["ca","","cc"][alCat(a)]+'">'+"ABC"[alCat(a)]+'</span></span></button>';
@@ -1674,7 +1674,8 @@ function pkField(p,key,rows0){const z=key==="main"?null:pkZOf(p,key.slice(1)),ps
  const g=z?pkZProg(p,ps):pkProg(p),fin=z?!!pkZFin(p,z):!!(g.fin),fo=z?pkZFin(p,z):pkH(p).fin,day=z?pkZDay(p,z):(pkSto(p)?(p.db?pkDay(p.db):0):pkHDay(p));
  const mine=rows0.filter(r=>(r.z||null)===ps),nPos=mine.filter(r=>!r.l55).length,filt=pkFS.filt[key]||"alle",open=!!(pkFS.open[key]||window.PK_FOPEN);
  const left=g.n&&g.d>=g.n?pkFTile('hergerichtet<small>'+g.d+' / '+g.n+'</small>','ok'):g.d>0?pkFTile('teilweise hergerichtet<small>'+g.d+' / '+g.n+'</small>','part'):pkFTile('nicht hergerichtet<small>0 / '+g.n+'</small>','bad');
- const mid=g.dev?pkFTile('mit '+g.dev+(g.dev===1?' Abweichung':' Abweichungen'),'part'):pkFTile('ohne Abweichung',g.n&&g.d>=g.n?'ok':'neu');
+ const dv=g.dev-(typeof pkXz==="function"?pkXz(p,ps).length:0);/* 1.254: Zusätzliches steht im eigenen Block */
+ const mid=dv>0?pkFTile('mit '+dv+(dv===1?' Abweichung':' Abweichungen'),'part'):pkFTile('ohne Abweichung',g.n&&g.d>=g.n?'ok':'neu');
  const right=fin?pkFTile('✓ abgeschlossen','ok'):pkFTile('noch nicht abgeschlossen','neu');
  const late=!fin&&!pkSto(p)&&day<pkDay(Date.now());const pct=g.n?Math.round(g.d*100/g.n):0;
  let h='<section class="pkf '+(z?'zus':'main')+(open?' open':'')+'" data-pkf="'+esc(key)+'"><div class="pkfh"><button type="button" class="pkft0" data-pkfk="'+esc(key)+'" aria-expanded="'+open+'"><b>'+(z?'<span class="pkzb">ZUSATZ</span>':'')+'Packschein '+esc((z?z.ps:p.ps)||"–")+'</b>'+
@@ -1705,10 +1706,10 @@ function pkHeadMenu(p){const H=pkH(p),fin=!!(H.fin&&H.fin.t),kl=H.klar&&H.klar.t
   can("pk_l")&&{l:"Packliste löschen",red:true,id:"pkdel",fn:()=>ask("Packliste „"+(p.ev||p.ord)+"“ wirklich löschen?",async()=>{try{if(typeof mfDelAll==="function")await mfDelAll(p);await db.doc("pack/"+p.id).delete();if(packh[p.id])await db.doc("packh/"+p.id).delete().catch(()=>{});view="pack";hist=hist.filter(v=>v!=="packopen");draw();toast("Packliste gelöscht",1)}catch(e){errBox("Löschen fehlgeschlagen.")}})}])}
 function pkFieldMenu(p,key){if(key==="main"){const fin=!!(pkH(p).fin&&pkH(p).fin.t);
   return pkMenu("Packschein "+esc(p.ps||""),[fin?{l:"Packschein öffnen",id:"pkreo",fn:()=>ask("Herrichten wieder öffnen?",()=>pkHSet(p,{fin:null}))}:{l:"Packschein abschließen",id:"pkfin",fn:()=>pkFinish(p)},
-   !fin&&typeof pkXDlg==="function"&&{l:"Material hinzufügen",id:"pkxadd",fn:()=>pkXDlg(p,null,null,null)},{l:"Info an Projektleiter",fn:()=>pkMail(p)}])}
+   {l:"Info an Projektleiter",fn:()=>pkMail(p)}])}
  const ps=key.slice(1),z=pkZOf(p,ps);if(!z)return;const fin=!!pkZFin(p,z);
  pkMenu('<span class="pkzb">ZUSATZ</span>Packschein '+esc(ps),[fin?{l:"Packschein öffnen",a:'data-pkzr="'+esc(ps)+'"',fn:()=>pkZReopen(p,ps)}:{l:"Packschein abschließen",a:'data-pkzf="'+esc(ps)+'"',fn:()=>pkZFinish(p,ps)},
-  !fin&&typeof pkXDlg==="function"&&{l:"Material hinzufügen",a:'data-pkxadd="'+esc(ps)+'"',fn:()=>pkXDlg(p,null,null,ps)},!fin&&{l:"Herrichten verschieben",a:'data-pkzmv="'+esc(ps)+'"',fn:()=>pkZMove(p,ps)},can("pk_b")&&{l:"Info zum Herrichten hinzufügen",a:'data-pkzhi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkHiDlg(p,null,ps)},z.v&&{l:"Info an Projektleiter",a:'data-pkzi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkMail(p,ps)},
+  !fin&&{l:"Herrichten verschieben",a:'data-pkzmv="'+esc(ps)+'"',fn:()=>pkZMove(p,ps)},can("pk_b")&&{l:"Info zum Herrichten hinzufügen",a:'data-pkzhi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkHiDlg(p,null,ps)},z.v&&{l:"Info an Projektleiter",a:'data-pkzi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkMail(p,ps)},
   can("pk_l")&&{l:"Zusatz entfernen",a:'data-pkzx="'+esc(ps)+'"',red:true,fn:()=>ask("Zusatz-Packschein "+ps+" wirklich entfernen?",async()=>{try{if(typeof mfDel==="function")await mfDel(p,ps);const rest=(p.zus||[]).filter(q=>String(q.ps)!==ps);await db.doc("pack/"+p.id).update({zus:rest});if(!rest.length&&(packh[p.id]||{}).reo)await pkHSet(p,{reo:null});toast("Zusatz entfernt",1)}catch(e){errBox("Entfernen fehlgeschlagen. Hast du das Recht dazu?")}})}])}
 function pkRetBtn(p){const R=pkRets(p);if(!R.length)return can("ret_b")?pkNewRet(p):errBox("Noch kein Retourschein – du hast kein Recht, einen anzulegen.");
  if(R.length===1&&!can("ret_b")){curRet=R[0].id;return go("retopen")}
@@ -1732,7 +1733,7 @@ function packOpenView(){const p=packs.find(x=>x.id===curPack);if(!p){view="pack"
  const IT=pkItems(p),rows0=pkSortIdx(p).map(i=>{const x=IT[i].x,h=H[K[i]],st=pkPS(x,h),l55=pkL55(x,h);return{x,i,h,st,z:IT[i].z,l55,dev:!l55&&pkDevRow(x,h,st)}});
  if(pkScanHl){const it=IT[pkScanHl.i];if(it)pkFS.open[it.z?"z"+it.z:"main"]=true}
  const head=pkHeadHtml(p),acts=pkActsHtml(p,R);
- $("#app").innerHTML=head+acts+pkHiBox(p)+pkField(p,"main",rows0)+(p.zus||[]).map(z=>pkField(p,"z"+z.ps,rows0)).join("")+(typeof abgPkCard==="function"?abgPkCard(p):'')+(typeof pkChgCard==="function"?pkChgCard(p):'');
+ $("#app").innerHTML=head+acts+pkHiBox(p)+pkField(p,"main",rows0)+(p.zus||[]).map(z=>pkField(p,"z"+z.ps,rows0)).join("")+(typeof nipHtml==="function"?nipHtml(p):'')+(typeof abgPkCard==="function"?abgPkCard(p):'')+(typeof pkChgCard==="function"?pkChgCard(p):'');
  pkHeadBind(p);
  if(typeof mfBind==="function")mfBind(true);
  document.querySelectorAll("[data-pkfk]").forEach(b=>b.onclick=()=>{const k=b.dataset.pkfk;pkFS.open[k]=!(pkFS.open[k]||window.PK_FOPEN);if(window.PK_FOPEN&&!pkFS.open[k])window.PK_FOPEN=false;packOpenView()});
@@ -1833,7 +1834,7 @@ function pkEdit(P,i,opt){opt=opt||{};const x=pkPosAll(P)[i],k=pkKeys(P)[i],h=pkH
  g("pem").onclick=()=>{qi.value=String(Math.max(0,(qv()===null?need():qv())-1))};g("pep").onclick=()=>{qi.value=String((qv()===null?0:qv())+1)};g("pea").onclick=()=>{qi.value=String(need())};
  const K=(typeof rkat!=="undefined"&&Array.isArray(rkat))?rkat:[];
  g("peat").oninput=()=>{pick=null;const t=g("peat").value.trim().toLowerCase();if(t.length<2){g("peres").innerHTML="";return}
-  const L=K.filter(a=>String(a.name||"").toLowerCase().includes(t)||String(a.nr||"").toLowerCase().startsWith(t)).slice(0,6);
+  const L=aqFind(t,K).slice(0,8);
   g("peres").innerHTML=L.map((a,j)=>'<button type="button" data-ar="'+j+'"><b>'+esc(a.name)+'</b> <small>'+esc(a.nr||"")+(a.g?' · '+esc(a.g):'')+'</small></button>').join("");
   g("peres").querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{const a=L[+b.dataset.ar];pick={t:a.name,a:a.nr||""};g("peat").value=a.name;g("peres").innerHTML=""})};
  g("peadd").onclick=()=>{const n=parseFloat(String(g("pean").value).replace(",","."))||0,t=g("peat").value.trim();if(!n||!t)return toast("Bitte Anzahl und Artikel angeben.");
@@ -2305,6 +2306,8 @@ const jvKatToks=a=>jvATok(a.name+" "+(a.u||"")+" "+(a.g||""));
 function jvAOfKat(a){const c=artCode(a.nr);return{code:c,toks:jvATok(a.name).filter(w=>!/^\d{1,2}$/.test(w)),label:a.name,kat:a}}
 /* liefert {A} (eindeutig), {list:[…]} (mehrere) oder null (nichts) */
 function jvArtFind(q){const raw=jvATok(q).filter(w=>!JV_ASTOP.has(w));
+ /* 1.254: „63 25“ ohne Einheiten → Artikel mit beiden Zahlen */
+ if(raw.filter(w=>/^\d{1,3}$/.test(w)&&+w>=5).length>=2){const V=jvVocab(),w=raw.filter(x=>/\d/.test(x)||jvTokHit(x,V)),K=rKat().filter(a=>aqScore(w.join(" ")+" ",a.name+" "+(a.g||"")+" "+(a.u||""),"")>=w.length*2);if(K.length)return K.length===1?{A:jvAOfKat(K[0])}:{list:K.map(jvAOfKat)}}
  const num=raw.find(w=>/^\d{3,6}$/.test(w));
  if(num){const c=artCode(num),k=rKat().find(a=>artCode(a.nr)===c);return{A:k?jvAOfKat(k):{code:c,toks:[],label:"Artikel "+c}}}
  const toks=raw.filter(w=>!/^\d{1,2}$/.test(w));if(!toks.length)return null;
@@ -2791,7 +2794,7 @@ function abgBal(p,ov){if(p&&p.art==="verl"&&pkRoot(p)!==p)return{p,L:[],R:[],mis
   add(artCode(x.a),pkName(x),!!o.z,(st.s==="open"?own:h&&h.ok?own:Math.min(own,+st.q||0))+pkOver(x,h,st),f);
   if(st.s!=="open")(st.alt||[]).forEach(a=>{const k=pkKat({a:a.a});add(artCode(a.a),k?k.name:a.t,!!o.z,+a.n||0,0)})});
  const R=pkRets(p);
- if(typeof pkX==="function")pkX(p).forEach(e=>add(artCode(e.a),pkXName(e),false,+e.n||0,0));
+ if(typeof pkX==="function")pkX(p).forEach(e=>{const c=artCode(e.a),nm=pkXName(e);add(c,nm,false,+e.n||0,0);const m=get(abgKey(c,nm),c,nm);m.x=(m.x||0)+(+e.n||0);if(e.why)(m.xw=m.xw||[]).push(e.why)});/* 1.254: x = davon nicht im Packschein */
  /* 1.226: manuell gezählter Artikel ohne Nummer, der in der Packliste MIT Nummer steht (nicht in der Artikelliste) → gleicher Eintrag (gleicher Name) */
  const nmK=(c,nm)=>{if(c)return abgKey(c,nm);const n=String(nm||"").trim().toLowerCase();const e=n&&Object.values(M).find(x=>x.code&&String(x.name||"").trim().toLowerCase()===n);return e?e.k:abgKey(c,nm)};
  const addB=i=>{const c=artCode(i.nr);if(i.g==="Zubehör"&&!abgInPk(M,c,i.name))return;const k=nmK(c,i.name),e=M[k]||get(k,c,i.name);e.back0+=+i.q||0};
@@ -3016,12 +3019,12 @@ async function abgXlMake(p){await libXl();if(!window.ExcelJS)throw new Error("Ex
  rw++;const hd0=rw,hr=ws.getRow(rw);hr.values=["Artikelnr.","Artikel","Ausgang","Retour","Differenz","Bemerkung"];hr.height=22;hr.eachCell(x=>{x.fill=fill(NAVY);x.font={bold:true,color:{argb:"FFFFFFFF"}};x.alignment={horizontal:"center",vertical:"middle"};x.border=bx});
  const ord=e=>e.soll>e.back?0:e.back>e.soll+e.fr+e.l55?1:2;let sa=0,sb=0;
  B.L.slice().sort((a,b)=>ord(a)-ord(b)||String(a.name).localeCompare(String(b.name),"de")).forEach((e,i)=>{const f=e.soll-e.back,z=e.back-e.soll-e.fr-e.l55,bm=[];
-  if(e.nach)bm.push("inkl. "+pkNum(e.nach)+" Nachlieferung");if(e.l55)bm.push(pkNum(e.l55)+" über Lager 55 (zählen nicht)");if(e.via55)bm.push(e.via55+" kam über uns statt Lager 55 zurück");if(e.fr)bm.push(pkNum(e.fr)+" Fremdmiete (zählen nicht)");
+  if(e.x)bm.push((e.x<e.soll?"davon ":"")+nipTx(e.x)+(e.xw?" – Grund: "+e.xw.join(", "):""));if(e.nach)bm.push("inkl. "+pkNum(e.nach)+" Nachlieferung");if(e.l55)bm.push(pkNum(e.l55)+" über Lager 55 (zählen nicht)");if(e.via55)bm.push(e.via55+" kam über uns statt Lager 55 zurück");if(e.fr)bm.push(pkNum(e.fr)+" Fremdmiete (zählen nicht)");
   /* 1.232: keine Vorschläge mehr in der Bemerkung (Excel geht an den Projektleiter) */
   if(e.zin)bm.push(e.zin+" von anderem Auftrag zugeordnet");if(e.zout)bm.push(e.zout+" an anderen Auftrag zugeordnet");
   rw++;const row=ws.getRow(rw);row.values=[e.code||"",e.name,e.soll,e.back,f>0?-f:z>0?z:0,bm.join(" · ")];sa+=e.soll;sb+=e.back;
   const zf=i%2?fill("FFF6F8FB"):null;for(let n=1;n<=6;n++){const c=row.getCell(n);c.border=bx;c.alignment={horizontal:n>=3&&n<=5?"center":"left",vertical:"middle",wrapText:n===6};if(zf)c.fill=zf}
-  row.getCell(2).font={bold:true};row.getCell(5).numFmt='+0;-0;0';row.getCell(5).font={bold:true,color:{argb:f>0?"FFC0392B":z>0?"FFE67E22":"FF1F2A33"}}});
+  row.getCell(2).font={bold:true};if(e.x)row.getCell(6).font={bold:true,color:{argb:"FF8A4300"}};row.getCell(5).numFmt='+0;-0;0';row.getCell(5).font={bold:true,color:{argb:f>0?"FFC0392B":z>0?"FFE67E22":"FF1F2A33"}}});
  const last=rw;rw++;const tr=ws.getRow(rw);tr.values=["","Gesamt",sa,sb,(B.fehlt?"−"+B.fehlt:"0")+(B.zuviel?" / +"+B.zuviel:""),(B.fehlt?B.fehlt+" fehlen":"nichts fehlt")+(B.zuviel?" · "+B.zuviel+" zu viel":"")];
  for(let n=1;n<=6;n++){const c=tr.getCell(n);c.border=bx;c.font={bold:true};c.fill=fill("FFEEF3FA");c.alignment={horizontal:n>=3&&n<=5?"center":"left"}}
  if(last>hd0)try{const a="E"+(hd0+1);ws.addConditionalFormatting({ref:a+":E"+last,rules:[{type:"expression",priority:1,formulae:["AND(ISNUMBER("+a+"),"+a+"<0)"],style:{font:{bold:true,color:{argb:"FFC0392B"}}}},{type:"expression",priority:2,formulae:["AND(ISNUMBER("+a+"),"+a+">0)"],style:{font:{bold:true,color:{argb:"FFE67E22"}}}}]})}catch(e){console.warn(e)}
@@ -3034,7 +3037,7 @@ async function abgXlMake(p){await libXl();if(!window.ExcelJS)throw new Error("Ex
  ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push([z.t,(z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"?"):"Zugeordnet von "+(o?o.ev||o.ord:"?"))+(z.undone?" – rückgängig gemacht ("+nmA(z.undone,"by")+", "+fmt(z.undone.t)+")":""),z.name,z.undone?0:(z.from===p.id?+z.q:-z.q),nmA(z,"by")])});
  ev.sort((a,b)=>(a[0]||0)-(b[0]||0)).forEach((e,i)=>{const r=wv.addRow([fmt(e[0]),e[1],e[2],e[3]>0?"↑ "+e[3]:"↓ "+(-e[3]),e[4]]);r.eachCell({includeEmpty:true},(c,n)=>{c.border=bd;if(i%2)c.fill=fill("FFF6F8FB");if(n===4)c.alignment={horizontal:"center"}})});
  /* 1.233: Blatt „Zu viel – Zuordnungen“ entfällt (Excel geht an den Projektleiter) */
- try{if(typeof dfaXlAdd==="function")await dfaXlAdd(wb,dfaDefs(p,null))}catch(e){console.warn(e)}/* 1.190: Blatt „Defekte“, wenn alle erledigt */
+ try{if(typeof dfaXlAdd==="function")await dfaXlAdd(wb,dfaDefs(p,null))}catch(e){console.warn(e)}/* 1.190/1.254: Blatt „Defekte“, sobald es welche gibt */
  const buf=await wb.xlsx.writeBuffer(),fn="Abgleich_"+String(p.ev||p.ord||"Auftrag").replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date().toISOString().slice(0,10)+".xlsx";
  const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";return{fn,blob:new Blob([buf],{type:XT}),XT,B}}
 async function abgXl(p){const dl=await claude.use("downloads");if(!dl)return toast("Speichern ist hier nicht verfügbar.");try{const x=await abgXlMake(p);await dl.save({filename:x.fn,data:x.blob})}catch(e){if(e&&(e.code==="declined"||e.name==="AbortError"))return;console.error(e);toast("Excel konnte nicht erstellt werden.")}}
@@ -3933,12 +3936,13 @@ function pkDrDlg(P){const mob=wbMobile(),fn=pkDrFn(P),o=document.createElement("
 const pkX=P=>{const H=pkH(P);return Object.keys(H).filter(k=>/^x_/.test(k)&&H[k]&&(+H[k].n||0)>0).map(k=>({id:k,...H[k]})).sort((a,b)=>(a.ts||0)-(b.ts||0))};
 /* 1.153: auch beim Zusatz-Packschein – Feld z = Zusatz-Packscheinnummer (fehlt = Haupt-Packschein) */
 const pkXz=(P,zps)=>pkX(P).filter(e=>String(e.z||"")===String(zps||""));
-const pkXFin=(P,e)=>e&&e.z?!!pkZFin(P,pkZOf(P,e.z)||{ps:e.z}):!!(pkH(P).fin&&pkH(P).fin.t);
+/* 1.254: eigener Block „Nicht im Packschein“ (nip.js) – unabhängig vom Abschließen der Packscheine */
+const pkXFin=()=>false;
 const pkXName=e=>{const k=e.a?pkKat({a:e.a}):null;return (k&&k.name)||e.nm||""};
 const pkXKey=e=>pkAK({a:e.a,t:e.nm});
 const pkXTx=e=>pkNum(e.n)+" "+(e.u||"Stk")+" "+pkXName(e);
 /* Liste in der Herricht-Ansicht */
-function pkXHtml(P,fin,zps,noAdd){const X=pkXz(P,zps);if(!X.length&&(fin||noAdd))return"";
+function pkXHtml(P,fin,zps,noAdd){return"";/* 1.254: Liste steht jetzt in nip.js */const X=pkXz(P,zps);if(!X.length&&(fin||noAdd))return"";
  return (X.length?'<div class="pkg pkgx">Zusätzlich (nicht im '+(zps?'Zusatz':'Packschein')+')</div>'+X.map(e=>'<div class="pkp pk-x"><button class="pkc pkcx" type="button" data-pkxe="'+esc(e.id)+'" aria-label="Ändern"'+(fin?' disabled':'')+'>+</button>'+
    '<span class="pkn" data-pkxe="'+esc(e.id)+'">'+esc(pkNum(e.n))+' '+esc(e.u||"Stk")+'</span><span class="pkt" data-pkxe="'+esc(e.id)+'">'+esc(pkXName(e))+(e.a?' <small>'+esc(e.a)+'</small>':'')+
    (typeof pkGrund==="function"?pkGrund(e.why):'')+'<small class="pkby">'+esc(nmA(e,"by"))+', '+fmt(e.ts).slice(-5)+'</small></span></div>').join(""):'')+
@@ -3958,7 +3962,7 @@ function pkXDlg(P,id,pre,zps){const e=id?(pkH(P)[id]||null):null,o=document.crea
  document.body.appendChild(o);const g=k=>o.querySelector("#"+k),K=(typeof rkat!=="undefined"&&Array.isArray(rkat))?rkat:[];
  g("pxt").value=e?pkXName(e):(pre&&pre.t)||"";if(pre&&pre.msg)o.querySelector(".card").insertAdjacentHTML("afterbegin",'<div class="pkscm w">'+esc(pre.msg)+'</div>');g("pxn").value=e?String(e.n):"1";g("pxu").value=e?(e.u||"Stk"):"Stk";g("pxw").value=e?(e.why||""):"";
  g("pxt").oninput=()=>{pick=null;const t=g("pxt").value.trim().toLowerCase();if(t.length<2){g("pxres").innerHTML="";return}
-  const L=K.filter(a=>String(a.name||"").toLowerCase().includes(t)||String(a.nr||"").toLowerCase().startsWith(t)).slice(0,6);
+  const L=aqFind(t,K).slice(0,8);
   g("pxres").innerHTML=L.map((a,j)=>'<button type="button" data-xr="'+j+'"><b>'+esc(a.name)+'</b> <small>'+esc(a.nr||"")+(a.g?' · '+esc(a.g):'')+'</small></button>').join("");
   g("pxres").querySelectorAll("[data-xr]").forEach(b=>b.onclick=()=>{const a=L[+b.dataset.xr];pick={t:a.name,a:a.nr||""};g("pxt").value=a.name;g("pxres").innerHTML=""})};
  const nv=()=>Math.max(0,parseFloat(String(g("pxn").value).replace(",","."))||0);
@@ -4008,7 +4012,7 @@ function pkScanPick(P,L,code,name){const IT=pkItems(P),H=pkH(P),o=document.creat
  document.body.appendChild(o);o.querySelector("#psx").onclick=()=>o.remove();
  o.querySelectorAll("[data-psi]").forEach(b=>b.onclick=()=>{o.remove();pkScanOpen(P,+b.dataset.psi,code)})}
 /* Nicht in der Packliste: Alternative für eine offene Position, zusätzlich mitgeben oder verwerfen */
-function pkScanMiss(P,code,kat){const IT=pkItems(P),H=pkH(P),name=kat?kat.name:"Artikel "+code,gk=kat?[kat.g,kat.u].filter(Boolean).join(" · "):"",xFin=!!(H.fin&&H.fin.t);
+function pkScanMiss(P,code,kat){const IT=pkItems(P),H=pkH(P),name=kat?kat.name:"Artikel "+code,gk=kat?[kat.g,kat.u].filter(Boolean).join(" · "):"",xFin=false;/* 1.254 */
  const L=kat?IT.map((o,i)=>({o,i,h:H[o.k]})).filter(r=>!pkRowFin(P,r.i)&&!pkL55(r.o.x,r.h)).map(r=>({...r,st:pkPS(r.o.x,r.h)})).filter(r=>r.st.s!=="ok")
   .map(r=>{const k=pkKat(r.o.x),same=k&&kat?([k.g,k.u].filter(Boolean).join(" · ")===gk?0:k.g===kat.g?1:2):2;return{...r,same}}).sort((a,b)=>a.same-b.same||a.i-b.i):[];
  const o=document.createElement("div");o.className="ov";
@@ -4294,7 +4298,7 @@ function etPartDlg(e,cb){const o=document.createElement("div");o.className="ov";
  document.body.appendChild(o);const g=k=>o.querySelector("#"+k);
  g("etn").value=e?e.nm:"";g("ett").value=e?(e.tnr||""):"";g("ethn").value=e?(e.hnr||""):"";g("etq").value=e?String(e.n):"1";g("etu").value=e?(e.u||"Stk"):"Stk";
  g("etn").oninput=()=>{g("etn").classList.remove("bad");const t=g("etn").value.trim().toLowerCase();if(t.length<2){g("etres").innerHTML="";return}
-  const R=K.filter(k=>k.nm.toLowerCase().includes(t)||String(k.tnr).toLowerCase().startsWith(t)||String(k.hnr).toLowerCase().includes(t)).slice(0,6);
+  const R=aqFind(t,K,k=>[k.nm,k.hnr].filter(Boolean).join(" "),k=>k.tnr).slice(0,8);
   g("etres").innerHTML=R.map((k,j)=>'<button type="button" data-er="'+j+'"><b>'+esc(k.nm)+'</b> <small>'+esc([etNrs(k),k.c+"× verwendet"].filter(Boolean).join(" · "))+'</small></button>').join("");
   g("etres").querySelectorAll("[data-er]").forEach(b=>b.onclick=()=>{const k=R[+b.dataset.er];g("etn").value=k.nm;g("ett").value=k.tnr||"";g("ethn").value=k.hnr||"";g("etu").value=k.u||"Stk";g("etres").innerHTML=""})};
  const nv=()=>Math.max(0,parseFloat(String(g("etq").value).replace(",","."))||0);
@@ -4437,10 +4441,10 @@ function dxReported(ev,ord,name){const o=typeof pkDig==="function"?pkDig(ord):St
  return (typeof defs!=="undefined"?defs:[]).filter(d=>!d.done&&!d.del&&dxNorm(d.art)===a&&((o&&String(d.ord||"").replace(/\D/g,"")===o)||(!o&&e&&dxNorm(d.ev)===e))).reduce((s,d)=>s+dxQ(d),0)}
 /* Vorschläge aus der Artikelliste */
 function dxSuggest(q,packArts){const T=dxNorm(q).split(" ").filter(Boolean);if(!T.length)return [];
- const hit=s=>{const h=" "+dxNorm(s)+" ";return T.every(t=>h.includes(t))};
- const seen={},A=[],B=[];(packArts||[]).forEach(a=>{if(hit(a.name+" "+(a.nr||""))){seen[dxNorm(a.name)]=1;A.push({name:a.name,nr:a.nr,pk:1})}});
- (typeof rKat==="function"?rKat():[]).forEach(k=>{if(!k||!k.name||seen[dxNorm(k.name)])return;if(hit(k.name+" "+(k.nr||""))){seen[dxNorm(k.name)]=1;B.push({name:k.name,nr:artCode(k.nr)||""})}});
- const RK=typeof pkRanks==="function"?pkRanks():{},rk=x=>x.nr&&x.nr in RK?RK[x.nr]:1e6;B.sort((x,y)=>rk(x)-rk(y)||String(x.name).localeCompare(y.name,"de",{numeric:true}));
+ const sc=(n,nr)=>aqScore(q,n,nr);/* 1.254 */
+ const seen={},A=[],B=[];(packArts||[]).forEach(a=>{const s=sc(a.name,a.nr);if(s){seen[dxNorm(a.name)]=1;A.push({name:a.name,nr:a.nr,pk:1,s})}});
+ (typeof rKat==="function"?rKat():[]).forEach(k=>{if(!k||!k.name||seen[dxNorm(k.name)])return;const s=sc(k.name+" "+(k.g||"")+" "+(k.u||""),artCode(k.nr)||"");if(s){seen[dxNorm(k.name)]=1;B.push({name:k.name,nr:artCode(k.nr)||"",s})}});
+ const RK=typeof pkRanks==="function"?pkRanks():{},rk=x=>x.nr&&x.nr in RK?RK[x.nr]:1e6;A.sort((x,y)=>y.s-x.s);B.sort((x,y)=>y.s-x.s||rk(x)-rk(y)||String(x.name).localeCompare(y.name,"de",{numeric:true}));
  return {A:A.slice(0,6),B:B.slice(0,10-Math.min(6,A.length))}}
 function dxMark(name,q){let s=esc(name);dxNorm(q).split(" ").filter(t=>t.length>1).forEach(t=>{try{s=s.replace(new RegExp("("+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i"),"<b>$1</b>")}catch(e){}});return s}
 function dxQty(p){const e=document.getElementById(p+"n");return Math.max(1,parseInt(e&&e.dataset.v,10)||1)}
@@ -4518,9 +4522,24 @@ function dxScanNote(a,raw){const id=dxIdOf(raw);dxLast=id?{nr:a.nr,id,t:Date.now
 const dxSameId=(code,id)=>defs.find(d=>!d.del&&!d.done&&id&&dxIdOf(d.anr)===id&&artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0])===code);
 const dxRetDefs=(rid,nr)=>rid?(typeof defs!=="undefined"?defs:[]).filter(d=>!d.del&&d.ret===rid&&(nr===undefined||d.rnr===nr)):[];
 const dxRetN=(rid,nr)=>dxRetDefs(rid,nr).reduce((s,d)=>s+dxQ(d),0);
+/* 1.254: über „Defekt melden“ (ohne ret) gemeldete Defekte zum selben Auftrag gehören zu GENAU EINEM Retourschein: dem, der beim Melden offen war
+   (mehrere offen → der zuletzt angelegte); war keiner offen, zum nächsten danach angelegten. Auftrag = Nummer (Ziffern), ohne Nummer gleicher Veranstaltungsname,
+   aber nur, wenn es unter diesem Namen nur einen Auftrag gibt. */
+let _dxEv={t:0,M:null};
+function dxEvOrd(ev){const e=dxNorm(ev);if(!e)return null;const n=Date.now();if(!_dxEv.M||n-_dxEv.t>800||_dxEv.p!==packs||_dxEv.r!==rets||_dxEv.l!==packs.length+rets.length){const M={};packs.concat(rets).forEach(x=>{const o=dxDig(x.ord),k=o&&dxNorm(x.ev);if(k)(M[k]=M[k]||new Set()).add(o)});_dxEv={t:n,M,p:packs,r:rets,l:packs.length+rets.length}}
+ const S=_dxEv.M[e];return S&&S.size===1?[...S][0]:null}
+const dxOrdOf=d=>dxDig(d.ord)||dxEvOrd(d.ev)||"";
+function dxRetFor(d){if(!d||d.del)return null;if(d.ret)return d.ret;const o=dxOrdOf(d),e=dxNorm(d.ev),R=rets.filter(r=>o?dxDig(r.ord)===o:e&&!dxDig(r.ord)&&dxNorm(r.ev)===e);if(!R.length)return null;
+ const t=d.t||0,op=R.filter(r=>(r.t||0)<=t&&(!r.closed||(r.closedT||0)>=t)).sort((a,b)=>(b.t||0)-(a.t||0));if(op.length)return op[0].id;
+ const nx=R.filter(r=>(r.t||0)>t).sort((a,b)=>(a.t||0)-(b.t||0))[0];return nx?nx.id:null}
+const dxNrHit=(d,nr)=>{const c=artCode(String(nr||"")),k=artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0]);if(c&&k)return c===k;const a=rKat().find(x=>x.nr===nr);return !!a&&dxNorm(a.name)===dxNorm(d.art)};
+const dxRetExtra=(rid,nr)=>rid?defs.filter(d=>!d.ret&&!d.del&&(nr===undefined||dxNrHit(d,nr))&&dxRetFor(d)===rid):[];
+const dxRetAll=(rid,nr)=>dxRetDefs(rid,nr).concat(dxRetExtra(rid,nr)).sort((a,b)=>(a.t||0)-(b.t||0));
+const dxRetAN=(rid,nr)=>dxRetAll(rid,nr).reduce((s,d)=>s+dxQ(d),0);
 const dxMayEdit=d=>d.by===me||can("def_b");
 function dxPadRow(a){const n=rs?dxRetN(rs.id,a.nr):0,L=rs?dxRetDefs(rs.id,a.nr):[],ds=L.map(d=>[dxIdOf(d.anr)?"ID "+dxIdOf(d.anr):"",d.desc].filter(Boolean).join(" – ")).filter(Boolean).join(" · ");
- return '<div class="dxpad" id="dxpad"><span><b>davon defekt</b>'+(n?'<small>'+(ds?esc(ds):'gemeldet – ohne Beschreibung')+'</small>':'<small>geht gleich an die Werkstatt</small>')+'</span><span class="fmqs"><button type="button" id="dxm" aria-label="Ein defektes Stück weniger">−</button><b id="dxn">'+n+'</b><button type="button" id="dxp" aria-label="Ein defektes Stück mehr">+</button></span></div>'}
+ const xn=rs?dxRetExtra(rs.id,a.nr).reduce((s,d)=>s+dxQ(d),0):0;
+ return '<div class="dxpad" id="dxpad"><span><b>davon defekt</b>'+(xn?'<small>+ '+xn+' extra über „Defekt melden“</small>':'')+(n?'<small>'+(ds?esc(ds):'gemeldet – ohne Beschreibung')+'</small>':'<small>geht gleich an die Werkstatt</small>')+'</span><span class="fmqs"><button type="button" id="dxm" aria-label="Ein defektes Stück weniger">−</button><b id="dxn">'+n+'</b><button type="button" id="dxp" aria-label="Ein defektes Stück mehr">+</button></span></div>'}
 function dxPadBind(o,a){const row=o.querySelector("#dxpad");if(!row||!rs)return;
  const redo=()=>{const x=o.querySelector("#dxpad");if(x){x.outerHTML=dxPadRow(a);dxPadBind(o,a)}};
  row.querySelector("#dxp").onclick=async()=>{const open=dxRetDefs(rs.id,a.nr).find(d=>!d.done&&!dxIdOf(d.anr));
@@ -4562,16 +4581,19 @@ function dxDefDlg(a,done){const o=document.createElement("div");o.className="ov"
   catch(x){bs.forEach(b=>b.disabled=false);toast("Senden fehlgeschlagen. Bitte nochmal versuchen.")}};
  q("#dxok").onclick=()=>save(true);q("#dxlater").onclick=()=>save(false)}
 /* Schild „n defekt“ auf den Kacheln beim Zählen */
-function dxRetTiles(){if(!rs||!rs.id)return;document.querySelectorAll(".rtile[data-ra]").forEach(b=>{const n=dxRetN(rs.id,b.dataset.ra),ex=b.querySelector(".dxdt");if(ex)ex.remove();if(n)b.insertAdjacentHTML("beforeend",'<span class="dxdt">'+n+' defekt</span>')})}
+function dxRetTiles(){if(!rs||!rs.id)return;document.querySelectorAll(".rtile[data-ra]").forEach(b=>{const n=dxRetAN(rs.id,b.dataset.ra),ex=b.querySelector(".dxdt");if(ex)ex.remove();if(n)b.insertAdjacentHTML("beforeend",'<span class="dxdt">'+n+' defekt</span>')})}
 /* Retourschein ansehen: Streifen „n Defekte gemeldet“ */
-function dxRetOpen(){const ex=document.getElementById("dxret");if(ex)ex.remove();if(view!=="retopen")return;const L=dxRetDefs(curRet);if(!L.length)return;
+function dxRetOpen(){const ex=document.getElementById("dxret");if(ex)ex.remove();if(view!=="retopen")return;const L=dxRetAll(curRet),xq=dxRetExtra(curRet).reduce((s,d)=>s+dxQ(d),0);if(!L.length)return;
  const n=L.reduce((s,d)=>s+dxQ(d),0),el=document.createElement("div");el.className="dxret";el.id="dxret";
- el.innerHTML='<span><b>'+n+' Stk defekt gemeldet</b> von diesem Retourschein<br><small>'+L.map(d=>esc((dxQ(d)>1?dxQ(d)+' × ':'')+d.art)).join(", ")+'</small></span>'+(can("def_s")||L.every(d=>d.by===me)?'<button type="button" id="dxreta">Ansehen ›</button>':'');
+ el.innerHTML='<span><b>'+n+' Stk defekt gemeldet</b>'+(xq?'<br>'+(n-xq?(n-xq)+' beim Zählen, ':'')+xq+' extra über „Defekt melden“':' beim Zählen')+'<br><small>'+L.map(d=>esc((dxQ(d)>1?dxQ(d)+' × ':'')+d.art)).join(", ")+'</small></span>'+(can("def_s")||L.every(d=>d.by===me)?'<button type="button" id="dxreta">Ansehen ›</button>':'');
  const app=document.getElementById("app"),c=app&&app.querySelector(".card");if(!c)return;c.insertAdjacentElement("beforebegin",el);
- const b=document.getElementById("dxreta");if(b)b.onclick=()=>{if(L.length===1){curDef=L[0].id;go("defopen")}else{df="alle";go("def")}}}
+ const b=document.getElementById("dxreta");if(b)b.onclick=()=>{if(L.length===1){curDef=L[0].id;go("defopen")}else dxRetListDlg(L)}}
+/* 1.254: Liste nur mit den Defekten dieses Retourscheins */
+function dxRetListDlg(L){const o=document.createElement("div");o.className="ov";o.innerHTML='<div class="card" style="width:100%;max-width:460px;margin:0;max-height:88vh;overflow:auto"><b style="font-size:18px">Defekte zu diesem Retourschein</b><div style="margin:8px 0 12px">'+L.map((d,i)=>'<button type="button" data-dxl="'+i+'" style="display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;cursor:pointer"><b>'+esc(dxQ(d)+' × '+d.art)+'</b>'+(d.desc?'<br>'+esc(d.desc):'')+'<br><small class="mute">'+(d.ret?'beim Zählen':'extra über „Defekt melden“')+' · '+esc(nmA(d,"by"))+', '+fmt(d.t)+' · '+(d.done?(d.aus?'ausgemustert':'repariert'):'noch in Reparatur')+'</small></button>').join("")+'</div><button class="btn ghost" type="button" id="dxlx">Schließen</button></div>';
+ document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==="dxlx")o.remove()};o.querySelectorAll("[data-dxl]").forEach(b=>b.onclick=()=>{o.remove();curDef=L[+b.dataset.dxl].id;go("defopen")})}
 /* Mail-Text und Excel */
-function dxRetMail(r){const L=dxRetDefs(r&&r.id);if(!L.length)return "";return "\nDefekt zurückgekommen: "+L.map(d=>dxQ(d)+" Stk "+d.art+(d.desc?" ("+d.desc+")":"")).join("; ")}
-function dxRetXl(r,nr){const n=dxRetN(r&&r.id,nr);return n||null}
+function dxRetMail(r){const L=dxRetAll(r&&r.id);if(!L.length)return "";return "\nDefekt zurückgekommen: "+L.map(d=>dxQ(d)+" Stk "+d.art+(d.desc?" ("+d.desc+")":"")).join("; ")}
+function dxRetXl(r,nr){const n=dxRetAN(r&&r.id,nr);return n||null}
 /* Defekt ansehen: Zeile Stückzahl + Herkunft Retourschein */
 function dxDefLines(d){let h='';if(dxQ(d)>1)h+='<div class="mute">Stückzahl: <b>'+dxQ(d)+' Stk</b></div>';
  if(d.ret){const r=(typeof rets!=="undefined"?rets:[]).find(x=>x.id===d.ret);h+='<div class="mute">Gemeldet beim Zählen'+(r&&can("ret_s")?' – <a href="#" data-dxr="'+esc(d.ret)+'" style="color:var(--navy);font-weight:600">Retourschein öffnen</a>':'')+'</div>'}
@@ -4633,7 +4655,7 @@ function dxWeeks(E,fn,now){const d0=new Date(now||Date.now());d0.setHours(0,0,0,
  const q=dxDQ.trim();return G.filter((g,i)=>g.L.length||(!q&&i<2)).map(g=>'<div class="dxwk">'+g.l+' ('+g.L.length+')</div>'+(g.L.length?g.L.map(fn).join(""):'<div class="mute dxwk0">Keine.</div>')).join("")}
 (function(){try{const st=document.createElement("style");st.textContent='.dxwk{font-size:16px;font-weight:800;color:var(--navy);margin:16px 0 8px;padding-bottom:5px;border-bottom:3px solid var(--navy)}.dxwk0{margin:0 0 6px;font-size:14px}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dxwk{color:#8fb0ea;border-color:#8fb0ea}}:root[data-theme="dark"] .dxwk{color:#8fb0ea;border-color:#8fb0ea}';document.head.appendChild(st)}catch(e){}})();
 function dxDefHay(d){let who="";try{who=nmA(d,"by")}catch(e){}return dxNorm([d.art,d.anr,d.ev,d.ord,d.desc,d.fvw,d.rep,d.fb,who].filter(Boolean).join(" "))}
-function dxDefMatch(d){const q=dxDQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxDefHay(d)+" ";if(T.length&&T.every(t=>h.includes(t)))return true;
+function dxDefMatch(d){const q=dxDQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxDefHay(d)+" ";if(T.length&&T.every(t=>h.includes(t)))return true;if(aqScore(q,d.art,String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0]))return true;
  if(/^[A-Za-z0-9]{3,10}$/.test(q)){const c=artCode(q);if(!c)return false;if(artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0])===c)return true;const k=typeof art!=="undefined"&&art[c];if(k&&dxNorm(k.name)===dxNorm(d.art))return true}return false}
 function dxDefSearch(){return '<div class="srow"><input id="dxdq" type="search" placeholder="Artikel, Nr., Veranstaltung" value="'+esc(dxDQ)+'" autocomplete="off" enterkeyhint="search"><button class="btn grey scb" id="dxdsc" type="button" aria-label="Artikel scannen und Defekte dazu zeigen" title="Artikel scannen"><svg width="24" height="20" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 1v20M7 1v20M12 1v20M16 1v20M20 1v20M24 1v20"/></svg></button></div>'}
 function dxDefRows(l,fn){const q=dxDQ.trim();let h="";
@@ -4766,7 +4788,7 @@ function amFilters(R,ph2,endish){const F=[["alle","Alle",R.length],["dev","Abwei
  if(ph2){F.push(endish?["miss","Fehlmaterial",R.filter(e=>e.diff<0).length]:["out","Noch unterwegs",R.filter(e=>e.diff<0).length]);F.push(["back","Schon zurück",R.filter(e=>e.back>0).length])}
  return F.filter(f=>f[0]==="alle"||f[2]>0)}
 function amPass(e){if(amF==="dev"&&!e.isDev)return false;if(amF==="fr"&&!(e.fr>0))return false;if(amF==="l55"&&!(e.l55>0))return false;if((amF==="out"||amF==="miss")&&!(e.diff<0))return false;if(amF==="back"&&!(e.back>0))return false;
- const q=amQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxNorm(e.name+" "+e.code+" "+e.grp)+" ";return T.every(t=>h.includes(t))}
+ const q=amQ.trim();return !q||aqScore(q,e.name+" "+e.grp,e.code)>0}
 function amBody(p,B,I){const R=amRows(p,B),ph2=!!(B.R&&B.R.length),endish=!!B.hasEnd,F=amFilters(R,ph2,endish);if(!F.some(f=>f[0]===amF))amF="alle";
  const L=R.filter(amPass),n=v=>pkNum(v),dash='<span class="q m">–</span>';
  const sum=k=>R.reduce((a,e)=>a+(+e[k]||0),0),raus=sum("raus"),back=R.reduce((a,e)=>a+Math.min(e.back,e.raus),0),devN=R.filter(e=>e.isDev).length,miss=R.reduce((a,e)=>a+(e.diff<0?-e.diff:0),0),more=R.reduce((a,e)=>a+(e.diff>0?e.diff:0),0);
@@ -4794,7 +4816,7 @@ function amZus(p){if(amF!=="alle"||!(p.zus||[]).length)return "";const H=pkH(p),
  return (p.zus||[]).map(z=>{const ps=String(z.ps||""),zf=pkZFin(p,z),za=zf?null:auHerrAll(p,ps),g=pkZProg(p,ps);
   const st=zf?"hergerichtet "+fmt(zf.t).slice(0,6)+" von "+nmA(zf,"by"):za?"hergerichtet"+(za.t?" "+fmt(za.t).slice(0,6):"")+(za.who?" von "+za.who:""):g.d?"wird hergerichtet: "+g.d+" von "+g.n+" Positionen":"herrichten "+pkWd(pkZDay(p,z));
   let rows="";pkItems(p).forEach(o=>{if(o.z!==ps)return;if(typeof pkKM==="function"&&pkKM(o.x,H[o.k]))return;const x=o.x,h=H[o.k],l55=pkL55(x,h),pst=pkPS(x,h),f=h&&h.fm==="lager"?0:(+x.f||0),own=Math.max(0,(+x.n||0)-f-pkNbN(x,h)),nm=pkName(x),u=" "+(x.u||"Stk");
-   if(T.length&&!T.every(t=>(" "+dxNorm(nm+" "+(x.a||""))+" ").includes(t)))return;
+   if(T.length&&!aqScore(q,nm+" "+pkGrp(x),artCode(x.a)))return;
    const raus=l55?null:pst.s==="open"?null:h&&h.ok?own:Math.min(own,+pst.q||0)+pkOver(x,h,pst),dev=!l55&&pkDevRow(x,h,pst),notes=[];
    (pst.s!=="open"?pst.alt||[]:[]).forEach(al=>notes.push('<small class="or">stattdessen '+n(+al.n||0)+u+' '+esc(al.t)+'</small>'));
    if(f>0)notes.push('<small class="red">laut Packschein '+n(+x.n||0)+u+', davon '+n(f)+u+' Fremdmiete</small>');if(l55)notes.push('<small>Lager 55 – holt Fahrer/Monteur</small>');
@@ -5358,7 +5380,7 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.targ
 /* ===== 1.190 – Defekte zum Auftrag (Jürgen 25.11.)
    1) Zu prüfen: hat der Auftrag noch offene Defekte → rotes Schild in der Liste, Hinweis im Auftragskonto,
       beim „Geprüft“ roter Kasten mit den Defekten + Knopf „Trotzdem geprüft“ (gewählt: Hinweis + Rückfrage, nicht sperren).
-   2) Excel: sind ALLE Defekte des Auftrags erledigt (repariert oder ausgemustert), bekommen Retourschein-Excel der Endretoure
+   2) Excel (seit 1.254 immer, Offene als „Noch in Reparatur“): sind ALLE Defekte des Auftrags erledigt (repariert oder ausgemustert), bekommen Retourschein-Excel der Endretoure
       und Abgleich-Excel ein Blatt „Defekte“: Übersicht + pro Defekt Beschreibung, Ersatzteile, Reparaturzeit, Fotos (Defekt, Reparatur, Ausmustern).
    Zuordnung: gleiche Auftragsnummer (Ziffern, inkl. Verlängerungen) oder beim Zählen im Retourschein des Auftrags gemeldet (d.ret). ===== */
 function dfaOrdSet(p,r){const S=new Set(),R=new Set();
@@ -5366,7 +5388,7 @@ function dfaOrdSet(p,r){const S=new Set(),R=new Set();
   (typeof pkRets==="function"?pkRets(root):[]).forEach(x=>R.add(x.id))}
  if(r){const o=pkDig(r.ord);if(o)S.add(o);R.add(r.id)}return{S,R}}
 function dfaDefs(p,r){if(!p&&r&&typeof abgPackOf==="function")p=abgPackOf(r.ord);const {S,R}=dfaOrdSet(p,r);if(!S.size&&!R.size)return[];
- return (typeof defs!=="undefined"?defs:[]).filter(d=>d&&!d.del&&((d.ord&&S.has(pkDig(d.ord)))||(d.ret&&R.has(d.ret)))).sort((a,b)=>(a.t||0)-(b.t||0))}
+ return (typeof defs!=="undefined"?defs:[]).filter(d=>d&&!d.del&&((d.ord&&S.has(pkDig(d.ord)))||(d.ret&&R.has(d.ret))||(!d.ord&&!d.ret&&S.has(dxEvOrd(d.ev))))/* 1.254: ohne Nummer über eindeutigen Veranstaltungsnamen */).sort((a,b)=>(a.t||0)-(b.t||0))}
 const dfaOpen=L=>L.filter(d=>!d.done);
 /* Prüf-Eintrag (id = Packlisten-ID oder "r_<Retourschein-ID>") → Defekte */
 function dfaForCheck(id){if(String(id).startsWith("r_")){const r=rets.find(x=>x.id===String(id).slice(2));return r?dfaDefs(null,r):[]}const p=packs.find(x=>x.id===id);return p?dfaDefs(p,null):[]}
@@ -5397,22 +5419,23 @@ function dfaPhotoKeys(d){const K=[],fn=+d.fn||0;if(fn)for(let k=0;k<fn;k++)K.pus
  for(let k=0;k<(+d.rfn||0);k++)K.push(["Reparatur",d.id+"r-"+k]);const a=d.aus&&+d.aus.fn||0;for(let k=0;k<a;k++)K.push(["Ausmustern",d.id+"-a"+k]);return K}
 function dfaEt(d){return (Array.isArray(d.et)?d.et.filter(e=>e&&e.nm):[]).map(e=>{const n=+e.n||0;return (Number.isInteger(n)?n:String(n).replace(".",","))+" "+(e.u||"Stk")+" "+e.nm+(e.tnr?" (TPC "+e.tnr+")":"")+(e.hnr?" (Hersteller "+e.hnr+")":"")})}
 function dfaRz(d){const m=typeof rzMin==="function"?rzMin(d):(+d.rz||0);return m?(typeof rzTx==="function"?rzTx(m):m+" Min"):"–"}
-/* nur wenn es Defekte gibt UND alle erledigt sind; liefert true, wenn ein Blatt angelegt wurde */
-async function dfaXlAdd(wb,L){if(!wb||!L||!L.length||dfaOpen(L).length)return false;
+/* sobald es Defekte gibt; liefert true, wenn ein Blatt angelegt wurde */
+async function dfaXlAdd(wb,L){if(!wb||!L||!L.length)return false;const nOp=dfaOpen(L).length;/* 1.254: Blatt kommt immer, Offene als „Noch in Reparatur“ */
  const NAVY="FF114A97",fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}}),th={style:"thin",color:{argb:"FFD5DBE5"}},bd={top:th,left:th,bottom:th,right:th};
  const ws=wb.addWorksheet("Defekte",{pageSetup:{orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0}});ws.columns=[{width:24},{width:30},{width:16},{width:30},{width:14},{width:22}];
  const t=ws.getCell("A1");t.value="Defekte zum Auftrag";t.font={size:18,bold:true,color:{argb:NAVY}};
  const tot=L.reduce((a,d)=>a+((typeof rzMin==="function"?rzMin(d):+d.rz||0)),0);
- ws.getCell("A2").value=L.length+(L.length===1?" Meldung":" Meldungen")+" · "+L.reduce((a,d)=>a+dfaQ(d),0)+" Stk · alle erledigt · Reparaturzeit gesamt "+(typeof rzTx==="function"?rzTx(tot):tot+" Min");ws.getCell("A2").font={color:{argb:"FF667385"}};
+ ws.getCell("A2").value=L.length+(L.length===1?" Meldung":" Meldungen")+" · "+L.reduce((a,d)=>a+dfaQ(d),0)+" Stk · "+(nOp?(L.length-nOp)+" erledigt, "+nOp+" noch in Reparatur":"alle erledigt")+" · Reparaturzeit "+(nOp?"bisher":"gesamt")+" "+(typeof rzTx==="function"?rzTx(tot):tot+" Min");ws.getCell("A2").font={color:{argb:"FF667385"}};
  let rw=4;const hr=ws.getRow(rw);hr.values=["Artikel","Defekt","Ergebnis","Ersatzteile","Reparaturzeit","Erledigt"];hr.height=22;hr.eachCell(c=>{c.fill=fill(NAVY);c.font={bold:true,color:{argb:"FFFFFFFF"}};c.border=bd;c.alignment={vertical:"middle",horizontal:"center",wrapText:true}});
- L.forEach((d,i)=>{rw++;const r=ws.getRow(rw);r.values=[dfaLine(d)+(d.anr?" ("+d.anr+")":""),d.desc||"–",d.aus?"Ausgemustert":"Repariert",dfaEt(d).join("\n")||"–",d.aus?"–":dfaRz(d),(typeof nmA==="function"?nmA(d,"doneBy"):"")+(d.doneT?", "+fmt(d.doneT).slice(0,10):"")];
-  r.eachCell({includeEmpty:true},(c,n)=>{if(n>6)return;c.border=bd;c.alignment={vertical:"top",wrapText:true};if(i%2)c.fill=fill("FFF6F8FB")});r.getCell(1).font={bold:true};if(d.aus)r.getCell(3).font={bold:true,color:{argb:"FFC0392B"}}});
+ L.forEach((d,i)=>{rw++;const r=ws.getRow(rw);r.values=[dfaLine(d)+(d.anr?" ("+d.anr+")":""),d.desc||"–",!d.done?"Noch in Reparatur":d.aus?"Ausgemustert":"Repariert",dfaEt(d).join("\n")||"–",d.aus?"–":dfaRz(d),!d.done?"–":(typeof nmA==="function"?nmA(d,"doneBy"):"")+(d.doneT?", "+fmt(d.doneT).slice(0,10):"")];
+  r.eachCell({includeEmpty:true},(c,n)=>{if(n>6)return;c.border=bd;c.alignment={vertical:"top",wrapText:true};if(i%2)c.fill=fill("FFF6F8FB")});r.getCell(1).font={bold:true};if(!d.done)r.getCell(3).font={bold:true,color:{argb:"FFB45309"}};else if(d.aus)r.getCell(3).font={bold:true,color:{argb:"FFC0392B"}}});
  const kv=(k,v,red)=>{rw++;ws.mergeCells("B"+rw+":F"+rw);const a=ws.getCell("A"+rw),b=ws.getCell("B"+rw);a.value=k;b.value=String(v==null||v===""?"–":v);a.font={bold:true};a.fill=fill("FFEEF2F8");a.border=bd;b.border=bd;b.alignment={wrapText:true,vertical:"top"};if(red)b.font={bold:true,color:{argb:"FFC0392B"}};
   const lines=String(b.value).split("\n").reduce((s,l)=>s+Math.max(1,Math.ceil(l.length/80)),0);if(lines>1)ws.getRow(rw).height=15*lines};
  for(let i=0;i<L.length;i++){const d=L[i];rw+=2;ws.mergeCells("A"+rw+":F"+rw);const h=ws.getCell("A"+rw);h.value=(i+1)+". "+dfaLine(d);h.font={bold:true,size:13,color:{argb:"FFFFFFFF"}};h.fill=fill(NAVY);ws.getRow(rw).height=22;h.alignment={vertical:"middle"};
   kv("Artikelnummer",d.anr);kv("Veranstaltung",(d.ev||"–")+(d.ord?" · Auftrag "+d.ord:""));kv("Defekt",d.desc);kv("Gemeldet",(typeof nmA==="function"?nmA(d,"by"):"")+", "+fmt(d.t)+(d.urg?" · dringend":"")+(d.ret?" · beim Zählen gemeldet":""));
   if(d.fv)kv("Fremdverschulden","Ja"+(d.fvw?" – "+d.fvw:""),true);
-  if(d.aus){kv("Ergebnis","Nicht reparierbar – ausgemustert"+(d.aus.n?" ("+d.aus.n+" Stk)":""),true);kv("Grund",d.aus.why);kv("Ausgemustert",(typeof nmA==="function"?nmA(d.aus,"by"):"")+(d.aus.t?", "+fmt(d.aus.t):""))}
+  if(!d.done){kv("Ergebnis","Noch in Reparatur",true);if(d.rep)kv("Bisher gemacht",d.rep);if(dfaEt(d).length)kv("Ersatzteile",dfaEt(d).join("\n"));if(dfaRz(d)!=="–")kv("Reparaturzeit bisher",dfaRz(d))}
+  else if(d.aus){kv("Ergebnis","Nicht reparierbar – ausgemustert"+(d.aus.n?" ("+d.aus.n+" Stk)":""),true);kv("Grund",d.aus.why);kv("Ausgemustert",(typeof nmA==="function"?nmA(d.aus,"by"):"")+(d.aus.t?", "+fmt(d.aus.t):""))}
   else{kv("Reparatur",d.rep);kv("Ersatzteile",dfaEt(d).join("\n")||"Keine");kv("Reparaturzeit",dfaRz(d));kv("Repariert",(typeof nmA==="function"?nmA(d,"doneBy"):"")+(d.doneT?", "+fmt(d.doneT):""))}
   if(d.fb)kv("Werkstatt",d.fb);
   const K=dfaPhotoKeys(d);if(K.length){rw++;let col=0,rowH=0,start=rw+1;for(const [lab,key] of K){const u=await dfaPhoto(key);if(!u)continue;const im=new Image();im.src=u;try{await im.decode()}catch(e){continue}
@@ -6078,7 +6101,10 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
   const L=B?B.L.filter(e=>e.soll>0):[],raus=L.reduce((a,e)=>a+(+e.soll||0),0),miss=B?B.L.filter(e=>e.soll>e.back):[],more=B?B.L.filter(e=>e.back>e.soll+(e.fr||0)+(e.l55||0)):[];
   const st=!B?"–":!miss.length&&!more.length?"Alles Zurück":(miss.length?"Fehlmaterial ("+pkNum(B.fehlt)+" Stück)":"")+(miss.length&&more.length?", ":"")+(more.length?pkNum(B.zuviel)+" Stück zu viel zurück":"");
   const det=(miss.length?"\n\nFehlmaterial:\n"+miss.map(e=>"- "+pkNum(e.soll-e.back)+"× "+e.name).join("\n"):"")+(more.length?"\n\nZu viel zurück:\n"+more.map(e=>"- "+pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0))+"× "+e.name).join("\n"):"");
-  const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+
+  /* 1.254: Mitgegebenes ohne Packschein und Defekte erwähnen */
+  const xl=pkX(p).map(e=>[pkNum(e.n)+(e.u&&e.u!=="Stk"?" "+e.u:"×"),pkXName(e)+(e.why?" – "+e.why:"")]),dA=typeof dfaDefs==="function"?dfaDefs(p,null):[],dO=dA.filter(d=>!d.done),dQ=L=>L.reduce((s,d)=>s+dfaQ(d),0),
+   dl9=dA.length?dQ(dA)+" Stück"+(dO.length?", davon "+dQ(dO)+" noch in Reparatur":", alle erledigt")+" (Details im Blatt „Defekte“)":"";
+  const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+(xl.length?"\n\nZusätzlich mitgegeben (nicht im Packschein):\n"+xl.map(x=>"- "+x[0]+" "+x[1]).join("\n"):"")+(dl9?"\n\nDefekte: "+dl9:"")+
    (r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
   /* 1.220: dieselbe Mail als HTML, Wichtiges fett (Jürgen: „schöner … mit fett geschriebenen Dingen“) */
   const h=t=>esc(String(t)),ok=!miss.length&&!more.length,stc=ok?"#17663a":miss.length?"#b3261e":"#b45309";
@@ -6087,8 +6113,8 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
   const html='<html><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1b2433">'+
    '<p>Hallo,</p><p>anbei der Abgleich für folgende Veranstaltung:</p>'+
    '<table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">'+row("Veranstaltung","<b>"+h(p.ev||"–")+"</b>")+row("Auftragsnummer","<b>"+h(p.ord||"–")+"</b>")+
-   row("Status",'<b style="color:'+stc+'">'+h(st)+'</b>')+row("Positionen",h(L.length+" ("+pkNum(raus)+" Stück)"))+'</table>'+
-   lst("Fehlmaterial",miss.map(e=>[pkNum(e.soll-e.back),e.name]),"#b3261e")+lst("Zu viel zurück",more.map(e=>[pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0)),e.name]),"#b45309")+
+   row("Status",'<b style="color:'+stc+'">'+h(st)+'</b>')+row("Positionen",h(L.length+" ("+pkNum(raus)+" Stück)"))+(dl9?row("Defekte",h(dl9)):"")+'</table>'+
+   lst("Fehlmaterial",miss.map(e=>[pkNum(e.soll-e.back),e.name]),"#b3261e")+lst("Zu viel zurück",more.map(e=>[pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0)),e.name]),"#b45309")+(xl.length?'<p style="margin:14px 0 4px"><b style="color:#8a4300">Zusätzlich mitgegeben (nicht im Packschein):</b></p><ul style="margin:0;padding-left:20px">'+xl.map(x=>'<li><b>'+h(x[0])+'</b> '+h(x[1])+'</li>').join("")+'</ul>':"")+
    (r.rem?'<p style="margin-top:14px"><b>Bemerkungen:</b> '+h(r.rem)+'</p>':'')+
    '<p style="margin-top:14px">Die vollständige Liste ist als Excel-Datei im Anhang.'+(fo.length?' '+(fo.length===1?'Das Foto':'Die Fotos')+' vom Retourschein '+(fo.length===1?'ist':'sind')+' ebenfalls angehängt.':'')+'</p>'+
    '<p>Liebe Grüße<br>'+h(meName())+'</p></body></html>';
@@ -6283,6 +6309,37 @@ const _aplAu=auView;auView=function(){const r=_aplAu.apply(this,arguments);const
 const _aplBer=berCard;berCard=function(){const h=_aplBer.apply(this,arguments);if(!can("au_s"))return h;const n=packs.filter(p=>!(p.art==="verl"&&pkRoot(p)!==p)&&!auInfo(p).done).length;
  const row=berRow("jvapl",APL_ICO,"b","Aufträge nach Projektleiter","Wer hat gerade was · PDF",n+" laufend","n");return h.replace('id="bercard">','id="bercard">'+row)};
 document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("#jvapl");if(t)go("aupl")});
+
+/* ===== 1.254: Artikelsuche – überall gleich (Jürgen 29.12. im Gespräch: „63 25“ soll „63A Kabel 25m“ finden) =====
+   Eingabe wird in Wörter zerlegt, jedes muss vorkommen, Reihenfolge egal. Zahlen vergleichen ohne Einheit und genau (25 ≠ 125, 2,5 ≠ 25);
+   beim letzten Wort reicht der Anfang, solange noch getippt wird (genaue Treffer stehen oben). Artikelnummer: Anfang reicht. */
+const aqN=s=>String(s||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/mm²|㎟/g,"mm2")
+ .replace(/->|→|>/g," ").replace(/(\d)\s*-\s*fach/g,"$1fach").replace(/(\d)\.(?=\d{3}(?!\d))/g,"$1").replace(/(\d)[,.](?=\d)/g,"$1#").replace(/[^a-z0-9#]+/g," ")
+ .replace(/(\d)\s*x\s*(?=\d)/g,"$1x").replace(/(\d)\s*(?:metern|meter|mtr|m)(?![a-z0-9])/g,"$1m").replace(/(\d)\s*(?:ampere|amp|a)(?![a-z0-9])/g,"$1a").replace(/\s+/g," ").trim();
+function aqScore(q,text,nr){const Q=aqN(q);if(!Q)return 1;const W=Q.split(" "),t=aqN(text),TT=t.split(" "),runs=t.match(/\d+(?:#\d+)?/g)||[],n=String(nr||"").toLowerCase();let sum=0;
+ const ok=W.every((w,i)=>{const last=i===W.length-1;let s=0;
+  if(n&&n===w)s=4;else if(/^\d+(#\d+)?$/.test(w)){if(runs.includes(w))s=3;else if(n&&w.length>=(W.length===1?1:3)&&n.startsWith(w))s=1;else if(last&&runs.some(r=>r.startsWith(w)))s=1}
+  else if(/^\d/.test(w)){const m=new RegExp("(?:^|[^0-9#])"+w+"([a-z0-9#]?)").exec(t);if(m)s=m[1]?1:3}
+  else if(TT.some(x=>x.startsWith(w)))s=2;else if(TT.some(x=>x.includes(w)))s=1;
+  sum+=s;return s>0});
+ if(ok)return sum;const r=String(q||"").trim().toLowerCase();return r.length>1&&(String(text||"").toLowerCase()+" "+n).includes(r)?1:0}
+/* Liste filtern; beste Treffer zuerst, sonst bleibt die Reihenfolge */
+function aqFind(q,L,tx,nr){return L.map((a,i)=>({a,i,s:aqScore(q,tx?tx(a):[a.name,a.g,a.u].filter(Boolean).join(" "),nr?nr(a):a.nr)})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s||x.i-y.i).map(x=>x.a)}
+
+/* ===== 1.254: Block „Nicht im Packschein“ (Jürgen 29.12. im Gespräch) =====
+   Orange unter allen Packscheinen, eigener Knopf zum Hinzufügen, KEIN Abschließen: zählt sofort, jederzeit änderbar, Packscheine bleiben zu.
+   Daten wie bisher: packh.x_<id> {n,u,nm,a,why,by,ts,z?}; z (früher bei einem Zusatz eingetragen) wird nur noch angezeigt. */
+(function(){const c=document.createElement("style");c.textContent=
+'.nip{background:#fff8ee;border:3px solid #c25e00;border-radius:14px;margin:0 0 14px;overflow:hidden;color:#1b2433}.niph{background:#c25e00;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}.niph>span{flex:1;min-width:0}.niph b{display:block;font-size:18px}.niph small{font-size:13px}.niph em{flex:none;font-style:normal;font-weight:800;background:#fff;color:#8a4300;border-radius:999px;padding:2px 10px}'+
+'.nipb{padding:4px 12px 12px}.nipr{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 0;border:0;border-bottom:1px solid #ecd3b4;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.nipr>b{flex:none;min-width:64px;font-size:16px}.nipr>span{flex:1;min-width:0;overflow-wrap:anywhere}.nipr small{display:block;color:#5d4a33;font-size:13px}.nipr i{flex:none;font-style:normal;color:#8a4300;font-weight:700;font-size:14px}'+
+'.nipr:focus-visible{outline:3px solid #c25e00;outline-offset:-3px}.nip .pkxadd{border-color:#c25e00;color:#8a4300;background:#fff;margin:12px 0 0}';document.head.appendChild(c)})();
+function nipHtml(p){const X=pkX(p),n=X.length;
+ return '<section class="nip" id="nip"><div class="niph"><span><b>Nicht im Packschein</b><small>zusätzlich mitgegeben</small></span>'+(n?'<em>'+n+'</em>':'')+'</div><div class="nipb">'+
+  X.map(e=>'<button type="button" class="nipr" data-pkxe="'+esc(e.id)+'"><b>'+esc(pkNum(e.n))+' '+esc(e.u||"Stk")+'</b><span>'+esc(pkXName(e))+(e.a?' <small style="display:inline">'+esc(e.a)+'</small>':'')+(e.why?'<small>Grund: '+esc(e.why)+'</small>':'')+
+   '<small>'+esc(nmA(e,"by"))+', '+fmt(e.ts).slice(0,6)+' '+fmt(e.ts).slice(-5)+(e.z?' · bei Zusatz '+esc(e.z):'')+'</small></span><i>Ändern</i></button>').join("")+
+  '<button class="pkxadd" type="button" id="pkxadd" data-pkxadd="">+ Material hinzufügen</button></div></section>'}
+/* Kurztext für Abgleich, Excel, Mail */
+const nipTx=n=>pkNum(n)+" zusätzlich mitgegeben (nicht im Packschein)";
 </script>
 <script>
 let db,user,me,owner=false,realOwner=false,lists=[],art={},names={},view="start",cur=null,pendQ=null,stream=null,timer=null,last="",draft={mode:"bleibt"};
@@ -6607,7 +6664,7 @@ function rBindSq(){const i=$("#rasq");if(!i)return;i.oninput=()=>{rs.q=i.value;r
 function rTileBind(A){document.querySelectorAll("[data-ra]").forEach(b=>b.onclick=e=>{const a=A.find(x=>x.nr===b.dataset.ra);if(!a)return;const base={nr:a.nr,name:a.name,g:a.g,u:a.u||""};
  if(e.target.closest("[data-rm]")){rAdd(a.nr,base,-1);return retEdit()}rPad(a,base)})}
 function retEdit(){rPersist();setTimeout(rAbgInject,0);const k=rKat(),L=rs.lvl;
- if(rs.q&&rs.q.trim()&&["groups","subs","items"].includes(L)){const q=rs.q.trim().toLowerCase(),A=k.filter(a=>(a.name+" "+a.nr).toLowerCase().includes(q)).sort(rSort),S=A.slice(0,60);$("#t").textContent="Artikelsuche";
+ if(rs.q&&rs.q.trim()&&["groups","subs","items"].includes(L)){const A=aqFind(rs.q,k.slice().sort(rSort)),S=A.slice(0,60);$("#t").textContent="Artikelsuche";
   rPage((S.length?'<div class="rgrid">'+S.map(a=>{const c=rs.items[a.nr]?rs.items[a.nr].q:0;return '<button class="rtile'+(c?" sel":"")+'" data-ra="'+esc(a.nr)+'">'+rBdg(c)+'<b>'+rLbl(a.name)+'</b><span class="mute">'+esc(a.g+(a.u?" / "+a.u:""))+' · Nr. '+esc(a.nr)+'</span></button>'}).join("")+'</div>'+(A.length>60?'<p class="mute">'+(A.length-60)+' weitere Treffer, bitte genauer suchen.</p>':""):'<div class="card mute">Kein Artikel gefunden.</div>'));
   rTileBind(S);rBindSq();$("#rsum").onclick=()=>{rs.q="";rs.lvl="sum";retEdit()};return}
  if(L==="head"){$("#t").textContent=rs.id?"Retourschein bearbeiten":"Neuer Retourschein";
@@ -6723,9 +6780,9 @@ async function retXl(r,share){const dl=await claude.use("downloads");if(!dl)retu
   const thin={style:"thin",color:{argb:"FFD5DBE5"}},bd={top:thin,left:thin,bottom:thin,right:thin},fill=h=>({type:"pattern",pattern:"solid",fgColor:{argb:h}});
   const info=[["Veranstaltung",r.ev],["Auftragsnummer",r.ord||"–"],["Erstellt",nmA(r,"by")+", "+fmt(r.t).slice(0,10)],["Letzte Änderung",r.mod?nmA(r,"mod")+", "+fmt(r.modT).slice(0,10):"–"],["Bemerkungen",r.rem||"–"]];
   let rw=5;info.forEach(([k,v])=>{ws.mergeCells("B"+rw+":E"+rw);const a=ws.getCell("A"+rw),b=ws.getCell("B"+rw);a.value=k;b.value=String(v);a.font={bold:true};a.fill=fill("FFEEF2F8");a.border=bd;b.border=bd;b.alignment={wrapText:true,vertical:"top"};rw++});
-  rw++;const hd0=rw,hr=ws.getRow(rw);hr.values=["Artikelnr.","Artikel","Ausgang","Retour","Differenz",...(dxRetN(r.id)?["davon defekt"]:[])];hr.height=22;hr.eachCell(x=>{x.fill=fill(NAVY);x.font={bold:true,color:{argb:"FFFFFFFF"}};x.alignment={horizontal:"center",vertical:"middle"};x.border=bd});
-  rRows(rIt(r)).filter(x=>x.q>0).forEach((x,i)=>{rw++;const row=ws.getRow(rw);row.values=[x.nr||"",x.name,null,x.q,{formula:'IF(C'+rw+'="","",D'+rw+'-C'+rw+')',result:""},...(dxRetN(r.id)?[dxRetXl(r,x.k)]:[])];
-   const f=i%2?fill("FFF6F8FB"):null;for(let n=1;n<=(dxRetN(r.id)?6:5);n++){const c=row.getCell(n);if(n===6&&row.getCell(6).value)c.font={bold:true,color:{argb:"FFC0392B"}};c.border=bd;c.alignment={horizontal:n>=3?"center":"left",vertical:"middle"};if(f)c.fill=f}row.getCell(2).font={bold:true};row.getCell(3).fill=fill("FFFFF8DC");row.getCell(5).numFmt='+0;-0;0';row.getCell(5).font={bold:true}});
+  rw++;const hd0=rw,hr=ws.getRow(rw);hr.values=["Artikelnr.","Artikel","Ausgang","Retour","Differenz",...(dxRetAN(r.id)?["davon defekt"]:[])];hr.height=22;hr.eachCell(x=>{x.fill=fill(NAVY);x.font={bold:true,color:{argb:"FFFFFFFF"}};x.alignment={horizontal:"center",vertical:"middle"};x.border=bd});
+  rRows(rIt(r)).filter(x=>x.q>0).forEach((x,i)=>{rw++;const row=ws.getRow(rw);row.values=[x.nr||"",x.name,null,x.q,{formula:'IF(C'+rw+'="","",D'+rw+'-C'+rw+')',result:""},...(dxRetAN(r.id)?[dxRetXl(r,x.k)]:[])];
+   const f=i%2?fill("FFF6F8FB"):null;for(let n=1;n<=(dxRetAN(r.id)?6:5);n++){const c=row.getCell(n);if(n===6&&row.getCell(6).value)c.font={bold:true,color:{argb:"FFC0392B"}};c.border=bd;c.alignment={horizontal:n>=3?"center":"left",vertical:"middle"};if(f)c.fill=f}row.getCell(2).font={bold:true};row.getCell(3).fill=fill("FFFFF8DC");row.getCell(5).numFmt='+0;-0;0';row.getCell(5).font={bold:true}});
   if(rw>hd0)try{const a="E"+(hd0+1);ws.addConditionalFormatting({ref:a+":E"+rw,rules:[{type:"expression",priority:1,formulae:["AND(ISNUMBER("+a+"),"+a+"<0)"],style:{font:{bold:true,color:{argb:"FFC0392B"}}}},{type:"expression",priority:2,formulae:["AND(ISNUMBER("+a+"),"+a+">0)"],style:{font:{bold:true,color:{argb:"FFE67E22"}}}}]})}catch(e){console.warn(e)}
   await rXlPhotos(wb,r,ws,rw);const buf=await wb.xlsx.writeBuffer(),fn="Retourschein_"+String(r.ev).replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date(r.t).toISOString().slice(0,10)+".xlsx";
   const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",blob=new Blob([buf],{type:XT});

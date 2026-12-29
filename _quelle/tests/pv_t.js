@@ -19,7 +19,7 @@ const t0=new Date();t0.setHours(0,0,0,0);const D=n=>t0.getTime()+n*864e5+8*36e5;
  await p.evaluate(()=>draw());await p.waitForTimeout(200);ok("Bleibt nach Live-Update offen",!!(await p.$('.pkf.main [data-pc]')));
  await p.click('[data-pkff="main"][data-v="offen"]');await p.waitForTimeout(150);ok("Noch offen",(await p.$$('.pkf.main .pkp')).length===2);
  await p.click("#pkhg");const hm=await p.$$eval(".pkmi",l=>l.map(x=>x.textContent));console.log("   ",hm);ok("Kopf-Menü",["Herrichten verschieben","Projektleiter ändern","Kunde ändern","Info zum Herrichten","Art ändern","Info an Projektleiter","Mit Projektleiter geklärt","Packliste löschen"].every(t=>hm.some(h=>h.startsWith(t))));await p.click(".pkmx");
- await p.click('[data-pkfg="main"]');const fm=await p.$$eval(".pkmi",l=>l.map(x=>x.textContent));ok("Feld-Menü Haupt",fm[0]==="Packschein abschließen"&&fm.includes("Material hinzufügen"));await p.click(".pkmx");
+ await p.click('[data-pkfg="main"]');const fm=await p.$$eval(".pkmi",l=>l.map(x=>x.textContent));ok("Feld-Menü Haupt",fm[0]==="Packschein abschließen"&&!fm.includes("Material hinzufügen")&&!!(await p.$("#nip #pkxadd")));await p.click(".pkmx");
  await p.click('[data-pkfg="z745"]');const zm=await p.$$eval(".pkmi",l=>l.map(x=>x.textContent));ok("Feld-Menü Zusatz abgeschlossen → öffnen",zm[0]==="Packschein öffnen"&&!zm.includes("Material hinzufügen"));await p.click(".pkmx");
  await p.click('[data-pkfg="main"]');await p.click("#pkfin");await p.waitForTimeout(200);await p.click(".ov .btn:not(.ghost)").catch(()=>{});await p.waitForTimeout(300);await p.$$eval(".ov",l=>l.forEach(o=>o.remove()));
  ok("Abschließen über Zahnrad",await p.evaluate(()=>!!(packh.A.fin&&packh.A.fin.t)));

@@ -45,10 +45,10 @@ function dxReported(ev,ord,name){const o=typeof pkDig==="function"?pkDig(ord):St
  return (typeof defs!=="undefined"?defs:[]).filter(d=>!d.done&&!d.del&&dxNorm(d.art)===a&&((o&&String(d.ord||"").replace(/\D/g,"")===o)||(!o&&e&&dxNorm(d.ev)===e))).reduce((s,d)=>s+dxQ(d),0)}
 /* Vorschläge aus der Artikelliste */
 function dxSuggest(q,packArts){const T=dxNorm(q).split(" ").filter(Boolean);if(!T.length)return [];
- const hit=s=>{const h=" "+dxNorm(s)+" ";return T.every(t=>h.includes(t))};
- const seen={},A=[],B=[];(packArts||[]).forEach(a=>{if(hit(a.name+" "+(a.nr||""))){seen[dxNorm(a.name)]=1;A.push({name:a.name,nr:a.nr,pk:1})}});
- (typeof rKat==="function"?rKat():[]).forEach(k=>{if(!k||!k.name||seen[dxNorm(k.name)])return;if(hit(k.name+" "+(k.nr||""))){seen[dxNorm(k.name)]=1;B.push({name:k.name,nr:artCode(k.nr)||""})}});
- const RK=typeof pkRanks==="function"?pkRanks():{},rk=x=>x.nr&&x.nr in RK?RK[x.nr]:1e6;B.sort((x,y)=>rk(x)-rk(y)||String(x.name).localeCompare(y.name,"de",{numeric:true}));
+ const sc=(n,nr)=>aqScore(q,n,nr);/* 1.254 */
+ const seen={},A=[],B=[];(packArts||[]).forEach(a=>{const s=sc(a.name,a.nr);if(s){seen[dxNorm(a.name)]=1;A.push({name:a.name,nr:a.nr,pk:1,s})}});
+ (typeof rKat==="function"?rKat():[]).forEach(k=>{if(!k||!k.name||seen[dxNorm(k.name)])return;const s=sc(k.name+" "+(k.g||"")+" "+(k.u||""),artCode(k.nr)||"");if(s){seen[dxNorm(k.name)]=1;B.push({name:k.name,nr:artCode(k.nr)||"",s})}});
+ const RK=typeof pkRanks==="function"?pkRanks():{},rk=x=>x.nr&&x.nr in RK?RK[x.nr]:1e6;A.sort((x,y)=>y.s-x.s);B.sort((x,y)=>y.s-x.s||rk(x)-rk(y)||String(x.name).localeCompare(y.name,"de",{numeric:true}));
  return {A:A.slice(0,6),B:B.slice(0,10-Math.min(6,A.length))}}
 function dxMark(name,q){let s=esc(name);dxNorm(q).split(" ").filter(t=>t.length>1).forEach(t=>{try{s=s.replace(new RegExp("("+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i"),"<b>$1</b>")}catch(e){}});return s}
 function dxQty(p){const e=document.getElementById(p+"n");return Math.max(1,parseInt(e&&e.dataset.v,10)||1)}
@@ -126,9 +126,24 @@ function dxScanNote(a,raw){const id=dxIdOf(raw);dxLast=id?{nr:a.nr,id,t:Date.now
 const dxSameId=(code,id)=>defs.find(d=>!d.del&&!d.done&&id&&dxIdOf(d.anr)===id&&artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0])===code);
 const dxRetDefs=(rid,nr)=>rid?(typeof defs!=="undefined"?defs:[]).filter(d=>!d.del&&d.ret===rid&&(nr===undefined||d.rnr===nr)):[];
 const dxRetN=(rid,nr)=>dxRetDefs(rid,nr).reduce((s,d)=>s+dxQ(d),0);
+/* 1.254: über „Defekt melden“ (ohne ret) gemeldete Defekte zum selben Auftrag gehören zu GENAU EINEM Retourschein: dem, der beim Melden offen war
+   (mehrere offen → der zuletzt angelegte); war keiner offen, zum nächsten danach angelegten. Auftrag = Nummer (Ziffern), ohne Nummer gleicher Veranstaltungsname,
+   aber nur, wenn es unter diesem Namen nur einen Auftrag gibt. */
+let _dxEv={t:0,M:null};
+function dxEvOrd(ev){const e=dxNorm(ev);if(!e)return null;const n=Date.now();if(!_dxEv.M||n-_dxEv.t>800||_dxEv.p!==packs||_dxEv.r!==rets||_dxEv.l!==packs.length+rets.length){const M={};packs.concat(rets).forEach(x=>{const o=dxDig(x.ord),k=o&&dxNorm(x.ev);if(k)(M[k]=M[k]||new Set()).add(o)});_dxEv={t:n,M,p:packs,r:rets,l:packs.length+rets.length}}
+ const S=_dxEv.M[e];return S&&S.size===1?[...S][0]:null}
+const dxOrdOf=d=>dxDig(d.ord)||dxEvOrd(d.ev)||"";
+function dxRetFor(d){if(!d||d.del)return null;if(d.ret)return d.ret;const o=dxOrdOf(d),e=dxNorm(d.ev),R=rets.filter(r=>o?dxDig(r.ord)===o:e&&!dxDig(r.ord)&&dxNorm(r.ev)===e);if(!R.length)return null;
+ const t=d.t||0,op=R.filter(r=>(r.t||0)<=t&&(!r.closed||(r.closedT||0)>=t)).sort((a,b)=>(b.t||0)-(a.t||0));if(op.length)return op[0].id;
+ const nx=R.filter(r=>(r.t||0)>t).sort((a,b)=>(a.t||0)-(b.t||0))[0];return nx?nx.id:null}
+const dxNrHit=(d,nr)=>{const c=artCode(String(nr||"")),k=artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0]);if(c&&k)return c===k;const a=rKat().find(x=>x.nr===nr);return !!a&&dxNorm(a.name)===dxNorm(d.art)};
+const dxRetExtra=(rid,nr)=>rid?defs.filter(d=>!d.ret&&!d.del&&(nr===undefined||dxNrHit(d,nr))&&dxRetFor(d)===rid):[];
+const dxRetAll=(rid,nr)=>dxRetDefs(rid,nr).concat(dxRetExtra(rid,nr)).sort((a,b)=>(a.t||0)-(b.t||0));
+const dxRetAN=(rid,nr)=>dxRetAll(rid,nr).reduce((s,d)=>s+dxQ(d),0);
 const dxMayEdit=d=>d.by===me||can("def_b");
 function dxPadRow(a){const n=rs?dxRetN(rs.id,a.nr):0,L=rs?dxRetDefs(rs.id,a.nr):[],ds=L.map(d=>[dxIdOf(d.anr)?"ID "+dxIdOf(d.anr):"",d.desc].filter(Boolean).join(" – ")).filter(Boolean).join(" · ");
- return '<div class="dxpad" id="dxpad"><span><b>davon defekt</b>'+(n?'<small>'+(ds?esc(ds):'gemeldet – ohne Beschreibung')+'</small>':'<small>geht gleich an die Werkstatt</small>')+'</span><span class="fmqs"><button type="button" id="dxm" aria-label="Ein defektes Stück weniger">−</button><b id="dxn">'+n+'</b><button type="button" id="dxp" aria-label="Ein defektes Stück mehr">+</button></span></div>'}
+ const xn=rs?dxRetExtra(rs.id,a.nr).reduce((s,d)=>s+dxQ(d),0):0;
+ return '<div class="dxpad" id="dxpad"><span><b>davon defekt</b>'+(xn?'<small>+ '+xn+' extra über „Defekt melden“</small>':'')+(n?'<small>'+(ds?esc(ds):'gemeldet – ohne Beschreibung')+'</small>':'<small>geht gleich an die Werkstatt</small>')+'</span><span class="fmqs"><button type="button" id="dxm" aria-label="Ein defektes Stück weniger">−</button><b id="dxn">'+n+'</b><button type="button" id="dxp" aria-label="Ein defektes Stück mehr">+</button></span></div>'}
 function dxPadBind(o,a){const row=o.querySelector("#dxpad");if(!row||!rs)return;
  const redo=()=>{const x=o.querySelector("#dxpad");if(x){x.outerHTML=dxPadRow(a);dxPadBind(o,a)}};
  row.querySelector("#dxp").onclick=async()=>{const open=dxRetDefs(rs.id,a.nr).find(d=>!d.done&&!dxIdOf(d.anr));
@@ -170,16 +185,19 @@ function dxDefDlg(a,done){const o=document.createElement("div");o.className="ov"
   catch(x){bs.forEach(b=>b.disabled=false);toast("Senden fehlgeschlagen. Bitte nochmal versuchen.")}};
  q("#dxok").onclick=()=>save(true);q("#dxlater").onclick=()=>save(false)}
 /* Schild „n defekt“ auf den Kacheln beim Zählen */
-function dxRetTiles(){if(!rs||!rs.id)return;document.querySelectorAll(".rtile[data-ra]").forEach(b=>{const n=dxRetN(rs.id,b.dataset.ra),ex=b.querySelector(".dxdt");if(ex)ex.remove();if(n)b.insertAdjacentHTML("beforeend",'<span class="dxdt">'+n+' defekt</span>')})}
+function dxRetTiles(){if(!rs||!rs.id)return;document.querySelectorAll(".rtile[data-ra]").forEach(b=>{const n=dxRetAN(rs.id,b.dataset.ra),ex=b.querySelector(".dxdt");if(ex)ex.remove();if(n)b.insertAdjacentHTML("beforeend",'<span class="dxdt">'+n+' defekt</span>')})}
 /* Retourschein ansehen: Streifen „n Defekte gemeldet“ */
-function dxRetOpen(){const ex=document.getElementById("dxret");if(ex)ex.remove();if(view!=="retopen")return;const L=dxRetDefs(curRet);if(!L.length)return;
+function dxRetOpen(){const ex=document.getElementById("dxret");if(ex)ex.remove();if(view!=="retopen")return;const L=dxRetAll(curRet),xq=dxRetExtra(curRet).reduce((s,d)=>s+dxQ(d),0);if(!L.length)return;
  const n=L.reduce((s,d)=>s+dxQ(d),0),el=document.createElement("div");el.className="dxret";el.id="dxret";
- el.innerHTML='<span><b>'+n+' Stk defekt gemeldet</b> von diesem Retourschein<br><small>'+L.map(d=>esc((dxQ(d)>1?dxQ(d)+' × ':'')+d.art)).join(", ")+'</small></span>'+(can("def_s")||L.every(d=>d.by===me)?'<button type="button" id="dxreta">Ansehen ›</button>':'');
+ el.innerHTML='<span><b>'+n+' Stk defekt gemeldet</b>'+(xq?'<br>'+(n-xq?(n-xq)+' beim Zählen, ':'')+xq+' extra über „Defekt melden“':' beim Zählen')+'<br><small>'+L.map(d=>esc((dxQ(d)>1?dxQ(d)+' × ':'')+d.art)).join(", ")+'</small></span>'+(can("def_s")||L.every(d=>d.by===me)?'<button type="button" id="dxreta">Ansehen ›</button>':'');
  const app=document.getElementById("app"),c=app&&app.querySelector(".card");if(!c)return;c.insertAdjacentElement("beforebegin",el);
- const b=document.getElementById("dxreta");if(b)b.onclick=()=>{if(L.length===1){curDef=L[0].id;go("defopen")}else{df="alle";go("def")}}}
+ const b=document.getElementById("dxreta");if(b)b.onclick=()=>{if(L.length===1){curDef=L[0].id;go("defopen")}else dxRetListDlg(L)}}
+/* 1.254: Liste nur mit den Defekten dieses Retourscheins */
+function dxRetListDlg(L){const o=document.createElement("div");o.className="ov";o.innerHTML='<div class="card" style="width:100%;max-width:460px;margin:0;max-height:88vh;overflow:auto"><b style="font-size:18px">Defekte zu diesem Retourschein</b><div style="margin:8px 0 12px">'+L.map((d,i)=>'<button type="button" data-dxl="'+i+'" style="display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 0;font:inherit;color:inherit;cursor:pointer"><b>'+esc(dxQ(d)+' × '+d.art)+'</b>'+(d.desc?'<br>'+esc(d.desc):'')+'<br><small class="mute">'+(d.ret?'beim Zählen':'extra über „Defekt melden“')+' · '+esc(nmA(d,"by"))+', '+fmt(d.t)+' · '+(d.done?(d.aus?'ausgemustert':'repariert'):'noch in Reparatur')+'</small></button>').join("")+'</div><button class="btn ghost" type="button" id="dxlx">Schließen</button></div>';
+ document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==="dxlx")o.remove()};o.querySelectorAll("[data-dxl]").forEach(b=>b.onclick=()=>{o.remove();curDef=L[+b.dataset.dxl].id;go("defopen")})}
 /* Mail-Text und Excel */
-function dxRetMail(r){const L=dxRetDefs(r&&r.id);if(!L.length)return "";return "\nDefekt zurückgekommen: "+L.map(d=>dxQ(d)+" Stk "+d.art+(d.desc?" ("+d.desc+")":"")).join("; ")}
-function dxRetXl(r,nr){const n=dxRetN(r&&r.id,nr);return n||null}
+function dxRetMail(r){const L=dxRetAll(r&&r.id);if(!L.length)return "";return "\nDefekt zurückgekommen: "+L.map(d=>dxQ(d)+" Stk "+d.art+(d.desc?" ("+d.desc+")":"")).join("; ")}
+function dxRetXl(r,nr){const n=dxRetAN(r&&r.id,nr);return n||null}
 /* Defekt ansehen: Zeile Stückzahl + Herkunft Retourschein */
 function dxDefLines(d){let h='';if(dxQ(d)>1)h+='<div class="mute">Stückzahl: <b>'+dxQ(d)+' Stk</b></div>';
  if(d.ret){const r=(typeof rets!=="undefined"?rets:[]).find(x=>x.id===d.ret);h+='<div class="mute">Gemeldet beim Zählen'+(r&&can("ret_s")?' – <a href="#" data-dxr="'+esc(d.ret)+'" style="color:var(--navy);font-weight:600">Retourschein öffnen</a>':'')+'</div>'}
@@ -241,7 +259,7 @@ function dxWeeks(E,fn,now){const d0=new Date(now||Date.now());d0.setHours(0,0,0,
  const q=dxDQ.trim();return G.filter((g,i)=>g.L.length||(!q&&i<2)).map(g=>'<div class="dxwk">'+g.l+' ('+g.L.length+')</div>'+(g.L.length?g.L.map(fn).join(""):'<div class="mute dxwk0">Keine.</div>')).join("")}
 (function(){try{const st=document.createElement("style");st.textContent='.dxwk{font-size:16px;font-weight:800;color:var(--navy);margin:16px 0 8px;padding-bottom:5px;border-bottom:3px solid var(--navy)}.dxwk0{margin:0 0 6px;font-size:14px}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dxwk{color:#8fb0ea;border-color:#8fb0ea}}:root[data-theme="dark"] .dxwk{color:#8fb0ea;border-color:#8fb0ea}';document.head.appendChild(st)}catch(e){}})();
 function dxDefHay(d){let who="";try{who=nmA(d,"by")}catch(e){}return dxNorm([d.art,d.anr,d.ev,d.ord,d.desc,d.fvw,d.rep,d.fb,who].filter(Boolean).join(" "))}
-function dxDefMatch(d){const q=dxDQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxDefHay(d)+" ";if(T.length&&T.every(t=>h.includes(t)))return true;
+function dxDefMatch(d){const q=dxDQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxDefHay(d)+" ";if(T.length&&T.every(t=>h.includes(t)))return true;if(aqScore(q,d.art,String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0]))return true;
  if(/^[A-Za-z0-9]{3,10}$/.test(q)){const c=artCode(q);if(!c)return false;if(artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0])===c)return true;const k=typeof art!=="undefined"&&art[c];if(k&&dxNorm(k.name)===dxNorm(d.art))return true}return false}
 function dxDefSearch(){return '<div class="srow"><input id="dxdq" type="search" placeholder="Artikel, Nr., Veranstaltung" value="'+esc(dxDQ)+'" autocomplete="off" enterkeyhint="search"><button class="btn grey scb" id="dxdsc" type="button" aria-label="Artikel scannen und Defekte dazu zeigen" title="Artikel scannen"><svg width="24" height="20" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 1v20M7 1v20M12 1v20M16 1v20M20 1v20M24 1v20"/></svg></button></div>'}
 function dxDefRows(l,fn){const q=dxDQ.trim();let h="";

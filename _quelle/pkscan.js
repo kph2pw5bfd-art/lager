@@ -27,7 +27,7 @@ function pkScanPick(P,L,code,name){const IT=pkItems(P),H=pkH(P),o=document.creat
  document.body.appendChild(o);o.querySelector("#psx").onclick=()=>o.remove();
  o.querySelectorAll("[data-psi]").forEach(b=>b.onclick=()=>{o.remove();pkScanOpen(P,+b.dataset.psi,code)})}
 /* Nicht in der Packliste: Alternative für eine offene Position, zusätzlich mitgeben oder verwerfen */
-function pkScanMiss(P,code,kat){const IT=pkItems(P),H=pkH(P),name=kat?kat.name:"Artikel "+code,gk=kat?[kat.g,kat.u].filter(Boolean).join(" · "):"",xFin=!!(H.fin&&H.fin.t);
+function pkScanMiss(P,code,kat){const IT=pkItems(P),H=pkH(P),name=kat?kat.name:"Artikel "+code,gk=kat?[kat.g,kat.u].filter(Boolean).join(" · "):"",xFin=false;/* 1.254 */
  const L=kat?IT.map((o,i)=>({o,i,h:H[o.k]})).filter(r=>!pkRowFin(P,r.i)&&!pkL55(r.o.x,r.h)).map(r=>({...r,st:pkPS(r.o.x,r.h)})).filter(r=>r.st.s!=="ok")
   .map(r=>{const k=pkKat(r.o.x),same=k&&kat?([k.g,k.u].filter(Boolean).join(" · ")===gk?0:k.g===kat.g?1:2):2;return{...r,same}}).sort((a,b)=>a.same-b.same||a.i-b.i):[];
  const o=document.createElement("div");o.className="ov";

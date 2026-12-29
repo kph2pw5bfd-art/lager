@@ -25,7 +25,7 @@ function abgBal(p,ov){if(p&&p.art==="verl"&&pkRoot(p)!==p)return{p,L:[],R:[],mis
   add(artCode(x.a),pkName(x),!!o.z,(st.s==="open"?own:h&&h.ok?own:Math.min(own,+st.q||0))+pkOver(x,h,st),f);
   if(st.s!=="open")(st.alt||[]).forEach(a=>{const k=pkKat({a:a.a});add(artCode(a.a),k?k.name:a.t,!!o.z,+a.n||0,0)})});
  const R=pkRets(p);
- if(typeof pkX==="function")pkX(p).forEach(e=>add(artCode(e.a),pkXName(e),false,+e.n||0,0));
+ if(typeof pkX==="function")pkX(p).forEach(e=>{const c=artCode(e.a),nm=pkXName(e);add(c,nm,false,+e.n||0,0);const m=get(abgKey(c,nm),c,nm);m.x=(m.x||0)+(+e.n||0);if(e.why)(m.xw=m.xw||[]).push(e.why)});/* 1.254: x = davon nicht im Packschein */
  /* 1.226: manuell gezählter Artikel ohne Nummer, der in der Packliste MIT Nummer steht (nicht in der Artikelliste) → gleicher Eintrag (gleicher Name) */
  const nmK=(c,nm)=>{if(c)return abgKey(c,nm);const n=String(nm||"").trim().toLowerCase();const e=n&&Object.values(M).find(x=>x.code&&String(x.name||"").trim().toLowerCase()===n);return e?e.k:abgKey(c,nm)};
  const addB=i=>{const c=artCode(i.nr);if(i.g==="Zubehör"&&!abgInPk(M,c,i.name))return;const k=nmK(c,i.name),e=M[k]||get(k,c,i.name);e.back0+=+i.q||0};
@@ -250,12 +250,12 @@ async function abgXlMake(p){if(!window.ExcelJS)throw new Error("Excel-Bibliothek
  rw++;const hd0=rw,hr=ws.getRow(rw);hr.values=["Artikelnr.","Artikel","Ausgang","Retour","Differenz","Bemerkung"];hr.height=22;hr.eachCell(x=>{x.fill=fill(NAVY);x.font={bold:true,color:{argb:"FFFFFFFF"}};x.alignment={horizontal:"center",vertical:"middle"};x.border=bx});
  const ord=e=>e.soll>e.back?0:e.back>e.soll+e.fr+e.l55?1:2;let sa=0,sb=0;
  B.L.slice().sort((a,b)=>ord(a)-ord(b)||String(a.name).localeCompare(String(b.name),"de")).forEach((e,i)=>{const f=e.soll-e.back,z=e.back-e.soll-e.fr-e.l55,bm=[];
-  if(e.nach)bm.push("inkl. "+pkNum(e.nach)+" Nachlieferung");if(e.l55)bm.push(pkNum(e.l55)+" über Lager 55 (zählen nicht)");if(e.via55)bm.push(e.via55+" kam über uns statt Lager 55 zurück");if(e.fr)bm.push(pkNum(e.fr)+" Fremdmiete (zählen nicht)");
+  if(e.x)bm.push((e.x<e.soll?"davon ":"")+nipTx(e.x)+(e.xw?" – Grund: "+e.xw.join(", "):""));if(e.nach)bm.push("inkl. "+pkNum(e.nach)+" Nachlieferung");if(e.l55)bm.push(pkNum(e.l55)+" über Lager 55 (zählen nicht)");if(e.via55)bm.push(e.via55+" kam über uns statt Lager 55 zurück");if(e.fr)bm.push(pkNum(e.fr)+" Fremdmiete (zählen nicht)");
   /* 1.232: keine Vorschläge mehr in der Bemerkung (Excel geht an den Projektleiter) */
   if(e.zin)bm.push(e.zin+" von anderem Auftrag zugeordnet");if(e.zout)bm.push(e.zout+" an anderen Auftrag zugeordnet");
   rw++;const row=ws.getRow(rw);row.values=[e.code||"",e.name,e.soll,e.back,f>0?-f:z>0?z:0,bm.join(" · ")];sa+=e.soll;sb+=e.back;
   const zf=i%2?fill("FFF6F8FB"):null;for(let n=1;n<=6;n++){const c=row.getCell(n);c.border=bx;c.alignment={horizontal:n>=3&&n<=5?"center":"left",vertical:"middle",wrapText:n===6};if(zf)c.fill=zf}
-  row.getCell(2).font={bold:true};row.getCell(5).numFmt='+0;-0;0';row.getCell(5).font={bold:true,color:{argb:f>0?"FFC0392B":z>0?"FFE67E22":"FF1F2A33"}}});
+  row.getCell(2).font={bold:true};if(e.x)row.getCell(6).font={bold:true,color:{argb:"FF8A4300"}};row.getCell(5).numFmt='+0;-0;0';row.getCell(5).font={bold:true,color:{argb:f>0?"FFC0392B":z>0?"FFE67E22":"FF1F2A33"}}});
  const last=rw;rw++;const tr=ws.getRow(rw);tr.values=["","Gesamt",sa,sb,(B.fehlt?"−"+B.fehlt:"0")+(B.zuviel?" / +"+B.zuviel:""),(B.fehlt?B.fehlt+" fehlen":"nichts fehlt")+(B.zuviel?" · "+B.zuviel+" zu viel":"")];
  for(let n=1;n<=6;n++){const c=tr.getCell(n);c.border=bx;c.font={bold:true};c.fill=fill("FFEEF3FA");c.alignment={horizontal:n>=3&&n<=5?"center":"left"}}
  if(last>hd0)try{const a="E"+(hd0+1);ws.addConditionalFormatting({ref:a+":E"+last,rules:[{type:"expression",priority:1,formulae:["AND(ISNUMBER("+a+"),"+a+"<0)"],style:{font:{bold:true,color:{argb:"FFC0392B"}}}},{type:"expression",priority:2,formulae:["AND(ISNUMBER("+a+"),"+a+">0)"],style:{font:{bold:true,color:{argb:"FFE67E22"}}}}]})}catch(e){console.warn(e)}
@@ -268,7 +268,7 @@ async function abgXlMake(p){if(!window.ExcelJS)throw new Error("Excel-Bibliothek
  ABZ.filter(z=>z.from===p.id||z.to===p.id).forEach(z=>{const o=packs.find(x=>x.id===(z.from===p.id?z.to:z.from));ev.push([z.t,(z.from===p.id?"Zugeordnet an "+(o?o.ev||o.ord:"?"):"Zugeordnet von "+(o?o.ev||o.ord:"?"))+(z.undone?" – rückgängig gemacht ("+nmA(z.undone,"by")+", "+fmt(z.undone.t)+")":""),z.name,z.undone?0:(z.from===p.id?+z.q:-z.q),nmA(z,"by")])});
  ev.sort((a,b)=>(a[0]||0)-(b[0]||0)).forEach((e,i)=>{const r=wv.addRow([fmt(e[0]),e[1],e[2],e[3]>0?"↑ "+e[3]:"↓ "+(-e[3]),e[4]]);r.eachCell({includeEmpty:true},(c,n)=>{c.border=bd;if(i%2)c.fill=fill("FFF6F8FB");if(n===4)c.alignment={horizontal:"center"}})});
  /* 1.233: Blatt „Zu viel – Zuordnungen“ entfällt (Excel geht an den Projektleiter) */
- try{if(typeof dfaXlAdd==="function")await dfaXlAdd(wb,dfaDefs(p,null))}catch(e){console.warn(e)}/* 1.190: Blatt „Defekte“, wenn alle erledigt */
+ try{if(typeof dfaXlAdd==="function")await dfaXlAdd(wb,dfaDefs(p,null))}catch(e){console.warn(e)}/* 1.190/1.254: Blatt „Defekte“, sobald es welche gibt */
  const buf=await wb.xlsx.writeBuffer(),fn="Abgleich_"+String(p.ev||p.ord||"Auftrag").replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date().toISOString().slice(0,10)+".xlsx";
  const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";return{fn,blob:new Blob([buf],{type:XT}),XT,B}}
 async function abgXl(p){const dl=await claude.use("downloads");if(!dl)return toast("Speichern ist hier nicht verfügbar.");try{const x=await abgXlMake(p);await dl.save({filename:x.fn,data:x.blob})}catch(e){if(e&&(e.code==="declined"||e.name==="AbortError"))return;console.error(e);toast("Excel konnte nicht erstellt werden.")}}

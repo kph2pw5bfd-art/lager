@@ -37,7 +37,7 @@ function amFilters(R,ph2,endish){const F=[["alle","Alle",R.length],["dev","Abwei
  if(ph2){F.push(endish?["miss","Fehlmaterial",R.filter(e=>e.diff<0).length]:["out","Noch unterwegs",R.filter(e=>e.diff<0).length]);F.push(["back","Schon zurück",R.filter(e=>e.back>0).length])}
  return F.filter(f=>f[0]==="alle"||f[2]>0)}
 function amPass(e){if(amF==="dev"&&!e.isDev)return false;if(amF==="fr"&&!(e.fr>0))return false;if(amF==="l55"&&!(e.l55>0))return false;if((amF==="out"||amF==="miss")&&!(e.diff<0))return false;if(amF==="back"&&!(e.back>0))return false;
- const q=amQ.trim();if(!q)return true;const T=dxNorm(q).split(" ").filter(Boolean),h=" "+dxNorm(e.name+" "+e.code+" "+e.grp)+" ";return T.every(t=>h.includes(t))}
+ const q=amQ.trim();return !q||aqScore(q,e.name+" "+e.grp,e.code)>0}
 function amBody(p,B,I){const R=amRows(p,B),ph2=!!(B.R&&B.R.length),endish=!!B.hasEnd,F=amFilters(R,ph2,endish);if(!F.some(f=>f[0]===amF))amF="alle";
  const L=R.filter(amPass),n=v=>pkNum(v),dash='<span class="q m">–</span>';
  const sum=k=>R.reduce((a,e)=>a+(+e[k]||0),0),raus=sum("raus"),back=R.reduce((a,e)=>a+Math.min(e.back,e.raus),0),devN=R.filter(e=>e.isDev).length,miss=R.reduce((a,e)=>a+(e.diff<0?-e.diff:0),0),more=R.reduce((a,e)=>a+(e.diff>0?e.diff:0),0);
@@ -65,7 +65,7 @@ function amZus(p){if(amF!=="alle"||!(p.zus||[]).length)return "";const H=pkH(p),
  return (p.zus||[]).map(z=>{const ps=String(z.ps||""),zf=pkZFin(p,z),za=zf?null:auHerrAll(p,ps),g=pkZProg(p,ps);
   const st=zf?"hergerichtet "+fmt(zf.t).slice(0,6)+" von "+nmA(zf,"by"):za?"hergerichtet"+(za.t?" "+fmt(za.t).slice(0,6):"")+(za.who?" von "+za.who:""):g.d?"wird hergerichtet: "+g.d+" von "+g.n+" Positionen":"herrichten "+pkWd(pkZDay(p,z));
   let rows="";pkItems(p).forEach(o=>{if(o.z!==ps)return;if(typeof pkKM==="function"&&pkKM(o.x,H[o.k]))return;const x=o.x,h=H[o.k],l55=pkL55(x,h),pst=pkPS(x,h),f=h&&h.fm==="lager"?0:(+x.f||0),own=Math.max(0,(+x.n||0)-f-pkNbN(x,h)),nm=pkName(x),u=" "+(x.u||"Stk");
-   if(T.length&&!T.every(t=>(" "+dxNorm(nm+" "+(x.a||""))+" ").includes(t)))return;
+   if(T.length&&!aqScore(q,nm+" "+pkGrp(x),artCode(x.a)))return;
    const raus=l55?null:pst.s==="open"?null:h&&h.ok?own:Math.min(own,+pst.q||0)+pkOver(x,h,pst),dev=!l55&&pkDevRow(x,h,pst),notes=[];
    (pst.s!=="open"?pst.alt||[]:[]).forEach(al=>notes.push('<small class="or">stattdessen '+n(+al.n||0)+u+' '+esc(al.t)+'</small>'));
    if(f>0)notes.push('<small class="red">laut Packschein '+n(+x.n||0)+u+', davon '+n(f)+u+' Fremdmiete</small>');if(l55)notes.push('<small>Lager 55 – holt Fahrer/Monteur</small>');

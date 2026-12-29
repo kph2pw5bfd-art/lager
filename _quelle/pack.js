@@ -260,7 +260,8 @@ function pkField(p,key,rows0){const z=key==="main"?null:pkZOf(p,key.slice(1)),ps
  const g=z?pkZProg(p,ps):pkProg(p),fin=z?!!pkZFin(p,z):!!(g.fin),fo=z?pkZFin(p,z):pkH(p).fin,day=z?pkZDay(p,z):(pkSto(p)?(p.db?pkDay(p.db):0):pkHDay(p));
  const mine=rows0.filter(r=>(r.z||null)===ps),nPos=mine.filter(r=>!r.l55).length,filt=pkFS.filt[key]||"alle",open=!!(pkFS.open[key]||window.PK_FOPEN);
  const left=g.n&&g.d>=g.n?pkFTile('hergerichtet<small>'+g.d+' / '+g.n+'</small>','ok'):g.d>0?pkFTile('teilweise hergerichtet<small>'+g.d+' / '+g.n+'</small>','part'):pkFTile('nicht hergerichtet<small>0 / '+g.n+'</small>','bad');
- const mid=g.dev?pkFTile('mit '+g.dev+(g.dev===1?' Abweichung':' Abweichungen'),'part'):pkFTile('ohne Abweichung',g.n&&g.d>=g.n?'ok':'neu');
+ const dv=g.dev-(typeof pkXz==="function"?pkXz(p,ps).length:0);/* 1.254: Zusätzliches steht im eigenen Block */
+ const mid=dv>0?pkFTile('mit '+dv+(dv===1?' Abweichung':' Abweichungen'),'part'):pkFTile('ohne Abweichung',g.n&&g.d>=g.n?'ok':'neu');
  const right=fin?pkFTile('✓ abgeschlossen','ok'):pkFTile('noch nicht abgeschlossen','neu');
  const late=!fin&&!pkSto(p)&&day<pkDay(Date.now());const pct=g.n?Math.round(g.d*100/g.n):0;
  let h='<section class="pkf '+(z?'zus':'main')+(open?' open':'')+'" data-pkf="'+esc(key)+'"><div class="pkfh"><button type="button" class="pkft0" data-pkfk="'+esc(key)+'" aria-expanded="'+open+'"><b>'+(z?'<span class="pkzb">ZUSATZ</span>':'')+'Packschein '+esc((z?z.ps:p.ps)||"–")+'</b>'+
@@ -291,10 +292,10 @@ function pkHeadMenu(p){const H=pkH(p),fin=!!(H.fin&&H.fin.t),kl=H.klar&&H.klar.t
   can("pk_l")&&{l:"Packliste löschen",red:true,id:"pkdel",fn:()=>ask("Packliste „"+(p.ev||p.ord)+"“ wirklich löschen?",async()=>{try{if(typeof mfDelAll==="function")await mfDelAll(p);await db.doc("pack/"+p.id).delete();if(packh[p.id])await db.doc("packh/"+p.id).delete().catch(()=>{});view="pack";hist=hist.filter(v=>v!=="packopen");draw();toast("Packliste gelöscht",1)}catch(e){errBox("Löschen fehlgeschlagen.")}})}])}
 function pkFieldMenu(p,key){if(key==="main"){const fin=!!(pkH(p).fin&&pkH(p).fin.t);
   return pkMenu("Packschein "+esc(p.ps||""),[fin?{l:"Packschein öffnen",id:"pkreo",fn:()=>ask("Herrichten wieder öffnen?",()=>pkHSet(p,{fin:null}))}:{l:"Packschein abschließen",id:"pkfin",fn:()=>pkFinish(p)},
-   !fin&&typeof pkXDlg==="function"&&{l:"Material hinzufügen",id:"pkxadd",fn:()=>pkXDlg(p,null,null,null)},{l:"Info an Projektleiter",fn:()=>pkMail(p)}])}
+   {l:"Info an Projektleiter",fn:()=>pkMail(p)}])}
  const ps=key.slice(1),z=pkZOf(p,ps);if(!z)return;const fin=!!pkZFin(p,z);
  pkMenu('<span class="pkzb">ZUSATZ</span>Packschein '+esc(ps),[fin?{l:"Packschein öffnen",a:'data-pkzr="'+esc(ps)+'"',fn:()=>pkZReopen(p,ps)}:{l:"Packschein abschließen",a:'data-pkzf="'+esc(ps)+'"',fn:()=>pkZFinish(p,ps)},
-  !fin&&typeof pkXDlg==="function"&&{l:"Material hinzufügen",a:'data-pkxadd="'+esc(ps)+'"',fn:()=>pkXDlg(p,null,null,ps)},!fin&&{l:"Herrichten verschieben",a:'data-pkzmv="'+esc(ps)+'"',fn:()=>pkZMove(p,ps)},can("pk_b")&&{l:"Info zum Herrichten hinzufügen",a:'data-pkzhi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkHiDlg(p,null,ps)},z.v&&{l:"Info an Projektleiter",a:'data-pkzi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkMail(p,ps)},
+  !fin&&{l:"Herrichten verschieben",a:'data-pkzmv="'+esc(ps)+'"',fn:()=>pkZMove(p,ps)},can("pk_b")&&{l:"Info zum Herrichten hinzufügen",a:'data-pkzhi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkHiDlg(p,null,ps)},z.v&&{l:"Info an Projektleiter",a:'data-pkzi="'+esc(ps)+'"',s:" nur dieser Zusatz",fn:()=>pkMail(p,ps)},
   can("pk_l")&&{l:"Zusatz entfernen",a:'data-pkzx="'+esc(ps)+'"',red:true,fn:()=>ask("Zusatz-Packschein "+ps+" wirklich entfernen?",async()=>{try{if(typeof mfDel==="function")await mfDel(p,ps);const rest=(p.zus||[]).filter(q=>String(q.ps)!==ps);await db.doc("pack/"+p.id).update({zus:rest});if(!rest.length&&(packh[p.id]||{}).reo)await pkHSet(p,{reo:null});toast("Zusatz entfernt",1)}catch(e){errBox("Entfernen fehlgeschlagen. Hast du das Recht dazu?")}})}])}
 function pkRetBtn(p){const R=pkRets(p);if(!R.length)return can("ret_b")?pkNewRet(p):errBox("Noch kein Retourschein – du hast kein Recht, einen anzulegen.");
  if(R.length===1&&!can("ret_b")){curRet=R[0].id;return go("retopen")}
@@ -318,7 +319,7 @@ function packOpenView(){const p=packs.find(x=>x.id===curPack);if(!p){view="pack"
  const IT=pkItems(p),rows0=pkSortIdx(p).map(i=>{const x=IT[i].x,h=H[K[i]],st=pkPS(x,h),l55=pkL55(x,h);return{x,i,h,st,z:IT[i].z,l55,dev:!l55&&pkDevRow(x,h,st)}});
  if(pkScanHl){const it=IT[pkScanHl.i];if(it)pkFS.open[it.z?"z"+it.z:"main"]=true}
  const head=pkHeadHtml(p),acts=pkActsHtml(p,R);
- $("#app").innerHTML=head+acts+pkHiBox(p)+pkField(p,"main",rows0)+(p.zus||[]).map(z=>pkField(p,"z"+z.ps,rows0)).join("")+(typeof abgPkCard==="function"?abgPkCard(p):'')+(typeof pkChgCard==="function"?pkChgCard(p):'');
+ $("#app").innerHTML=head+acts+pkHiBox(p)+pkField(p,"main",rows0)+(p.zus||[]).map(z=>pkField(p,"z"+z.ps,rows0)).join("")+(typeof nipHtml==="function"?nipHtml(p):'')+(typeof abgPkCard==="function"?abgPkCard(p):'')+(typeof pkChgCard==="function"?pkChgCard(p):'');
  pkHeadBind(p);
  if(typeof mfBind==="function")mfBind(true);
  document.querySelectorAll("[data-pkfk]").forEach(b=>b.onclick=()=>{const k=b.dataset.pkfk;pkFS.open[k]=!(pkFS.open[k]||window.PK_FOPEN);if(window.PK_FOPEN&&!pkFS.open[k])window.PK_FOPEN=false;packOpenView()});
@@ -419,7 +420,7 @@ function pkEdit(P,i,opt){opt=opt||{};const x=pkPosAll(P)[i],k=pkKeys(P)[i],h=pkH
  g("pem").onclick=()=>{qi.value=String(Math.max(0,(qv()===null?need():qv())-1))};g("pep").onclick=()=>{qi.value=String((qv()===null?0:qv())+1)};g("pea").onclick=()=>{qi.value=String(need())};
  const K=(typeof rkat!=="undefined"&&Array.isArray(rkat))?rkat:[];
  g("peat").oninput=()=>{pick=null;const t=g("peat").value.trim().toLowerCase();if(t.length<2){g("peres").innerHTML="";return}
-  const L=K.filter(a=>String(a.name||"").toLowerCase().includes(t)||String(a.nr||"").toLowerCase().startsWith(t)).slice(0,6);
+  const L=aqFind(t,K).slice(0,8);
   g("peres").innerHTML=L.map((a,j)=>'<button type="button" data-ar="'+j+'"><b>'+esc(a.name)+'</b> <small>'+esc(a.nr||"")+(a.g?' · '+esc(a.g):'')+'</small></button>').join("");
   g("peres").querySelectorAll("[data-ar]").forEach(b=>b.onclick=()=>{const a=L[+b.dataset.ar];pick={t:a.name,a:a.nr||""};g("peat").value=a.name;g("peres").innerHTML=""})};
  g("peadd").onclick=()=>{const n=parseFloat(String(g("pean").value).replace(",","."))||0,t=g("peat").value.trim();if(!n||!t)return toast("Bitte Anzahl und Artikel angeben.");

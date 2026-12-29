@@ -55,7 +55,10 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
   const L=B?B.L.filter(e=>e.soll>0):[],raus=L.reduce((a,e)=>a+(+e.soll||0),0),miss=B?B.L.filter(e=>e.soll>e.back):[],more=B?B.L.filter(e=>e.back>e.soll+(e.fr||0)+(e.l55||0)):[];
   const st=!B?"–":!miss.length&&!more.length?"Alles Zurück":(miss.length?"Fehlmaterial ("+pkNum(B.fehlt)+" Stück)":"")+(miss.length&&more.length?", ":"")+(more.length?pkNum(B.zuviel)+" Stück zu viel zurück":"");
   const det=(miss.length?"\n\nFehlmaterial:\n"+miss.map(e=>"- "+pkNum(e.soll-e.back)+"× "+e.name).join("\n"):"")+(more.length?"\n\nZu viel zurück:\n"+more.map(e=>"- "+pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0))+"× "+e.name).join("\n"):"");
-  const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+
+  /* 1.254: Mitgegebenes ohne Packschein und Defekte erwähnen */
+  const xl=pkX(p).map(e=>[pkNum(e.n)+(e.u&&e.u!=="Stk"?" "+e.u:"×"),pkXName(e)+(e.why?" – "+e.why:"")]),dA=typeof dfaDefs==="function"?dfaDefs(p,null):[],dO=dA.filter(d=>!d.done),dQ=L=>L.reduce((s,d)=>s+dfaQ(d),0),
+   dl9=dA.length?dQ(dA)+" Stück"+(dO.length?", davon "+dQ(dO)+" noch in Reparatur":", alle erledigt")+" (Details im Blatt „Defekte“)":"";
+  const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+(xl.length?"\n\nZusätzlich mitgegeben (nicht im Packschein):\n"+xl.map(x=>"- "+x[0]+" "+x[1]).join("\n"):"")+(dl9?"\n\nDefekte: "+dl9:"")+
    (r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
   /* 1.220: dieselbe Mail als HTML, Wichtiges fett (Jürgen: „schöner … mit fett geschriebenen Dingen“) */
   const h=t=>esc(String(t)),ok=!miss.length&&!more.length,stc=ok?"#17663a":miss.length?"#b3261e":"#b45309";
@@ -64,8 +67,8 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
   const html='<html><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1b2433">'+
    '<p>Hallo,</p><p>anbei der Abgleich für folgende Veranstaltung:</p>'+
    '<table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">'+row("Veranstaltung","<b>"+h(p.ev||"–")+"</b>")+row("Auftragsnummer","<b>"+h(p.ord||"–")+"</b>")+
-   row("Status",'<b style="color:'+stc+'">'+h(st)+'</b>')+row("Positionen",h(L.length+" ("+pkNum(raus)+" Stück)"))+'</table>'+
-   lst("Fehlmaterial",miss.map(e=>[pkNum(e.soll-e.back),e.name]),"#b3261e")+lst("Zu viel zurück",more.map(e=>[pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0)),e.name]),"#b45309")+
+   row("Status",'<b style="color:'+stc+'">'+h(st)+'</b>')+row("Positionen",h(L.length+" ("+pkNum(raus)+" Stück)"))+(dl9?row("Defekte",h(dl9)):"")+'</table>'+
+   lst("Fehlmaterial",miss.map(e=>[pkNum(e.soll-e.back),e.name]),"#b3261e")+lst("Zu viel zurück",more.map(e=>[pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0)),e.name]),"#b45309")+(xl.length?'<p style="margin:14px 0 4px"><b style="color:#8a4300">Zusätzlich mitgegeben (nicht im Packschein):</b></p><ul style="margin:0;padding-left:20px">'+xl.map(x=>'<li><b>'+h(x[0])+'</b> '+h(x[1])+'</li>').join("")+'</ul>':"")+
    (r.rem?'<p style="margin-top:14px"><b>Bemerkungen:</b> '+h(r.rem)+'</p>':'')+
    '<p style="margin-top:14px">Die vollständige Liste ist als Excel-Datei im Anhang.'+(fo.length?' '+(fo.length===1?'Das Foto':'Die Fotos')+' vom Retourschein '+(fo.length===1?'ist':'sind')+' ebenfalls angehängt.':'')+'</p>'+
    '<p>Liebe Grüße<br>'+h(meName())+'</p></body></html>';

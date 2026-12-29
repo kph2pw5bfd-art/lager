@@ -82,8 +82,8 @@ const kat=JSON.parse(fs.readFileSync(__dirname+"/rkat.json","utf8")).map((x,i)=>
  /* nochmal melden für Ansicht, Mail, Excel */
  await p.evaluate(()=>rPad({nr:"1098",name:"32A Kabel 50m"},{nr:"1098",name:"32A Kabel 50m",g:"Kabel",u:"32A"}));await p.waitForTimeout(200);await p.click("#dxp");await p.fill("#dxds","Mantel aufgerissen");await p.click("#dxok");await p.waitForTimeout(800);
  await p.evaluate(()=>{document.querySelectorAll(".ov").forEach(o=>o.remove());rs=null;curRet="rA";view="retopen";draw()});await p.waitForTimeout(400);
- ok("Retourschein: Streifen „1 Stk defekt gemeldet“",/1 Stk defekt gemeldet/.test(await p.evaluate(()=>(document.getElementById("dxret")||{}).textContent||"")));await p.screenshot({path:S+"defx_retopen.png",fullPage:true});
- const mail=await p.evaluate(()=>rMailBody(rets.find(r=>r.id==="rA")));ok("Mail: Zeile Defekt",/Defekt zurückgekommen: 1 Stk 32A Kabel 50m \(Mantel aufgerissen\)/.test(mail));
+ ok("Retourschein: Streifen mit Zählen und extra",/Stk defekt gemeldet.*1 beim Zählen, \d+ extra über „Defekt melden“/.test(await p.evaluate(()=>(document.getElementById("dxret")||{}).textContent||"")));await p.screenshot({path:S+"defx_retopen.png",fullPage:true});
+ const mail=await p.evaluate(()=>rMailBody(rets.find(r=>r.id==="rA")));ok("Mail: Zeile Defekt",/Defekt zurückgekommen: .*1 Stk 32A Kabel 50m \(Mantel aufgerissen\)/.test(mail));
  const xl=await p.evaluate(()=>[dxRetN("rA"),dxRetXl({id:"rA"},"1098")]);ok("Excel-Werte",xl[0]===1&&xl[1]===1);
  /* Defekt ansehen: Link zurück */
  const did=(await DEFS()).find(d=>d.ret==="rA"&&!d.del).id;await p.evaluate(id=>{curDef=id;view="defopen";draw()},did);await p.waitForTimeout(300);

@@ -51,7 +51,7 @@ const XL=`(()=>{const mkCell=()=>({});class WS{constructor(n){this.name=n;this.r
  await p.evaluate(()=>{curPack="A";go("pkabg")});await p.waitForTimeout(500);ok("Auftragskonto: Hinweis offene Defekte",/1 Defekt offen: Verteiler 63A/.test(await p.textContent("#dfahint")));
  /* 3) Excel – noch offen → kein Blatt */
  const xlA=async()=>JSON.parse(await p.evaluate(async()=>{const x=await abgXlMake(packs.find(q=>q.id==="A"));return await x.blob.text()}));
- let W=await xlA();ok("Abgleich-Excel mit offenem Defekt: kein Blatt Defekte",!W.some(w=>w.name==="Defekte"),W.map(w=>w.name).join(","));
+ let W=await xlA();ok("Abgleich-Excel mit offenem Defekt: Blatt mit „Noch in Reparatur“",W.some(w=>w.name==="Defekte"&&/Noch in Reparatur/.test(JSON.stringify(w))&&/noch in Reparatur/.test(JSON.stringify(w))),W.map(w=>w.name).join(","));
  /* d1 ausmustern → alle erledigt */
  await p.evaluate(()=>db.doc("defekte/d1").update({done:true,doneBy:"u1",doneT:Date.now(),aus:{by:"u1",t:Date.now(),why:"Gehäuse gebrochen",n:1,fn:0}}));await p.waitForTimeout(500);
  W=await xlA();const D=W.find(w=>w.name==="Defekte");ok("Abgleich-Excel: Blatt Defekte",!!D,W.map(w=>w.name).join(","));

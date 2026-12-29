@@ -88,7 +88,7 @@ function etPartDlg(e,cb){const o=document.createElement("div");o.className="ov";
  document.body.appendChild(o);const g=k=>o.querySelector("#"+k);
  g("etn").value=e?e.nm:"";g("ett").value=e?(e.tnr||""):"";g("ethn").value=e?(e.hnr||""):"";g("etq").value=e?String(e.n):"1";g("etu").value=e?(e.u||"Stk"):"Stk";
  g("etn").oninput=()=>{g("etn").classList.remove("bad");const t=g("etn").value.trim().toLowerCase();if(t.length<2){g("etres").innerHTML="";return}
-  const R=K.filter(k=>k.nm.toLowerCase().includes(t)||String(k.tnr).toLowerCase().startsWith(t)||String(k.hnr).toLowerCase().includes(t)).slice(0,6);
+  const R=aqFind(t,K,k=>[k.nm,k.hnr].filter(Boolean).join(" "),k=>k.tnr).slice(0,8);
   g("etres").innerHTML=R.map((k,j)=>'<button type="button" data-er="'+j+'"><b>'+esc(k.nm)+'</b> <small>'+esc([etNrs(k),k.c+"× verwendet"].filter(Boolean).join(" · "))+'</small></button>').join("");
   g("etres").querySelectorAll("[data-er]").forEach(b=>b.onclick=()=>{const k=R[+b.dataset.er];g("etn").value=k.nm;g("ett").value=k.tnr||"";g("ethn").value=k.hnr||"";g("etu").value=k.u||"Stk";g("etres").innerHTML=""})};
  const nv=()=>Math.max(0,parseFloat(String(g("etq").value).replace(",","."))||0);

@@ -6,12 +6,13 @@
 const pkX=P=>{const H=pkH(P);return Object.keys(H).filter(k=>/^x_/.test(k)&&H[k]&&(+H[k].n||0)>0).map(k=>({id:k,...H[k]})).sort((a,b)=>(a.ts||0)-(b.ts||0))};
 /* 1.153: auch beim Zusatz-Packschein – Feld z = Zusatz-Packscheinnummer (fehlt = Haupt-Packschein) */
 const pkXz=(P,zps)=>pkX(P).filter(e=>String(e.z||"")===String(zps||""));
-const pkXFin=(P,e)=>e&&e.z?!!pkZFin(P,pkZOf(P,e.z)||{ps:e.z}):!!(pkH(P).fin&&pkH(P).fin.t);
+/* 1.254: eigener Block „Nicht im Packschein“ (nip.js) – unabhängig vom Abschließen der Packscheine */
+const pkXFin=()=>false;
 const pkXName=e=>{const k=e.a?pkKat({a:e.a}):null;return (k&&k.name)||e.nm||""};
 const pkXKey=e=>pkAK({a:e.a,t:e.nm});
 const pkXTx=e=>pkNum(e.n)+" "+(e.u||"Stk")+" "+pkXName(e);
 /* Liste in der Herricht-Ansicht */
-function pkXHtml(P,fin,zps,noAdd){const X=pkXz(P,zps);if(!X.length&&(fin||noAdd))return"";
+function pkXHtml(P,fin,zps,noAdd){return"";/* 1.254: Liste steht jetzt in nip.js */const X=pkXz(P,zps);if(!X.length&&(fin||noAdd))return"";
  return (X.length?'<div class="pkg pkgx">Zusätzlich (nicht im '+(zps?'Zusatz':'Packschein')+')</div>'+X.map(e=>'<div class="pkp pk-x"><button class="pkc pkcx" type="button" data-pkxe="'+esc(e.id)+'" aria-label="Ändern"'+(fin?' disabled':'')+'>+</button>'+
    '<span class="pkn" data-pkxe="'+esc(e.id)+'">'+esc(pkNum(e.n))+' '+esc(e.u||"Stk")+'</span><span class="pkt" data-pkxe="'+esc(e.id)+'">'+esc(pkXName(e))+(e.a?' <small>'+esc(e.a)+'</small>':'')+
    (typeof pkGrund==="function"?pkGrund(e.why):'')+'<small class="pkby">'+esc(nmA(e,"by"))+', '+fmt(e.ts).slice(-5)+'</small></span></div>').join(""):'')+
@@ -31,7 +32,7 @@ function pkXDlg(P,id,pre,zps){const e=id?(pkH(P)[id]||null):null,o=document.crea
  document.body.appendChild(o);const g=k=>o.querySelector("#"+k),K=(typeof rkat!=="undefined"&&Array.isArray(rkat))?rkat:[];
  g("pxt").value=e?pkXName(e):(pre&&pre.t)||"";if(pre&&pre.msg)o.querySelector(".card").insertAdjacentHTML("afterbegin",'<div class="pkscm w">'+esc(pre.msg)+'</div>');g("pxn").value=e?String(e.n):"1";g("pxu").value=e?(e.u||"Stk"):"Stk";g("pxw").value=e?(e.why||""):"";
  g("pxt").oninput=()=>{pick=null;const t=g("pxt").value.trim().toLowerCase();if(t.length<2){g("pxres").innerHTML="";return}
-  const L=K.filter(a=>String(a.name||"").toLowerCase().includes(t)||String(a.nr||"").toLowerCase().startsWith(t)).slice(0,6);
+  const L=aqFind(t,K).slice(0,8);
   g("pxres").innerHTML=L.map((a,j)=>'<button type="button" data-xr="'+j+'"><b>'+esc(a.name)+'</b> <small>'+esc(a.nr||"")+(a.g?' · '+esc(a.g):'')+'</small></button>').join("");
   g("pxres").querySelectorAll("[data-xr]").forEach(b=>b.onclick=()=>{const a=L[+b.dataset.xr];pick={t:a.name,a:a.nr||""};g("pxt").value=a.name;g("pxres").innerHTML=""})};
  const nv=()=>Math.max(0,parseFloat(String(g("pxn").value).replace(",","."))||0);

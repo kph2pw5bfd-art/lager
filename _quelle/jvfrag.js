@@ -39,6 +39,8 @@ const jvKatToks=a=>jvATok(a.name+" "+(a.u||"")+" "+(a.g||""));
 function jvAOfKat(a){const c=artCode(a.nr);return{code:c,toks:jvATok(a.name).filter(w=>!/^\d{1,2}$/.test(w)),label:a.name,kat:a}}
 /* liefert {A} (eindeutig), {list:[…]} (mehrere) oder null (nichts) */
 function jvArtFind(q){const raw=jvATok(q).filter(w=>!JV_ASTOP.has(w));
+ /* 1.254: „63 25“ ohne Einheiten → Artikel mit beiden Zahlen */
+ if(raw.filter(w=>/^\d{1,3}$/.test(w)&&+w>=5).length>=2){const V=jvVocab(),w=raw.filter(x=>/\d/.test(x)||jvTokHit(x,V)),K=rKat().filter(a=>aqScore(w.join(" ")+" ",a.name+" "+(a.g||"")+" "+(a.u||""),"")>=w.length*2);if(K.length)return K.length===1?{A:jvAOfKat(K[0])}:{list:K.map(jvAOfKat)}}
  const num=raw.find(w=>/^\d{3,6}$/.test(w));
  if(num){const c=artCode(num),k=rKat().find(a=>artCode(a.nr)===c);return{A:k?jvAOfKat(k):{code:c,toks:[],label:"Artikel "+c}}}
  const toks=raw.filter(w=>!/^\d{1,2}$/.test(w));if(!toks.length)return null;
