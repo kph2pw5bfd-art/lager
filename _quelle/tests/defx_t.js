@@ -2,7 +2,7 @@
    und „davon defekt“ im Retourschein-Zahlenfeld (SP = Ordner mit fakesb.js) */
 const {chromium}=require("playwright");const fs=require("fs");const S=(process.env.SP||"/tmp")+"/";const J=o=>JSON.stringify(o);
 const t0=new Date();t0.setHours(0,0,0,0);const T0=t0.getTime(),D=n=>T0+n*864e5+8*36e5;
-const kat=JSON.parse(fs.readFileSync(__dirname+"/rkat.json","utf8")).map((x,i)=>({col:"rkat",id:"k"+i,data:x}));
+const kat=JSON.parse(fs.readFileSync(__dirname+"/rkat.json","utf8")).map((x,i)=>({col:"rkat",id:"k"+i,data:{...x,id:false}}));
 (async()=>{const b=await chromium.launch();let fail=0;const ok=(t,c)=>{if(!c)fail++;console.log((c?"OK   ":"FEHLT")+" "+t)};const errs=[];
  const pos=[{p:"1",n:12,u:"Stk",t:"Kabel 32A 50m CEE",a:"1098",f:0},{p:"2",n:4,u:"Stk",t:"VT 32A Blackline FI",a:"4428",f:0},{p:"3",n:6,u:"Stk",t:"Schuko 20m",a:"1081",f:6},{p:"4",n:2,u:"Stk",t:"125A Kabel 50m",a:"1109",f:0}];
  const seed=[...kat,{col:"pack",id:"A",data:{ord:"2601080-01",ps:"14700",ev:"Weihnachtsmarkt Spittelberg 2026",pl:"Max Muster",db:D(-6),de:D(-1),pos,zus:[{ps:"14701",pos:[{p:"1",n:3,u:"Stk",t:"Kabel 32A 50m",a:"1098",f:0}]}],by:"u1",t:D(-8)}},

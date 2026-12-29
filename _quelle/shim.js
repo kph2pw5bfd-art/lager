@@ -1,4 +1,4 @@
-const APPV="1.252";
+const APPV="1.253";
 /* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
 const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
 /* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */
@@ -251,7 +251,7 @@ function rScanBtn(){return '<button class="mbtn sbtn" id="rscanb" type="button">
 function rScanNr(raw){const s=String(raw||"").trim(),head=s.split(/[\s\-‐‑‒–—―−]+/)[0]||"",m=head.match(/^\d{4}/);return m?m[0]:head}
 function rScanHit(raw){const nr=rScanNr(raw),a=nr&&rKat().find(x=>x.nr&&rNorm(x.nr)===rNorm(nr));
  if(!a){beep(false);return ask2("Artikel „"+(nr||String(raw||"").trim())+"“ ist nicht in der Artikelliste.","Manuell eintragen","Abbrechen",()=>rManDlg("",nr))}
- beep(true);rPad(a,{nr:a.nr,name:a.name,g:a.g,u:a.u||""})}
+ if(typeof dxScanNote==="function")dxScanNote(a,raw);beep(true);rPad(a,{nr:a.nr,name:a.name,g:a.g,u:a.u||""})}
 async function rScanCam(onHit){audioUnlock();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return errBox("Die Kamera ist auf diesem Gerät nicht verfügbar.");let st;
  try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}})}catch(e){return errBox("Die Kamera konnte nicht gestartet werden. Bitte den Kamera-Zugriff erlauben.")}
  const tr=st.getVideoTracks()[0];try{const cp=tr.getCapabilities?tr.getCapabilities():{};if(cp.focusMode&&cp.focusMode.includes("continuous"))await tr.applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}

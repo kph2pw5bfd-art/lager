@@ -117,24 +117,33 @@ function dxDone(o){const ev=o.ev||"",ord=o.ord||"",e=dxNorm(ev),od=String(ord).r
  $("#dxfin").onclick=()=>{df="alle";view="def";draw()}}
 
 /* ---------- Teil B: Retourschein „davon defekt“ ---------- */
+/* 1.253 (Jürgen 29.12.): ID des Geräts beim Zurückzählen angeben. Artikel „Mit ID“ → jedes defekte Stück eine eigene Meldung.
+   anr wie beim normalen Melden „1048–36“ (Nr–ID). Wurde der Artikel gerade gescannt, ist die ID schon eingetragen. */
+let dxLast=null;
+const dxHasId=a=>{const k=rKat().find(x=>x.nr&&rNorm(x.nr)===rNorm(a.nr));return !!((k&&k.id)||a.id)};
+const dxIdOf=s=>{const m=String(s||"").trim().match(CODE_RE);return m&&m[2]?m[2]:""};
+function dxScanNote(a,raw){const id=dxIdOf(raw);dxLast=id?{nr:a.nr,id,t:Date.now()}:null}
+const dxSameId=(code,id)=>defs.find(d=>!d.del&&!d.done&&id&&dxIdOf(d.anr)===id&&artCode(String(d.anr||"").split(/[\s\-‐‑‒–—―−]+/)[0])===code);
 const dxRetDefs=(rid,nr)=>rid?(typeof defs!=="undefined"?defs:[]).filter(d=>!d.del&&d.ret===rid&&(nr===undefined||d.rnr===nr)):[];
 const dxRetN=(rid,nr)=>dxRetDefs(rid,nr).reduce((s,d)=>s+dxQ(d),0);
 const dxMayEdit=d=>d.by===me||can("def_b");
-function dxPadRow(a){const n=rs?dxRetN(rs.id,a.nr):0,L=rs?dxRetDefs(rs.id,a.nr):[],ds=L.map(d=>d.desc).filter(Boolean).join(" · ");
+function dxPadRow(a){const n=rs?dxRetN(rs.id,a.nr):0,L=rs?dxRetDefs(rs.id,a.nr):[],ds=L.map(d=>[dxIdOf(d.anr)?"ID "+dxIdOf(d.anr):"",d.desc].filter(Boolean).join(" – ")).filter(Boolean).join(" · ");
  return '<div class="dxpad" id="dxpad"><span><b>davon defekt</b>'+(n?'<small>'+(ds?esc(ds):'gemeldet – ohne Beschreibung')+'</small>':'<small>geht gleich an die Werkstatt</small>')+'</span><span class="fmqs"><button type="button" id="dxm" aria-label="Ein defektes Stück weniger">−</button><b id="dxn">'+n+'</b><button type="button" id="dxp" aria-label="Ein defektes Stück mehr">+</button></span></div>'}
 function dxPadBind(o,a){const row=o.querySelector("#dxpad");if(!row||!rs)return;
  const redo=()=>{const x=o.querySelector("#dxpad");if(x){x.outerHTML=dxPadRow(a);dxPadBind(o,a)}};
- row.querySelector("#dxp").onclick=async()=>{const open=dxRetDefs(rs.id,a.nr).find(d=>!d.done);
-  if(open){if(!dxMayEdit(open))return errBox("Diese Meldung hat jemand anderer angelegt. Ändern kann sie nur die Werkstatt.");try{await db.doc("defekte/"+open.id).update({n:dxQ(open)+1,edT:Date.now()});open.n=dxQ(open)+1;redo();toast("Defekt: "+open.n+" Stk "+a.name,1)}catch(e){toast("Speichern fehlgeschlagen. Bitte nochmal versuchen.")}return}
+ row.querySelector("#dxp").onclick=async()=>{const open=dxRetDefs(rs.id,a.nr).find(d=>!d.done&&!dxIdOf(d.anr));
+  if(open&&!dxHasId(a)){if(!dxMayEdit(open))return errBox("Diese Meldung hat jemand anderer angelegt. Ändern kann sie nur die Werkstatt.");try{await db.doc("defekte/"+open.id).update({n:dxQ(open)+1,edT:Date.now()});open.n=dxQ(open)+1;redo();toast("Defekt: "+open.n+" Stk "+a.name,1)}catch(e){toast("Speichern fehlgeschlagen. Bitte nochmal versuchen.")}return}
   dxDefDlg(a,()=>{redo();if(typeof retEdit==="function"&&view==="retedit")dxRetTiles()})};
- row.querySelector("#dxm").onclick=()=>{const L=dxRetDefs(rs.id,a.nr),open=L.find(d=>!d.done);
+ row.querySelector("#dxm").onclick=()=>{const L=dxRetDefs(rs.id,a.nr),op=L.filter(d=>!d.done).sort((x,y)=>(y.t||0)-(x.t||0)),open=op.find(dxMayEdit)||op[0];
   if(!L.length)return;if(!open)return toast("Schon repariert – bitte in den Defekten ändern.");if(!dxMayEdit(open))return errBox("Diese Meldung hat jemand anderer angelegt. Ändern kann sie nur die Werkstatt.");
   if(dxQ(open)>1){db.doc("defekte/"+open.id).update({n:dxQ(open)-1,edT:Date.now()}).then(()=>{open.n=dxQ(open)-1;redo()}).catch(()=>toast("Speichern fehlgeschlagen. Bitte nochmal versuchen."));return}
-  ask2("Defektmeldung „"+a.name+"“ löschen?","Löschen","Behalten",async()=>{try{await dxDel(open);redo();dxRetTiles();toast("Defektmeldung gelöscht",1)}catch(e){toast("Löschen fehlgeschlagen. Bitte nochmal versuchen.")}},()=>{})}}
+  ask2("Defektmeldung „"+a.name+(dxIdOf(open.anr)?" · ID "+dxIdOf(open.anr):"")+"“ löschen?","Löschen","Behalten",async()=>{try{await dxDel(open);redo();dxRetTiles();toast("Defektmeldung gelöscht",1)}catch(e){toast("Löschen fehlgeschlagen. Bitte nochmal versuchen.")}},()=>{})}}
 async function dxDel(d){if(can("def_l")){await db.doc("defekte/"+d.id).delete();try{for(let k=0;k<(d.fn||0);k++)await db.doc("fotos/"+d.id+"-"+k).delete()}catch(e){}}
  else await db.doc("defekte/"+d.id).update({del:true,delBy:me,delT:Date.now()});d.del=true;if(typeof defs!=="undefined")defs=defs.filter(x=>x.id!==d.id)}
-function dxDefDlg(a,done){const o=document.createElement("div");o.className="ov";o.style.zIndex="60";let fot=[];const code=artCode(String(a.nr||"").split(/[-–]/)[0])||"";
+function dxDefDlg(a,done){const o=document.createElement("div");o.className="ov";o.style.zIndex="60";let fot=[];const code=artCode(String(a.nr||"").split(/[-–]/)[0])||"",hid=dxHasId(a);
  o.innerHTML='<div class="card" style="width:100%;max-width:440px;margin:0;max-height:92vh;overflow:auto"><b style="font-size:18px">Defekt: '+esc(a.name)+'</b><div class="mute" style="margin-bottom:8px">'+esc(rs.ev||"–")+(rs.ord?' · Auftrag '+esc(rs.ord):'')+(code?' · Nr. '+esc(code):'')+'</div>'+
+  (hid?'':'<button class="lnk" type="button" id="dxidsh" style="padding:2px 0 8px">+ ID angeben</button>')+
+  '<div id="dxidb"'+(hid?'':' hidden')+'><label class="mute" for="dxid">ID (steht am Etikett nach dem Strich)</label><div class="row" style="gap:8px;align-items:stretch;margin-bottom:10px"><input id="dxid" inputmode="numeric" autocomplete="off" placeholder="z. B. 36" style="flex:1;min-width:0;margin:0"><button class="btn ghost" type="button" id="dxids" style="flex:none;width:auto;margin:0;padding-left:16px;padding-right:16px">Scannen</button></div></div>'+
   '<label class="mute" for="dxds">Was ist kaputt? (optional)</label><textarea id="dxds" placeholder="Kurz beschreiben – oft reicht das Foto"></textarea>'+
   '<label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="dxu" style="width:auto;margin:0">Dringend</label>'+
   '<label style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" id="dxfv" style="width:auto;margin:0">Fremdverschulden</label><div id="dxfvb" hidden><label class="mute" for="dxfvw">Wer / wie? (optional)</label><input id="dxfvw" autocomplete="off" placeholder="z. B. Bühnenbauer mit Stapler drübergefahren"></div>'+
@@ -142,13 +151,22 @@ function dxDefDlg(a,done){const o=document.createElement("div");o.className="ov"
   '<div style="display:grid;gap:8px;margin-top:8px"><button class="btn" id="dxok" type="button">Defekt melden</button><button class="btn ghost" id="dxlater" type="button">Später beschreiben</button><button class="btn ghost" id="dxx" type="button">Abbrechen</button></div></div>';
  document.body.appendChild(o);const q=s=>o.querySelector(s);
  q("#dxfv").onchange=()=>{q("#dxfvb").hidden=!q("#dxfv").checked;if(q("#dxfv").checked)q("#dxfvw").focus()};
+ const idIn=q("#dxid");if(q("#dxidsh"))q("#dxidsh").onclick=()=>{q("#dxidsh").hidden=true;q("#dxidb").hidden=false;idIn.focus()};
+ if(dxLast&&rNorm(dxLast.nr)===rNorm(a.nr)&&Date.now()-dxLast.t<3e5&&!dxSameId(code,dxLast.id)){idIn.value=dxLast.id;q("#dxidb").hidden=false;if(q("#dxidsh"))q("#dxidsh").hidden=true}
+ /* „1048-36“ eingetippt → nur 36 */
+ const idVal=()=>{const v=idIn.value.trim();return dxIdOf(v)||v.replace(/[^0-9A-Za-z]/g,"")};
+ q("#dxids").onclick=()=>rScanCam(raw=>{const m=String(raw||"").trim().match(CODE_RE),id=dxIdOf(raw),c=m?artCode(m[1]):"";
+  if(c&&code&&c!==code){beep(false);const k=typeof art!=="undefined"&&art[c];return errBox("Das ist ein anderer Artikel: "+(k?k.name+" (Nr. "+c+")":"Nr. "+c)+". Gemeldet wird gerade „"+a.name+"“.")}
+  if(!id){beep(false);return errBox("Auf diesem Etikett steht keine ID.")}beep(true);idIn.value=id;toast("ID "+id,1)});
  q("#dxph").onclick=()=>q("#dxpf").click();
  q("#dxpf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(fot.length>=6)return toast("Maximal 6 Fotos.");try{fot.push(await shrink(f));showTh("dxpv",fot,"dxph")}catch(x){toast("Foto konnte nicht gelesen werden.")}};
  q("#dxx").onclick=()=>o.remove();
- const save=async full=>{const bs=o.querySelectorAll("button");bs.forEach(b=>b.disabled=true);if(!rs.id&&typeof rNewId==="function")rs.id=rNewId();
+ const save=async(full,ok)=>{const sid=idVal(),dup=!ok&&dxSameId(code,sid);
+  if(dup)return ask2("„"+a.name+"“ mit ID "+sid+" ist schon als defekt gemeldet ("+fmt(dup.t).slice(0,6)+(dup.ev?", "+dup.ev:"")+"). Trotzdem melden?","Trotzdem melden","Zurück",()=>save(full,true),()=>{}),void([...document.querySelectorAll(".ov")].pop().style.zIndex="70");
+  const bs=o.querySelectorAll("button");bs.forEach(b=>b.disabled=true);if(!rs.id&&typeof rNewId==="function")rs.id=rNewId();
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5),fv=full&&q("#dxfv").checked;
-  try{const fn=full?await savePhotos(id,fot):0;const doc={art:a.name,anr:code,ev:String(rs.ev||"").trim(),ord:String(rs.ord||"").trim(),n:1,ret:rs.id,rnr:a.nr,desc:full?q("#dxds").value.trim():"",by:me,...tabAs("by"),t:Date.now(),done:false,urg:full&&q("#dxu").checked,fv,fvw:fv?q("#dxfvw").value.trim():"",fn,foto:fn>0};
-   await db.doc("defekte/"+id).set(doc);if(typeof defs!=="undefined"&&!defs.some(x=>x.id===id))defs=[{id,...doc},...defs];o.remove();toast("Defekt gemeldet: "+a.name,1);done&&done()}
+  try{const fn=full?await savePhotos(id,fot):0;const doc={art:a.name,anr:code+(sid?"–"+sid:""),ev:String(rs.ev||"").trim(),ord:String(rs.ord||"").trim(),n:1,ret:rs.id,rnr:a.nr,desc:full?q("#dxds").value.trim():"",by:me,...tabAs("by"),t:Date.now(),done:false,urg:full&&q("#dxu").checked,fv,fvw:fv?q("#dxfvw").value.trim():"",fn,foto:fn>0};
+   await db.doc("defekte/"+id).set(doc);if(typeof defs!=="undefined"&&!defs.some(x=>x.id===id))defs=[{id,...doc},...defs];o.remove();dxLast=null;toast("Defekt gemeldet: "+a.name+(sid?" · ID "+sid:""),1);done&&done()}
   catch(x){bs.forEach(b=>b.disabled=false);toast("Senden fehlgeschlagen. Bitte nochmal versuchen.")}};
  q("#dxok").onclick=()=>save(true);q("#dxlater").onclick=()=>save(false)}
 /* Schild „n defekt“ auf den Kacheln beim Zählen */

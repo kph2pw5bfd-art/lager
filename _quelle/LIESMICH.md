@@ -859,3 +859,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.252 – Startbild ohne Hexe
 - splashpatch.py: Silhouette und Flug-Animation entfernt; Logo-Zoom und Schnee/Silvester bleiben.
+
+## 1.253 – ID beim Defekt-Melden im Retourschein
+- `dxDefDlg`: Feld „ID“ mit Scannen (prüft, ob das Etikett zum Artikel passt). Bei Artikeln „Mit ID“ offen, sonst über „+ ID angeben“. Gespeichert wie im normalen Formular: anr „1048–36“. Direkt vorher gescannte ID (`dxScanNote`) ist vorausgefüllt. Rückfrage, wenn die ID schon offen gemeldet ist.
+- Artikel „Mit ID“: „+“ legt pro Stück eine eigene Meldung an (vorher n+1). „−“ nimmt die letzte eigene Meldung. Test `tests/defid_t.js`.
