@@ -30,7 +30,7 @@ const dfaTx=n=>n===1?"1 Defekt offen":n+" Defekte offen";
  if(L.length)s.insertAdjacentHTML("afterend",'<div class="dfahint" id="dfahint">⚠ '+esc(dfaTx(L.length))+': '+esc(L.map(dfaLine).join(", "))+'</div>')}catch(e){console.warn(e)}}})();
 /* „Geprüft“-Fenster: Rückfrage bei offenen Defekten */
 (function(){const o=abgCheckDlg;abgCheckDlg=function(id,endT,title){o.apply(this,arguments);try{const L=dfaOpen(dfaForCheck(id));if(!L.length)return;const ov=[...document.querySelectorAll(".ov")].pop(),b=ov&&ov.querySelector("#abgns");if(!b)return;
- const box='<div class="dfabox" id="dfabox"><b>⚠ Zu diesem Auftrag '+(L.length===1?"ist noch 1 Defekt":"sind noch "+L.length+" Defekte")+' offen</b><ul>'+L.map(d=>'<li>'+esc(dfaLine(d))+(d.desc?' – '+esc(d.desc):'')+(d.urg?' <b>(dringend)</b>':'')+'<button class="lnk" type="button" data-dfa="'+esc(d.id)+'">Öffnen ›</button></li>').join("")+'</ul><div style="font-size:13px;margin-top:6px">Die Defekte kommen erst ins Excel, wenn alle erledigt sind.</div></div>';
+ const box='<div class="dfabox" id="dfabox"><b>⚠ Zu diesem Auftrag '+(L.length===1?"ist noch 1 Defekt":"sind noch "+L.length+" Defekte")+' offen</b><ul>'+L.map(d=>'<li>'+esc(dfaLine(d))+(d.desc?' – '+esc(d.desc):'')+(d.urg?' <b>(dringend)</b>':'')+'<button class="lnk" type="button" data-dfa="'+esc(d.id)+'">Öffnen ›</button></li>').join("")+'</ul><div style="font-size:13px;margin-top:6px">Die Defekte stehen im Excel auf dem Blatt „Defekte“, offene als „Noch in Reparatur“.</div></div>';
  (ov.querySelector(".card>.mute")||ov.querySelector(".card>b")).insertAdjacentHTML("afterend",box);b.textContent="Trotzdem geprüft";b.style.background="var(--bad)";
  ov.querySelectorAll("[data-dfa]").forEach(x=>x.onclick=()=>{ov.remove();curDef=x.dataset.dfa;go("defopen")})}catch(e){console.warn(e)}}})();
 
@@ -40,6 +40,10 @@ function dfaPhotoKeys(d){const K=[],fn=+d.fn||0;if(fn)for(let k=0;k<fn;k++)K.pus
  for(let k=0;k<(+d.rfn||0);k++)K.push(["Reparatur",d.id+"r-"+k]);const a=d.aus&&+d.aus.fn||0;for(let k=0;k<a;k++)K.push(["Ausmustern",d.id+"-a"+k]);return K}
 function dfaEt(d){return (Array.isArray(d.et)?d.et.filter(e=>e&&e.nm):[]).map(e=>{const n=+e.n||0;return (Number.isInteger(n)?n:String(n).replace(".",","))+" "+(e.u||"Stk")+" "+e.nm+(e.tnr?" (TPC "+e.tnr+")":"")+(e.hnr?" (Hersteller "+e.hnr+")":"")})}
 function dfaRz(d){const m=typeof rzMin==="function"?rzMin(d):(+d.rz||0);return m?(typeof rzTx==="function"?rzTx(m):m+" Min"):"–"}
+/* 1.256: Hinweis auf der Hauptseite, sobald es das Blatt „Defekte“ gibt */
+function dfaSum(L){const q=A=>A.reduce((s,d)=>s+dfaQ(d),0),o=dfaOpen(L);return q(L)+" Stück"+(!o.length?", alle erledigt":o.length===L.length?", noch in Reparatur":", davon "+q(o)+" noch in Reparatur")}
+function dfaXlInfo(L){return L&&L.length?[["Defekte",dfaSum(L)+" – siehe Blatt „Defekte“"+(L.some(d=>dfaPhotoKeys(d).length)?" (mit Fotos)":"")]]:[]}
+function dfaXlLink(wb){try{const m=wb.worksheets&&wb.worksheets[0];if(!m)return;for(let i=5;i<16;i++){if(m.getCell("A"+i).value!=="Defekte")continue;const c=m.getCell("B"+i);c.value={text:String(c.value),hyperlink:"#Defekte!A1"};c.font={bold:true,underline:true,color:{argb:"FFB45309"}};return}}catch(e){console.warn(e)}}
 /* sobald es Defekte gibt; liefert true, wenn ein Blatt angelegt wurde */
 async function dfaXlAdd(wb,L){if(!wb||!L||!L.length)return false;const nOp=dfaOpen(L).length;/* 1.254: Blatt kommt immer, Offene als „Noch in Reparatur“ */
  const NAVY="FF114A97",fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}}),th={style:"thin",color:{argb:"FFD5DBE5"}},bd={top:th,left:th,bottom:th,right:th};
@@ -64,6 +68,6 @@ async function dfaXlAdd(wb,L){if(!wb||!L||!L.length)return false;const nOp=dfaOp
    ws.getCell((col?"D":"A")+start).value="Foto "+lab;ws.getCell((col?"D":"A")+start).font={bold:true,size:10,color:{argb:"FF667385"}};
    ws.addImage(wb.addImage({base64:u,extension:/^data:image\/png/.test(u)?"png":"jpeg"}),{tl:{col:col?3:0,row:start},ext:{width:W,height:H}});rowH=Math.max(rowH,H);col++}
    rw=start+Math.ceil(rowH/20)+1}}
- return true}
+ dfaXlLink(wb);return true}
 /* Retourschein-Excel: nur bei Endretoure (Hook am Ende von retXl über rXlPhotos) */
 (function(){const o=rXlPhotos;rXlPhotos=async function(wb,r,ws,last){await o.apply(this,arguments);try{if(r&&r.art==="end")await dfaXlAdd(wb,dfaDefs(null,r))}catch(e){console.warn(e)}}})();

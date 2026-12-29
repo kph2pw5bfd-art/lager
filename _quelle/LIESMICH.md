@@ -873,3 +873,9 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.255 – Meine Aufträge: Neueste oben
 - `auList`: zuerst rote (Fehlmaterial, Dispo abgelaufen, verspätet; ältester Herrichttag oben), danach laufende nach Anlegedatum `p.t`, neuester oben; Erledigte nach Dispo-Ende, neuester oben.
+
+## 1.256 – Mail beim Prüfen ohne Packliste, Hinweis „Defekte“ auf der Excel-Hauptseite
+- „Zu prüfen“: Endretoure ohne Packliste hat jetzt „✉ Mail an Projektleiter · Retourschein + Fotos“ (`askMailBtnR`, `askMailRet` in ask.js): .eml mit Retourschein-Excel (`retXl(r,{mk:1})` gibt die Datei zurück, ohne Herunterladen) und Fotos. Projektleiter ist ohne Packliste nicht bekannt, Empfänger trägt man in Outlook ein.
+- Gibt es das Blatt „Defekte“, steht oben auf der Hauptseite (Abgleich und Retourschein) eine Zeile „Defekte“ mit Anzahl, Stand und Link aufs Blatt (`dfaXlInfo`, `dfaXlLink`, `dfaSum` in defauf.js; `xlhpatch.py`).
+- „Geprüft“-Fenster: veralteter Satz („erst ins Excel, wenn alle erledigt sind“) berichtigt.
+- Test `tests/rxmail_t.js` (echtes ExcelJS, EX=Pfad).

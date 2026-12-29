@@ -56,8 +56,8 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
   const st=!B?"–":!miss.length&&!more.length?"Alles Zurück":(miss.length?"Fehlmaterial ("+pkNum(B.fehlt)+" Stück)":"")+(miss.length&&more.length?", ":"")+(more.length?pkNum(B.zuviel)+" Stück zu viel zurück":"");
   const det=(miss.length?"\n\nFehlmaterial:\n"+miss.map(e=>"- "+pkNum(e.soll-e.back)+"× "+e.name).join("\n"):"")+(more.length?"\n\nZu viel zurück:\n"+more.map(e=>"- "+pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0))+"× "+e.name).join("\n"):"");
   /* 1.254: Mitgegebenes ohne Packschein und Defekte erwähnen */
-  const xl=pkX(p).map(e=>[pkNum(e.n)+(e.u&&e.u!=="Stk"?" "+e.u:"×"),pkXName(e)+(e.why?" – "+e.why:"")]),dA=typeof dfaDefs==="function"?dfaDefs(p,null):[],dO=dA.filter(d=>!d.done),dQ=L=>L.reduce((s,d)=>s+dfaQ(d),0),
-   dl9=dA.length?dQ(dA)+" Stück"+(dO.length?", davon "+dQ(dO)+" noch in Reparatur":", alle erledigt")+" (Details im Blatt „Defekte“)":"";
+  const xl=pkX(p).map(e=>[pkNum(e.n)+(e.u&&e.u!=="Stk"?" "+e.u:"×"),pkXName(e)+(e.why?" – "+e.why:"")]),dA=typeof dfaDefs==="function"?dfaDefs(p,null):[],
+   dl9=dA.length?dfaSum(dA)+" (Details im Blatt „Defekte“)":"";
   const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+(xl.length?"\n\nZusätzlich mitgegeben (nicht im Packschein):\n"+xl.map(x=>"- "+x[0]+" "+x[1]).join("\n"):"")+(dl9?"\n\nDefekte: "+dl9:"")+
    (r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
   /* 1.220: dieselbe Mail als HTML, Wichtiges fett (Jürgen: „schöner … mit fett geschriebenen Dingen“) */
@@ -79,9 +79,26 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
  catch(e){if(e&&e.code==="declined")return;console.error(e);toast("Mail konnte nicht erstellt werden.",1)}
  finally{if(b){b.disabled=false;b.innerHTML=old}}}
 function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
+/* 1.256: Endretoure ohne Packliste → gleiche Mail mit Retourschein-Excel statt Abgleich (Projektleiter ist dort nicht bekannt) */
+function askMailBtnR(r){return r?'<div class="askmw askmr"><button type="button" class="btn askmail" data-askmailr="'+esc(r.id)+'">✉ Mail an Projektleiter · Retourschein + Fotos</button></div>':""}
+async function askMailRet(r){const b=document.querySelector('[data-askmailr="'+r.id+'"]'),old=b?b.innerHTML:"";if(b){if(b.disabled)return;b.disabled=true;b.textContent="Mail wird erstellt …"}
+ try{const dl=typeof claude!=="undefined"&&claude.use?await claude.use("downloads"):null,x=await retXl(r,{mk:1});if(!x)return;/* Meldung kommt aus retXl */
+  const fo=await rFotoFiles(r),D=dfaDefs(null,r),it=rIt(r),h=t=>esc(String(t)),pz=Object.values(it).filter(i=>+i.q>0).length+" ("+pkNum(rTot(it))+" Stück)",df=D.length?dfaSum(D)+" (Details im Blatt „Defekte“)":"";
+  const body="Hallo,\n\nanbei der Retourschein für folgende Veranstaltung:\n\nVeranstaltung: "+(r.ev||"–")+"\nAuftragsnummer: "+(r.ord||"–")+"\nStatus: Endretoure abgeschlossen\nPositionen: "+pz+(df?"\n\nDefekte: "+df:"")+(r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
+  const row=(k,v)=>'<tr><td style="padding:2px 14px 2px 0;color:#555">'+k+':</td><td style="padding:2px 0">'+v+'</td></tr>';
+  const html='<html><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1b2433"><p>Hallo,</p><p>anbei der Retourschein für folgende Veranstaltung:</p><table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">'+
+   row("Veranstaltung","<b>"+h(r.ev||"–")+"</b>")+row("Auftragsnummer","<b>"+h(r.ord||"–")+"</b>")+row("Status","<b>Endretoure abgeschlossen</b>")+row("Positionen",h(pz))+(df?row("Defekte",h(df)):"")+'</table>'+(r.rem?'<p style="margin-top:14px"><b>Bemerkungen:</b> '+h(r.rem)+'</p>':'')+
+   '<p style="margin-top:14px">Die vollständige Liste ist als Excel-Datei im Anhang.'+(fo.length?' '+(fo.length===1?'Das Foto':'Die Fotos')+' vom Retourschein '+(fo.length===1?'ist':'sind')+' ebenfalls angehängt.':'')+'</p><p>Liebe Grüße<br>'+h(meName())+'</p></body></html>';
+  const f=await rEmlFile([x].concat(fo),rMailSubj(r),body,"",html);
+  if(dl)await dl.save({filename:f.name,data:f});else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  try{await rMarkSent(r,"")}catch(e){}
+  toast("Mail heruntergeladen – öffnen, Empfänger eintragen, senden.",1)}
+ catch(e){if(e&&e.code==="declined")return;console.error(e);toast("Mail konnte nicht erstellt werden.",1)}
+ finally{if(b){b.disabled=false;b.innerHTML=old}}}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmailr]");if(!b)return;e.preventDefault();e.stopPropagation();const r=rets.find(x=>x.id===b.dataset.askmailr);if(r)askMailRet(r)},true);
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmail]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.askmail);if(p)askMailPr(p)},true);
 const _askAbg2=pkAbgView;pkAbgView=function(){const r=_askAbg2.apply(this,arguments);try{const pr=$("#abgpr"),p=packs.find(x=>x.id===curPack);if(pr&&p){const h=askMailBtn(p),c=pr.closest(".abgchk")||pr.parentElement;if(h&&c&&!document.querySelector("[data-askmail]"))c.insertAdjacentHTML("afterend",'<div class="askmw">'+h+'</div>')}}catch(e){}return r};
-(function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmail{width:100%}';document.head.appendChild(c)})();
+(function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmw.askmr{margin:8px 0 0}.askmail{width:100%}';document.head.appendChild(c)})();
 
 /* ===== 1.215 – Teilen robust (Jürgen 17.12.: am PC „Excel konnte nicht erstellt werden“)
    Ursache: Nach dem Erstellen der Excel-Dateien und Fotos ist die „Antipp-Erlaubnis“ des Browsers abgelaufen (navigator.share → NotAllowedError),

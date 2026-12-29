@@ -557,7 +557,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.255";
+<script>const APPV="1.256";
 /* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
 const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
 /* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */
@@ -2987,7 +2987,7 @@ function abgPrView(){if(!can("abg_p")){view="start";return startView()}$("#t").t
  $("#app").innerHTML=tabs+'<p class="mute" style="margin:0 0 10px;line-height:1.45">Jede Endretoure landet hier, bis jemand mit dem Recht „Abgleich prüfen“ sie als geprüft markiert.</p>'+
   (L.length?L.map((x,i)=>'<section class="abgcard"><div class="abgh"><span><b>'+esc(x.p?x.p.ev||"–":x.r.ev||"–")+'</b><small>Auftrag '+esc((x.p?x.p.ord:x.r.ord)||"–")+(x.p&&x.p.pl?' · '+esc(shortName(x.p.pl)):'')+' · Endretoure von '+esc(nmA(x.r,"closedBy"))+', '+fmt(x.r.closedT).slice(0,6)+'</small></span></div>'+
    '<div class="abgtags">'+abgTag(abgWait(x.r.closedT),"grey")+(x.B?abgBadge(x.B)+(x.B.more.length?abgTag(x.B.more.length===1?"1 Vorschlag":x.B.more.length+" Vorschläge","grey"):""):abgTag("keine Packliste – nur Retourschein","grey"))+'</div>'+
-   '<div class="abg2"><button class="btn'+(x.p?'':' ghost')+'" type="button" data-prv="'+i+'">Ansehen</button>'+(x.p?'':'<button class="btn" type="button" data-prk="'+i+'">Geprüft</button>')+'</div></section>').join(""):'<div class="card mute">Nichts zu prüfen.</div>');
+   '<div class="abg2"><button class="btn'+(x.p?'':' ghost')+'" type="button" data-prv="'+i+'">Ansehen</button>'+(x.p?'':'<button class="btn" type="button" data-prk="'+i+'">Geprüft</button>')+'</div>'+(!x.p&&typeof askMailBtnR==="function"?askMailBtnR(x.r):'')+'</section>').join(""):'<div class="card mute">Nichts zu prüfen.</div>');
  document.querySelectorAll("[data-prv]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.prv];if(x.p){curPack=x.p.id;go("pkabg")}else{curRet=x.r.id;go("retopen")}});
  document.querySelectorAll("[data-prk]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.prk];abgCheckDlg(x.id,x.r.closedT,(x.p?x.p.ev||"":x.r.ev||"")+" · Auftrag "+((x.p?x.p.ord:x.r.ord)||"–"))})}
  document.querySelectorAll("[data-prt]").forEach(b=>b.onclick=()=>{abgPrT=b.dataset.prt;abgPrView()})}
@@ -3014,7 +3014,7 @@ async function abgXlMake(p){await libXl();if(!window.ExcelJS)throw new Error("Ex
  ws.mergeCells("B1:F2");const t1=ws.getCell("B1");t1.value="Abgleich Packliste ↔ Retouren";t1.font={size:20,bold:true,color:{argb:NAVY}};t1.alignment={vertical:"middle"};
  ws.mergeCells("B3:F3");const t2=ws.getCell("B3");t2.value="TPC Lager App";t2.font={size:11,color:{argb:"FF667385"}};
  const info=[["Veranstaltung",p.ev||"–"],["Auftragsnummer",p.ord||"–"],["Projektleiter",shortName(p.pl)||"–"],["Dispo",pkD(p.db)+" – "+pkD(p.de)],
-  ["Stand",B.hasEnd?"Endretoure ("+fmt(B.endR.closedT)+")":B.R.length?"Teilretoure / offen":"noch nichts zurück"],["Retourscheine",B.R.map(r=>abgRetLbl(r)+", "+fmt(abgRetT(r))).join(" · ")||"–"],["Erstellt",meName()+", "+fmt(Date.now())]];
+  ["Stand",B.hasEnd?"Endretoure ("+fmt(B.endR.closedT)+")":B.R.length?"Teilretoure / offen":"noch nichts zurück"],["Retourscheine",B.R.map(r=>abgRetLbl(r)+", "+fmt(abgRetT(r))).join(" · ")||"–"],["Erstellt",meName()+", "+fmt(Date.now())]].concat(typeof dfaXlInfo==="function"?dfaXlInfo(dfaDefs(p,null)):[]);
  let rw=5;info.forEach(([k,v])=>{ws.mergeCells("B"+rw+":F"+rw);const a=ws.getCell("A"+rw),b=ws.getCell("B"+rw);a.value=k;b.value=String(v);a.font={bold:true};a.fill=fill("FFEEF2F8");a.border=bx;b.border=bx;b.alignment={wrapText:true,vertical:"top"};rw++});
  rw++;const hd0=rw,hr=ws.getRow(rw);hr.values=["Artikelnr.","Artikel","Ausgang","Retour","Differenz","Bemerkung"];hr.height=22;hr.eachCell(x=>{x.fill=fill(NAVY);x.font={bold:true,color:{argb:"FFFFFFFF"}};x.alignment={horizontal:"center",vertical:"middle"};x.border=bx});
  const ord=e=>e.soll>e.back?0:e.back>e.soll+e.fr+e.l55?1:2;let sa=0,sb=0;
@@ -5409,7 +5409,7 @@ const dfaTx=n=>n===1?"1 Defekt offen":n+" Defekte offen";
  if(L.length)s.insertAdjacentHTML("afterend",'<div class="dfahint" id="dfahint">⚠ '+esc(dfaTx(L.length))+': '+esc(L.map(dfaLine).join(", "))+'</div>')}catch(e){console.warn(e)}}})();
 /* „Geprüft“-Fenster: Rückfrage bei offenen Defekten */
 (function(){const o=abgCheckDlg;abgCheckDlg=function(id,endT,title){o.apply(this,arguments);try{const L=dfaOpen(dfaForCheck(id));if(!L.length)return;const ov=[...document.querySelectorAll(".ov")].pop(),b=ov&&ov.querySelector("#abgns");if(!b)return;
- const box='<div class="dfabox" id="dfabox"><b>⚠ Zu diesem Auftrag '+(L.length===1?"ist noch 1 Defekt":"sind noch "+L.length+" Defekte")+' offen</b><ul>'+L.map(d=>'<li>'+esc(dfaLine(d))+(d.desc?' – '+esc(d.desc):'')+(d.urg?' <b>(dringend)</b>':'')+'<button class="lnk" type="button" data-dfa="'+esc(d.id)+'">Öffnen ›</button></li>').join("")+'</ul><div style="font-size:13px;margin-top:6px">Die Defekte kommen erst ins Excel, wenn alle erledigt sind.</div></div>';
+ const box='<div class="dfabox" id="dfabox"><b>⚠ Zu diesem Auftrag '+(L.length===1?"ist noch 1 Defekt":"sind noch "+L.length+" Defekte")+' offen</b><ul>'+L.map(d=>'<li>'+esc(dfaLine(d))+(d.desc?' – '+esc(d.desc):'')+(d.urg?' <b>(dringend)</b>':'')+'<button class="lnk" type="button" data-dfa="'+esc(d.id)+'">Öffnen ›</button></li>').join("")+'</ul><div style="font-size:13px;margin-top:6px">Die Defekte stehen im Excel auf dem Blatt „Defekte“, offene als „Noch in Reparatur“.</div></div>';
  (ov.querySelector(".card>.mute")||ov.querySelector(".card>b")).insertAdjacentHTML("afterend",box);b.textContent="Trotzdem geprüft";b.style.background="var(--bad)";
  ov.querySelectorAll("[data-dfa]").forEach(x=>x.onclick=()=>{ov.remove();curDef=x.dataset.dfa;go("defopen")})}catch(e){console.warn(e)}}})();
 
@@ -5419,6 +5419,10 @@ function dfaPhotoKeys(d){const K=[],fn=+d.fn||0;if(fn)for(let k=0;k<fn;k++)K.pus
  for(let k=0;k<(+d.rfn||0);k++)K.push(["Reparatur",d.id+"r-"+k]);const a=d.aus&&+d.aus.fn||0;for(let k=0;k<a;k++)K.push(["Ausmustern",d.id+"-a"+k]);return K}
 function dfaEt(d){return (Array.isArray(d.et)?d.et.filter(e=>e&&e.nm):[]).map(e=>{const n=+e.n||0;return (Number.isInteger(n)?n:String(n).replace(".",","))+" "+(e.u||"Stk")+" "+e.nm+(e.tnr?" (TPC "+e.tnr+")":"")+(e.hnr?" (Hersteller "+e.hnr+")":"")})}
 function dfaRz(d){const m=typeof rzMin==="function"?rzMin(d):(+d.rz||0);return m?(typeof rzTx==="function"?rzTx(m):m+" Min"):"–"}
+/* 1.256: Hinweis auf der Hauptseite, sobald es das Blatt „Defekte“ gibt */
+function dfaSum(L){const q=A=>A.reduce((s,d)=>s+dfaQ(d),0),o=dfaOpen(L);return q(L)+" Stück"+(!o.length?", alle erledigt":o.length===L.length?", noch in Reparatur":", davon "+q(o)+" noch in Reparatur")}
+function dfaXlInfo(L){return L&&L.length?[["Defekte",dfaSum(L)+" – siehe Blatt „Defekte“"+(L.some(d=>dfaPhotoKeys(d).length)?" (mit Fotos)":"")]]:[]}
+function dfaXlLink(wb){try{const m=wb.worksheets&&wb.worksheets[0];if(!m)return;for(let i=5;i<16;i++){if(m.getCell("A"+i).value!=="Defekte")continue;const c=m.getCell("B"+i);c.value={text:String(c.value),hyperlink:"#Defekte!A1"};c.font={bold:true,underline:true,color:{argb:"FFB45309"}};return}}catch(e){console.warn(e)}}
 /* sobald es Defekte gibt; liefert true, wenn ein Blatt angelegt wurde */
 async function dfaXlAdd(wb,L){if(!wb||!L||!L.length)return false;const nOp=dfaOpen(L).length;/* 1.254: Blatt kommt immer, Offene als „Noch in Reparatur“ */
  const NAVY="FF114A97",fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}}),th={style:"thin",color:{argb:"FFD5DBE5"}},bd={top:th,left:th,bottom:th,right:th};
@@ -5443,7 +5447,7 @@ async function dfaXlAdd(wb,L){if(!wb||!L||!L.length)return false;const nOp=dfaOp
    ws.getCell((col?"D":"A")+start).value="Foto "+lab;ws.getCell((col?"D":"A")+start).font={bold:true,size:10,color:{argb:"FF667385"}};
    ws.addImage(wb.addImage({base64:u,extension:/^data:image\/png/.test(u)?"png":"jpeg"}),{tl:{col:col?3:0,row:start},ext:{width:W,height:H}});rowH=Math.max(rowH,H);col++}
    rw=start+Math.ceil(rowH/20)+1}}
- return true}
+ dfaXlLink(wb);return true}
 /* Retourschein-Excel: nur bei Endretoure (Hook am Ende von retXl über rXlPhotos) */
 (function(){const o=rXlPhotos;rXlPhotos=async function(wb,r,ws,last){await o.apply(this,arguments);try{if(r&&r.art==="end")await dfaXlAdd(wb,dfaDefs(null,r))}catch(e){console.warn(e)}}})();
 
@@ -6102,8 +6106,8 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
   const st=!B?"–":!miss.length&&!more.length?"Alles Zurück":(miss.length?"Fehlmaterial ("+pkNum(B.fehlt)+" Stück)":"")+(miss.length&&more.length?", ":"")+(more.length?pkNum(B.zuviel)+" Stück zu viel zurück":"");
   const det=(miss.length?"\n\nFehlmaterial:\n"+miss.map(e=>"- "+pkNum(e.soll-e.back)+"× "+e.name).join("\n"):"")+(more.length?"\n\nZu viel zurück:\n"+more.map(e=>"- "+pkNum(e.back-e.soll-(e.fr||0)-(e.l55||0))+"× "+e.name).join("\n"):"");
   /* 1.254: Mitgegebenes ohne Packschein und Defekte erwähnen */
-  const xl=pkX(p).map(e=>[pkNum(e.n)+(e.u&&e.u!=="Stk"?" "+e.u:"×"),pkXName(e)+(e.why?" – "+e.why:"")]),dA=typeof dfaDefs==="function"?dfaDefs(p,null):[],dO=dA.filter(d=>!d.done),dQ=L=>L.reduce((s,d)=>s+dfaQ(d),0),
-   dl9=dA.length?dQ(dA)+" Stück"+(dO.length?", davon "+dQ(dO)+" noch in Reparatur":", alle erledigt")+" (Details im Blatt „Defekte“)":"";
+  const xl=pkX(p).map(e=>[pkNum(e.n)+(e.u&&e.u!=="Stk"?" "+e.u:"×"),pkXName(e)+(e.why?" – "+e.why:"")]),dA=typeof dfaDefs==="function"?dfaDefs(p,null):[],
+   dl9=dA.length?dfaSum(dA)+" (Details im Blatt „Defekte“)":"";
   const body="Hallo,\n\nanbei der Abgleich für folgende Veranstaltung:\n\nVeranstaltung: "+(p.ev||"–")+"\nAuftragsnummer: "+(p.ord||"–")+"\nStatus: "+st+"\nPositionen: "+L.length+" ("+pkNum(raus)+" Stück)"+det+(xl.length?"\n\nZusätzlich mitgegeben (nicht im Packschein):\n"+xl.map(x=>"- "+x[0]+" "+x[1]).join("\n"):"")+(dl9?"\n\nDefekte: "+dl9:"")+
    (r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
   /* 1.220: dieselbe Mail als HTML, Wichtiges fett (Jürgen: „schöner … mit fett geschriebenen Dingen“) */
@@ -6125,9 +6129,26 @@ async function askMailPr(p){const r=askEnd(p);if(!r)return toast("Keine Endretou
  catch(e){if(e&&e.code==="declined")return;console.error(e);toast("Mail konnte nicht erstellt werden.",1)}
  finally{if(b){b.disabled=false;b.innerHTML=old}}}
 function askMailBtn(p){if(!p||!askEnd(p))return"";return '<button type="button" class="btn askmail" data-askmail="'+esc(p.id)+'">✉ Mail an '+esc(shortName(p.pl)||"Projektleiter")+' · Abgleich + Fotos</button>'}
+/* 1.256: Endretoure ohne Packliste → gleiche Mail mit Retourschein-Excel statt Abgleich (Projektleiter ist dort nicht bekannt) */
+function askMailBtnR(r){return r?'<div class="askmw askmr"><button type="button" class="btn askmail" data-askmailr="'+esc(r.id)+'">✉ Mail an Projektleiter · Retourschein + Fotos</button></div>':""}
+async function askMailRet(r){const b=document.querySelector('[data-askmailr="'+r.id+'"]'),old=b?b.innerHTML:"";if(b){if(b.disabled)return;b.disabled=true;b.textContent="Mail wird erstellt …"}
+ try{const dl=typeof claude!=="undefined"&&claude.use?await claude.use("downloads"):null,x=await retXl(r,{mk:1});if(!x)return;/* Meldung kommt aus retXl */
+  const fo=await rFotoFiles(r),D=dfaDefs(null,r),it=rIt(r),h=t=>esc(String(t)),pz=Object.values(it).filter(i=>+i.q>0).length+" ("+pkNum(rTot(it))+" Stück)",df=D.length?dfaSum(D)+" (Details im Blatt „Defekte“)":"";
+  const body="Hallo,\n\nanbei der Retourschein für folgende Veranstaltung:\n\nVeranstaltung: "+(r.ev||"–")+"\nAuftragsnummer: "+(r.ord||"–")+"\nStatus: Endretoure abgeschlossen\nPositionen: "+pz+(df?"\n\nDefekte: "+df:"")+(r.rem?"\n\nBemerkungen: "+r.rem:"")+"\n\nDie vollständige Liste ist als Excel-Datei im Anhang.\n\nLiebe Grüße\n"+meName();
+  const row=(k,v)=>'<tr><td style="padding:2px 14px 2px 0;color:#555">'+k+':</td><td style="padding:2px 0">'+v+'</td></tr>';
+  const html='<html><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1b2433"><p>Hallo,</p><p>anbei der Retourschein für folgende Veranstaltung:</p><table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt">'+
+   row("Veranstaltung","<b>"+h(r.ev||"–")+"</b>")+row("Auftragsnummer","<b>"+h(r.ord||"–")+"</b>")+row("Status","<b>Endretoure abgeschlossen</b>")+row("Positionen",h(pz))+(df?row("Defekte",h(df)):"")+'</table>'+(r.rem?'<p style="margin-top:14px"><b>Bemerkungen:</b> '+h(r.rem)+'</p>':'')+
+   '<p style="margin-top:14px">Die vollständige Liste ist als Excel-Datei im Anhang.'+(fo.length?' '+(fo.length===1?'Das Foto':'Die Fotos')+' vom Retourschein '+(fo.length===1?'ist':'sind')+' ebenfalls angehängt.':'')+'</p><p>Liebe Grüße<br>'+h(meName())+'</p></body></html>';
+  const f=await rEmlFile([x].concat(fo),rMailSubj(r),body,"",html);
+  if(dl)await dl.save({filename:f.name,data:f});else{const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  try{await rMarkSent(r,"")}catch(e){}
+  toast("Mail heruntergeladen – öffnen, Empfänger eintragen, senden.",1)}
+ catch(e){if(e&&e.code==="declined")return;console.error(e);toast("Mail konnte nicht erstellt werden.",1)}
+ finally{if(b){b.disabled=false;b.innerHTML=old}}}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmailr]");if(!b)return;e.preventDefault();e.stopPropagation();const r=rets.find(x=>x.id===b.dataset.askmailr);if(r)askMailRet(r)},true);
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-askmail]");if(!b)return;e.preventDefault();e.stopPropagation();const p=packs.find(x=>x.id===b.dataset.askmail);if(p)askMailPr(p)},true);
 const _askAbg2=pkAbgView;pkAbgView=function(){const r=_askAbg2.apply(this,arguments);try{const pr=$("#abgpr"),p=packs.find(x=>x.id===curPack);if(pr&&p){const h=askMailBtn(p),c=pr.closest(".abgchk")||pr.parentElement;if(h&&c&&!document.querySelector("[data-askmail]"))c.insertAdjacentHTML("afterend",'<div class="askmw">'+h+'</div>')}}catch(e){}return r};
-(function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmail{width:100%}';document.head.appendChild(c)})();
+(function(){const c=document.createElement("style");c.textContent='.askmw{margin:-4px 0 12px}.askmw.askmr{margin:8px 0 0}.askmail{width:100%}';document.head.appendChild(c)})();
 
 /* ===== 1.215 – Teilen robust (Jürgen 17.12.: am PC „Excel konnte nicht erstellt werden“)
    Ursache: Nach dem Erstellen der Excel-Dateien und Fotos ist die „Antipp-Erlaubnis“ des Browsers abgelaufen (navigator.share → NotAllowedError),
@@ -6778,7 +6799,7 @@ async function retXl(r,share){const dl=await claude.use("downloads");if(!dl)retu
   ws.mergeCells("B1:E2");const t=ws.getCell("B1");t.value="Retourschein";t.font={size:22,bold:true,color:{argb:NAVY}};t.alignment={vertical:"middle"};
   ws.mergeCells("B3:E3");const t2=ws.getCell("B3");t2.value="TPC Lager App";t2.font={size:11,color:{argb:"FF667385"}};
   const thin={style:"thin",color:{argb:"FFD5DBE5"}},bd={top:thin,left:thin,bottom:thin,right:thin},fill=h=>({type:"pattern",pattern:"solid",fgColor:{argb:h}});
-  const info=[["Veranstaltung",r.ev],["Auftragsnummer",r.ord||"–"],["Erstellt",nmA(r,"by")+", "+fmt(r.t).slice(0,10)],["Letzte Änderung",r.mod?nmA(r,"mod")+", "+fmt(r.modT).slice(0,10):"–"],["Bemerkungen",r.rem||"–"]];
+  const info=[["Veranstaltung",r.ev],["Auftragsnummer",r.ord||"–"],["Erstellt",nmA(r,"by")+", "+fmt(r.t).slice(0,10)],["Letzte Änderung",r.mod?nmA(r,"mod")+", "+fmt(r.modT).slice(0,10):"–"],["Bemerkungen",r.rem||"–"]].concat(r.art==="end"&&typeof dfaXlInfo==="function"?dfaXlInfo(dfaDefs(null,r)):[]);
   let rw=5;info.forEach(([k,v])=>{ws.mergeCells("B"+rw+":E"+rw);const a=ws.getCell("A"+rw),b=ws.getCell("B"+rw);a.value=k;b.value=String(v);a.font={bold:true};a.fill=fill("FFEEF2F8");a.border=bd;b.border=bd;b.alignment={wrapText:true,vertical:"top"};rw++});
   rw++;const hd0=rw,hr=ws.getRow(rw);hr.values=["Artikelnr.","Artikel","Ausgang","Retour","Differenz",...(dxRetAN(r.id)?["davon defekt"]:[])];hr.height=22;hr.eachCell(x=>{x.fill=fill(NAVY);x.font={bold:true,color:{argb:"FFFFFFFF"}};x.alignment={horizontal:"center",vertical:"middle"};x.border=bd});
   rRows(rIt(r)).filter(x=>x.q>0).forEach((x,i)=>{rw++;const row=ws.getRow(rw);row.values=[x.nr||"",x.name,null,x.q,{formula:'IF(C'+rw+'="","",D'+rw+'-C'+rw+')',result:""},...(dxRetAN(r.id)?[dxRetXl(r,x.k)]:[])];
@@ -6786,7 +6807,7 @@ async function retXl(r,share){const dl=await claude.use("downloads");if(!dl)retu
   if(rw>hd0)try{const a="E"+(hd0+1);ws.addConditionalFormatting({ref:a+":E"+rw,rules:[{type:"expression",priority:1,formulae:["AND(ISNUMBER("+a+"),"+a+"<0)"],style:{font:{bold:true,color:{argb:"FFC0392B"}}}},{type:"expression",priority:2,formulae:["AND(ISNUMBER("+a+"),"+a+">0)"],style:{font:{bold:true,color:{argb:"FFE67E22"}}}}]})}catch(e){console.warn(e)}
   await rXlPhotos(wb,r,ws,rw);const buf=await wb.xlsx.writeBuffer(),fn="Retourschein_"+String(r.ev).replace(/[^A-Za-z0-9äöüÄÖÜß]+/g,"_")+"_"+new Date(r.t).toISOString().slice(0,10)+".xlsx";
   const XT="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",blob=new Blob([buf],{type:XT});
-  if(share){const file=new File([blob],fn,{type:XT}),ax=share.abg?await abgXlFile(r):null,fo=share.fo&&typeof rFotoFiles==="function"?await rFotoFiles(r):[],files=(ax?[file,ax.file]:[file]).concat(fo);if(typeof rShareFiles==="function"){const res=await rShareFiles(files,rMailSubj(r),rMailBody(r)+(ax?ax.txt:""),share.to,dl);if(res==="shared"||res==="saved")await rMarkSent(r,share&&share.to);return}if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:rMailSubj(r),text:rMailBody(r)+(ax?ax.txt:"")});await rMarkSent(r,share&&share.to);return}toast("Teilen geht auf diesem Gerät nicht. Die Datei"+(ax?"en werden":" wird")+" gespeichert.",1);if(ax)await dl.save({filename:ax.fn,data:ax.blob});for(const f of fo)await dl.save({filename:f.name,data:f})}
+  if(share&&share.mk)return new File([blob],fn,{type:XT});if(share){const file=new File([blob],fn,{type:XT}),ax=share.abg?await abgXlFile(r):null,fo=share.fo&&typeof rFotoFiles==="function"?await rFotoFiles(r):[],files=(ax?[file,ax.file]:[file]).concat(fo);if(typeof rShareFiles==="function"){const res=await rShareFiles(files,rMailSubj(r),rMailBody(r)+(ax?ax.txt:""),share.to,dl);if(res==="shared"||res==="saved")await rMarkSent(r,share&&share.to);return}if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:rMailSubj(r),text:rMailBody(r)+(ax?ax.txt:"")});await rMarkSent(r,share&&share.to);return}toast("Teilen geht auf diesem Gerät nicht. Die Datei"+(ax?"en werden":" wird")+" gespeichert.",1);if(ax)await dl.save({filename:ax.fn,data:ax.blob});for(const f of fo)await dl.save({filename:f.name,data:f})}
   await dl.save({filename:fn,data:blob})
  }catch(e){if(e&&(e.code==="declined"||e.name==="AbortError"))return;toast("Excel konnte nicht erstellt werden.")}}
 function lagerBlock(){const ids=Object.keys(usr).filter(i=>i!==me&&profActive(i));
