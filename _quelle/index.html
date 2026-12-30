@@ -557,7 +557,7 @@ d.addEventListener("click",end);d.addEventListener("animationend",function(e){if
 <div id="pv" hidden style="background:#f2c200;color:#1f2a33;text-align:center;padding:8px;font-weight:600;cursor:pointer">Monteur-Ansicht · Tippen zum Beenden</div>
 <main id="app"><div class="card mute">Lade …</div></main>
 <div id="camp" hidden style="position:fixed;left:0;right:0;bottom:0;background:#000;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:8"><video id="vid" playsinline muted style="width:100%;height:28vh;object-fit:cover;border-radius:8px"></video><button class="btn ghost" id="cx" style="margin-top:6px;color:#fff;border-color:#888">Kamera schließen</button></div>
-<script>const APPV="1.259";
+<script>const APPV="1.260";
 /* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
 const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
 /* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */
@@ -1296,14 +1296,14 @@ async function rXlPhotos(wb,r,ws,last){const f=r.fotos||[];if(!f.length||!ws)ret
    docs 'titel': {name, o (Reihenfolge), r:{Recht:true}}   docs 'rolle' (id = Benutzer-ID): {t: Titel-ID, x:{Extra-Rechte}}
    Rechte: def_/ret_/inf_ + s (sehen) b (bearbeiten) l (löschen); v_user, v_rights, v_app. Der Admin darf immer alles.
    Die Datenbank prüft dieselben Rechte (rechte.sql). */
-const RK=["jv_s","au_s","au_b","pk_s","pk_b","pk_l","mat_b","mat_l","def_s","def_b","def_l","ret_s","ret_b","ret_l","inf_s","inf_b","inf_l","abg_p","abg_z","fm_a","v_user","v_rights","v_app"];
+const RK=["jv_s","au_s","au_b","pk_s","pk_b","pk_l","mat_b","mat_l","def_s","def_b","def_l","ret_s","ret_b","ret_l","inf_s","inf_b","inf_l","abg_p","abg_z","fm_a","st_s","st_p","v_user","v_rights","v_app"];
 const RMAT=[["mat_b","Abschließen / Wieder öffnen"],["mat_l","Löschen"]];
 const RAREA=[["def","Defekte","Alle Defekte, nicht nur die eigenen"],["ret","Retourscheine",""],["pk","Packlisten","Sehen = ansehen und herrichten"],["inf","Infos an das Lager",""]],RLVL=[["s","Sehen"],["b","Bearbeiten"],["l","Löschen"]];
 const rLv=(a,l,t)=>a==="pk"&&l==="b"?"Hochladen":t;
 const RVW=[["v_user","Benutzer freigeben/sperren"],["v_rights","Titel und Rechte"],["v_app","App-Verwaltung (inkl. Artikelliste)"]];
 let TIT={},ROL={},rkLast=null,rxOpen=new Set(),tOpen=new Set();
-function rSum(r){r=rNormR(r);const jv=(r.jv_s?["Lager Übersicht"]:[]).concat(r.au_s?["Aufträge: "+(r.au_b?"sehen, antworten":"sehen")]:[]);const mt=RMAT.filter(([k])=>r[k]).map(([,t])=>t.toLowerCase());const L=jv.concat(mt.length?["Materialliste: "+mt.join(", ")]:[]).concat(RAREA.map(([a,n])=>{const l=RLVL.filter(([x])=>r[a+"_"+x]).map(([x,t])=>rLv(a,x,t).toLowerCase());return l.length?n+": "+l.join(", "):""})).filter(Boolean),v=RVW.filter(([k])=>r[k]).map(([,t])=>t);if(r.abg_p||r.fm_a)L.push("Abgleich: "+[r.abg_p?"prüfen":"",r.fm_a?"Fehlmaterial austragen":""].filter(Boolean).join(", "));if(v.length)L.push("Verwaltung: "+v.join(", "));return L.length?L.join(" · "):"Nur Grundfunktionen"}
-function rNormR(o){o=o||{};const r={};RK.forEach(k=>{if(o[k]===true)r[k]=true});["def","ret","inf","pk","au"].forEach(a=>{if(r[a+"_b"]||r[a+"_l"])r[a+"_s"]=true});return r}
+function rSum(r){r=rNormR(r);const jv=(r.jv_s?["Lager Übersicht"]:[]).concat(r.au_s?["Aufträge: "+(r.au_b?"sehen, antworten":"sehen")]:[]);const mt=RMAT.filter(([k])=>r[k]).map(([,t])=>t.toLowerCase());const L=jv.concat(mt.length?["Materialliste: "+mt.join(", ")]:[]).concat(RAREA.map(([a,n])=>{const l=RLVL.filter(([x])=>r[a+"_"+x]).map(([x,t])=>rLv(a,x,t).toLowerCase());return l.length?n+": "+l.join(", "):""})).filter(Boolean),v=RVW.filter(([k])=>r[k]).map(([,t])=>t);if(r.abg_p||r.fm_a)L.push("Abgleich: "+[r.abg_p?"prüfen":"",r.fm_a?"Fehlmaterial austragen":""].filter(Boolean).join(", "));if(r.st_s)L.push("Statistik: "+(r.st_p?"sehen, mit Personen":"sehen"));if(v.length)L.push("Verwaltung: "+v.join(", "));return L.length?L.join(" · "):"Nur Grundfunktionen"}
+function rNormR(o){o=o||{};const r={};RK.forEach(k=>{if(o[k]===true)r[k]=true});["def","ret","inf","pk","au"].forEach(a=>{if(r[a+"_b"]||r[a+"_l"])r[a+"_s"]=true});if(r.st_p)r.st_s=true;return r}
 function uRights(uid){const x=ROL[uid]||{},t=TIT[x.t]||{};return rNormR({...(t.r||{}),...Object.fromEntries(Object.entries(x.x||{}).filter(([,v])=>v===true))})}
 /* Solange die Datenbank-Änderung (rechte.sql) fehlt, gibt es keine Titel: dann gelten die alten Häkchen Werkstatt/Lager */
 const rightsReady=()=>Object.keys(TIT).length>0;
@@ -1320,10 +1320,11 @@ function infoDelBtn(i){if(!can("inf_l")||$("#idel"))return;$("#app").insertAdjac
  $("#idel").onclick=()=>ask("Nachricht wirklich löschen?",async()=>{try{await db.doc("infos/"+i.id).delete();for(let k=0;k<(i.fn||0);k++){try{await db.doc("fotos/"+i.id+"-"+k).delete()}catch(e){}}view="info";hist=hist.filter(v=>v!=="infoopen");draw();toast("Nachricht gelöscht",1)}catch(e){errBox("Löschen fehlgeschlagen.")}})}
 /* Kästchen-Raster: cur = eigene Häkchen, inh = vom Titel geerbt (grau, nicht änderbar) */
 function rMx(cur,inh,attr){cur=cur||{};inh=inh||{};const cb=(k,l)=>{const i=!!inh[k],c=i||!!cur[k];return '<label class="rmc'+(i?' inh':'')+'"><input type="checkbox" '+attr+' data-k="'+k+'"'+(c?' checked':'')+(i?' disabled':'')+'><span>'+l+'</span></label>'};
- return '<div class="rmx"><div class="rmr"><div class="rmh"><b>Lager Übersicht</b><small>Lager Assistent mit Briefing (zeigt nur, was die Person sehen darf)</small></div><div class="rml">'+cb("jv_s","Sehen")+'</div></div><div class="rmr"><div class="rmh"><b>Aufträge</b><small>„Meine Aufträge“: Lager-Stand aller Aufträge, eigene oben. Antworten = auf eigene Aufträge antworten (Projektleiter)</small></div><div class="rml">'+cb("au_s","Sehen")+cb("au_b","Antworten")+'</div></div><div class="rmr"><div class="rmh"><b>Materialliste</b><small>Erstellen und scannen darf jeder</small></div><div class="rml rmm">'+RMAT.map(([k,t])=>cb(k,t)).join("")+'</div></div>'+RAREA.map(([a,n,h])=>'<div class="rmr"><div class="rmh"><b>'+n+'</b>'+(h?'<small>'+h+'</small>':'')+'</div><div class="rml">'+RLVL.map(([l,t])=>cb(a+"_"+l,rLv(a,l,t))).join("")+'</div></div>').join("")+'<div class="rmr"><div class="rmh"><b>Abgleich</b><small>Endretouren prüfen (sieht „Zu prüfen“) · Zuordnen = „Zu viel zurück“ einem anderen Auftrag zuordnen und zurücknehmen · Fehlmaterial in epirent austragen (sieht „Noch auszutragen“)</small></div><div class="rml">'+cb("abg_p","Prüfen")+cb("abg_z","Zuordnen")+cb("fm_a","Fehlmaterial austragen")+'</div></div>'+'<div class="rmr"><div class="rmh"><b>Verwaltung</b></div><div class="rml rmv">'+RVW.map(([k,t])=>cb(k,t)).join("")+'</div></div></div>'}
+ return '<div class="rmx"><div class="rmr"><div class="rmh"><b>Lager Übersicht</b><small>Lager Assistent mit Briefing (zeigt nur, was die Person sehen darf)</small></div><div class="rml">'+cb("jv_s","Sehen")+'</div></div><div class="rmr"><div class="rmh"><b>Aufträge</b><small>„Meine Aufträge“: Lager-Stand aller Aufträge, eigene oben. Antworten = auf eigene Aufträge antworten (Projektleiter)</small></div><div class="rml">'+cb("au_s","Sehen")+cb("au_b","Antworten")+'</div></div><div class="rmr"><div class="rmh"><b>Materialliste</b><small>Erstellen und scannen darf jeder</small></div><div class="rml rmm">'+RMAT.map(([k,t])=>cb(k,t)).join("")+'</div></div>'+RAREA.map(([a,n,h])=>'<div class="rmr"><div class="rmh"><b>'+n+'</b>'+(h?'<small>'+h+'</small>':'')+'</div><div class="rml">'+RLVL.map(([l,t])=>cb(a+"_"+l,rLv(a,l,t))).join("")+'</div></div>').join("")+'<div class="rmr"><div class="rmh"><b>Abgleich</b><small>Endretouren prüfen (sieht „Zu prüfen“) · Zuordnen = „Zu viel zurück“ einem anderen Auftrag zuordnen und zurücknehmen · Fehlmaterial in epirent austragen (sieht „Noch auszutragen“)</small></div><div class="rml">'+cb("abg_p","Prüfen")+cb("abg_z","Zuordnen")+cb("fm_a","Fehlmaterial austragen")+'</div></div>'+'<div class="rmr"><div class="rmh"><b>Statistik</b><small>Zeile „Statistik“ in der Übersicht (braucht oben „Lager Übersicht – Sehen“) · Mit Personen = auch wer wie viel hergerichtet und weggeräumt hat</small></div><div class="rml">'+cb("st_s","Sehen")+cb("st_p","Mit Personen")+'</div></div>'+'<div class="rmr"><div class="rmh"><b>Verwaltung</b></div><div class="rml rmv">'+RVW.map(([k,t])=>cb(k,t)).join("")+'</div></div></div>'}
 /* Häkchen lesen + Regeln: Bearbeiten/Löschen schließt Sehen ein, ohne Sehen kein Bearbeiten/Löschen */
 function rMxRead(box,changed){const g=k=>box.querySelector('[data-k="'+k+'"]');const k=changed&&changed.dataset.k;
  if(k){const [a,l]=k.split("_");if(["def","ret","inf","pk","au"].includes(a)){if((l==="b"||l==="l")&&changed.checked){const s=g(a+"_s");if(s&&!s.disabled)s.checked=true}if(l==="s"&&!changed.checked)["b","l"].forEach(x=>{const e=g(a+"_"+x);if(e&&!e.disabled)e.checked=false})}}
+ if(k==="st_p"&&changed.checked){const s=g("st_s");if(s&&!s.disabled)s.checked=true}if(k==="st_s"&&!changed.checked){const e=g("st_p");if(e&&!e.disabled)e.checked=false}
  const o={};box.querySelectorAll("[data-k]").forEach(c=>{if(c.checked&&!c.disabled)o[c.dataset.k]=true});return o}
 function tDlg(title,val,ok){const o=document.createElement("div");o.className="ov";o.innerHTML='<div class="card" style="width:100%;max-width:380px;margin:0"><b>'+esc(title)+'</b><div style="height:8px"></div><input id="tdn" maxlength="40" autocomplete="off"><div class="row"><button class="btn ghost" id="tdc">Abbrechen</button><button class="btn" id="tdo">Speichern</button></div></div>';
  document.body.appendChild(o);const i=o.querySelector("#tdn");i.value=val||"";o.querySelector("#tdc").onclick=()=>o.remove();o.querySelector("#tdo").onclick=()=>{const v=i.value.trim().replace(/\s+/g," ");if(!v){i.classList.add("bad");return}o.remove();ok(v)};setTimeout(()=>i.focus(),60)}
@@ -2091,7 +2092,7 @@ document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.clos
    Geänderter Packschein (pkReplace): die Änderung bleibt, plo wird aktualisiert. Keine Nachricht, kein Verlauf (Jürgen, 9.11.). */
 function pkPlLink(p){return can("pk_b")&&!p._z?' <button class="lnk" type="button" data-plch="'+esc(p.id)+'" style="padding:0 2px;font-size:13px">Ändern</button>':""}
 function pkPlCands(){const L=[],add=n=>{n=String(n||"").trim().replace(/\s+/g," ");if(!n)return;const k=auToks(n).slice().sort().join(" ");if(k&&!L.some(x=>x.k===k))L.push({n,k})};
- (typeof PROFS!=="undefined"?PROFS:[]).forEach(u=>{const r=ROL[u.id],t=r&&TIT[r.t];if(u.name&&u.active!==false&&t&&/projektleiter/i.test(t.name||""))add(u.name)});
+ (typeof PROFS!=="undefined"?PROFS:[]).forEach(u=>{const r=ROL[u.id],t=r&&TIT[r.t];if(u.name&&u.active!==false&&t&&plTitle(r.t,t))add(u.name)});
  packs.forEach(p=>{if(!p._z){add(p.pl);if(typeof p.plo==="string")add(p.plo)}});return L.map(x=>x.n).sort((a,b)=>shortName(a).localeCompare(shortName(b),"de"))}
 function pkPlDlg(p){if(!can("pk_b"))return;const o=document.createElement("div");o.className="ov";const man=typeof p.plo==="string",all=pkPlCands();let sel="";
  const same=(a,b)=>auToks(a).slice().sort().join(" ")===auToks(b).slice().sort().join(" ");
@@ -4928,7 +4929,9 @@ document.head.appendChild(st)}catch(e){}})();
 /* Fragen (Lager Assistent) auch für Projektleiter: Packlisten-Fragen gehen mit dem Recht „Aufträge“ (Jürgen, 6.11.: „wo gerade welches Material ist“) */
 function jvPkOk(){return can("pk_s")||(typeof plIs==="function"&&plIs()&&can("au_s"))}
 let plForce=false,plAs="",plWk=0,plIn2=false,plPrev=0,PLSEEN={},plSeenOn=false;
-function plIs(){if(plForce)return true;try{const t=typeof hoTit==="function"?hoTit(hoMyTitle()):null;return !!(t&&/projektleiter/i.test(t.name||""))}catch(e){return false}}
+/* 1.260: Titel „Chef“ = auch Projektleiter → bekommt statt der Lager Übersicht die Projektleiter Übersicht */
+const plTitle=(id,t)=>!!t&&(id==="chef"||/projektleiter|^\s*chef(in)?\s*$/i.test(t.name||""));
+function plIs(){if(plForce)return true;try{const id=hoMyTitle();return plTitle(id,hoTit(id))}catch(e){return false}}
 try{Object.defineProperty(HO_NAME,"jarvis",{get:()=>wsIs()?"Werkstatt Übersicht":plIs()?"Projektleiter Übersicht":"Lager Übersicht",enumerable:true,configurable:true})}catch(e){}
 function plSeenSub(){if(plSeenOn||typeof db==="undefined"||!db||!me)return;plSeenOn=true;try{db.collection("plseen").onSnapshot(s=>{const M={};s.docs.forEach(d=>{const x=d.data();if(x.by===me)M[x.k]=x});PLSEEN=M;if(view==="jarvis"&&plIs())plView()},()=>{plSeenOn=false})}catch(e){plSeenOn=false}}
 const plSeen=k=>!!PLSEEN[k];
@@ -5856,6 +5859,9 @@ const ST_M=[
 const ST_N=Object.fromEntries(ST_M.flatMap(g=>g[1]));
 let stS=(()=>{try{return JSON.parse(localStorage.getItem("tpc_stat")||"")||{}}catch(e){return{}}})();
 stS={per:/^[twmj]$/.test(stS.per||"")?stS.per:"m",m:ST_N[stS.m]?stS.m:"auf",off:0};
+/* 1.260: Rechte st_s (Statistik sehen) und st_p (mit Personen); Admins immer */
+const stMay=()=>can("st_s"),stMayP=()=>can("st_p");
+const stGroups=()=>ST_M.filter(([g])=>g==="Personen"?stMayP():true);
 const stSave=()=>{try{localStorage.setItem("tpc_stat",JSON.stringify({per:stS.per,m:stS.m}))}catch(e){}};
 const ST_MN=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const stNum=n=>(+n||0).toLocaleString("de-DE",{maximumFractionDigits:1});
@@ -5896,7 +5902,7 @@ const ST={
  ret:{u:"Retourscheine",v:(a,b)=>stRet(a,b).length,rows:(a,b)=>{const L=stRet(a,b);return[["Stück zurückgezählt",stNum(L.reduce((s,r)=>s+stRetQ(r),0))],["Endretouren",L.filter(r=>r.art==="end").length],["Teilretouren",L.filter(r=>r.art!=="end").length]]}},
  dis:{u:"Aufträge zu spät zurück",v:(a,b)=>stDis(a,b).length,rows:(a,b)=>{const L=stDis(a,b),mx=L.reduce((m,x)=>Math.max(m,x.d),0);return[["Tage zu spät (zusammen)",L.reduce((s,x)=>s+x.d,0)],["längster Fall",mx?mx+(mx===1?" Tag":" Tage"):"–"],["Dispo-Ende von Hand geändert",L.filter(x=>typeof dxList==="function"&&dxList(x.p).length).length]]}},
  herp:{u:"Stück hergerichtet",people:1,v:(a,b)=>stSum(stHerP(a,b)),list:(a,b)=>stRank(stHerP(a,b)),rows:(a,b)=>{const L=stHerP(a,b);return[["Positionen abgehakt",L.length]]}},
- wegp:{u:"Stück weggeräumt (zurückgezählt)",people:1,v:(a,b)=>stSum(stWegP(a,b)),list:(a,b)=>stRank(stWegP(a,b)),rows:(a,b)=>{if(!ST_RL)return[["Zählprotokoll","wird geladen …"]];const L=stWegP(a,b);return[["Retourscheine",new Set(L.filter(x=>x.q>0).map(x=>x.r)).size]]}},
+ wegp:{u:"Stück weggeräumt (zurückgezählt)",people:1,v:(a,b)=>stSum(stWegP(a,b)),list:(a,b)=>stRank(stWegP(a,b)),rows:(a,b)=>{if(!ST_RL)return[["Zählprotokoll","wird geladen …"]];if(!ST_RL.length&&!owner)return[["Zählprotokoll","noch nicht freigegeben"]];const L=stWegP(a,b);return[["Retourscheine",new Set(L.filter(x=>x.q>0).map(x=>x.r)).size]]}},
  rep:{u:"Reparaturen",v:(a,b)=>stRep(a,b).length,rows:(a,b)=>{const L=stRep(a,b),z=L.reduce((s,d)=>s+(typeof rzMin==="function"?rzMin(d):0),0);return[["Reparaturzeit gesamt",z&&typeof rzTx==="function"?rzTx(z):"–"],["ohne Zeitangabe",L.filter(d=>!(typeof rzMin==="function"&&rzMin(d))).length],["mit Fremdverschulden",L.filter(d=>d.fv).length]]}},
  def:{u:"Defekte gemeldet",v:(a,b)=>stDef(a,b).length,rows:(a,b)=>{const L=stDef(a,b),C={};L.forEach(d=>{const k=d.art||"?";C[k]=(C[k]||0)+1});const top=Object.entries(C).sort((x,y)=>y[1]-x[1])[0];
   return[["davon schon erledigt",L.filter(d=>d.done).length],["davon noch offen",L.filter(d=>!d.done).length],["häufigster Artikel",top?top[0]+" ("+top[1]+")":"–"]]}},
@@ -5942,10 +5948,11 @@ function stCalc(){const R=stRange(stS.per,stS.off),M=ST[stS.m],val=M.v(R.a,R.b),
  let dl=null;if(val!==null&&prev!==null){if(M.pct)dl={t:(val-prev>=0?"+":"")+(val-prev)+" Pkt.",up:val>=prev};else if(prev>0){const d=Math.round((val-prev)/prev*100);dl={t:(d>=0?"+":"")+d+" %",up:d>=0}}else if(val>0)dl={raw:1,up:true}}
  return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:(M.rank||M.people)?M.list(R.a,R.b):null,key:stS.m,name:ST_N[stS.m],cmp:stS.per==="t"?"Vortag":stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
 function stBig(C){return C.val===null?"–":C.M.pct?C.val+" %":stNum(C.val)}
-function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHTML='<div class="card mute">Die Statistik sehen nur Admins.</div>';return}
+function statView(){$("#t").textContent="Statistik";if(!stMay()){$("#app").innerHTML='<div class="card mute">Für die Statistik fehlt dir das Recht „Statistik – Sehen“.</div>';return}
+ if(!stGroups().some(g=>g[1].some(o=>o[0]===stS.m)))stS.m="auf";
  const C=stCalc(),mx=Math.max(1,...C.bars.map(b=>b.v||0));
  const seg=[["t","Tag"],["w","Woche"],["m","Monat"],["j","Jahr"]].map(p=>'<button type="button" class="stseg'+(stS.per===p[0]?' on':'')+'" data-stp="'+p[0]+'">'+p[1]+'</button>').join("");
- const opts=ST_M.map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(o=>'<option value="'+o[0]+'"'+(stS.m===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</optgroup>').join("");
+ const opts=stGroups().map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(o=>'<option value="'+o[0]+'"'+(stS.m===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</optgroup>').join("");
  const rkH=C.rank?'<div class="strank">'+(C.rank.length?C.rank.slice(0,15).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+stNum(r[1])+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Nichts in diesem Zeitraum.</div>')+'</div>':'';
  const chart=(C.rank&&!C.M.people)?'<div class="strank">'+(C.rank.length?C.rank.slice(0,12).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Keine Aufträge in diesem Zeitraum.</div>')+'</div>':
   '<div class="stch"><div class="stbars">'+C.bars.map(b=>'<div class="stbar"><small>'+(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v))+'</small><i class="'+(b.now?"now":"")+'" style="height:'+Math.max(2,Math.round((b.v||0)/(C.M.pct?100:mx)*120))+'px"></i></div>').join("")+'</div><div class="stlab">'+C.bars.map(b=>'<span>'+esc(b.l)+(b.d?'<small>'+esc(b.d)+'</small>':'')+'</span>').join("")+'</div></div>';
@@ -5989,10 +5996,12 @@ async function stPdfOut(){const b=$("#stpdf"),old=b?b.textContent:"";if(b){b.dis
   const dl=typeof claude!=="undefined"&&claude.use?await claude.use("downloads"):null;if(dl){await dl.save({filename:fn,data:blob});toast("PDF gespeichert: "+fn,1);return}
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
  catch(e){console.error(e);toast("PDF konnte nicht erstellt werden.",1)}finally{if(b){b.disabled=false;b.textContent=old}}}
-/* Einstieg: Zeile in „Berichte und Listen“, nur Admins */
-const _stBer=berCard;berCard=function(){const h=_stBer.apply(this,arguments);if(!owner)return h;
- const row=berRow("jvst",'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',"b","Statistik","Aufträge, Lager, Werkstatt · nur Admins","","n");
- return h.replace(/<\/div>$/,row+"</div>")};
+/* Einstieg: Zeile „Statistik“ (Recht st_s) – Lager Übersicht: in „Berichte und Listen“; Projektleiter und Werkstatt Übersicht: eigene Karte unten */
+const stRow=()=>berRow("jvst",'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',"b","Statistik","Aufträge, Lager, Werkstatt","","n");
+const _stBer=berCard;berCard=function(){const h=_stBer.apply(this,arguments);return stMay()?h.replace(/<\/div>$/,stRow()+"</div>"):h};
+function stAddCard(){try{if(!stMay()||document.getElementById("jvst"))return;const c=document.querySelector("#app .jv");if(c)c.insertAdjacentHTML("beforeend",'<div class="bercard">'+stRow()+'</div>')}catch(e){console.warn(e)}}
+if(typeof plView==="function"){const o=plView;plView=function(){const r=o.apply(this,arguments);stAddCard();return r}}
+if(typeof wsView==="function"){const o=wsView;wsView=function(){const r=o.apply(this,arguments);stAddCard();return r}}
 document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("#jvst");if(t)go("stat")});
 (function(){const c=document.createElement("style");c.textContent=
  '.stw{display:flex;flex-direction:column;gap:14px}.stsegs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line,#dfe5ef);border-radius:12px;padding:4px}'+
@@ -6029,7 +6038,7 @@ async function stJbPdf(off){await wbLoadPdf();if(!ST_RL)await stLoadRL();const {
   all.filter(a=>a.g===g).forEach(({C})=>{y-=20;const big=stBig(C),pv=C.prev===null?"–":C.M.pct?C.prev+" %":stNum(C.prev);
    txt(C.key==="her"?"Hergerichtet (Positionen)":C.name,ML,y+6,{size:10.5});txt(big,X1,y+6,{b:1,size:10.5,right:1});txt(pv,X2,y+6,{size:10.5,right:1,color:GREY});
    if(C.dl&&!C.dl.raw)txt(C.dl.t,X3,y+6,{b:1,size:10,right:1,color:C.dl.up?GRN:RED});pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)});
-   if(C.key==="her"){[["Hergerichtet (Stück)",ex(stHerP)],["Weggeräumt (Stück)",ex(stWegP)]].forEach(([l,o])=>{y-=20;txt(l,ML,y+6,{size:10.5});txt(stNum(o.v),X1,y+6,{b:1,size:10.5,right:1});txt(stNum(o.p),X2,y+6,{size:10.5,right:1,color:GREY});
+   if(C.key==="her"){[["Hergerichtet (Stück)",ex(stHerP)],["Weggeräumt (Stück)",ex(stWegP)]].filter(z=>z[0][0]!=="W"||owner||(ST_RL&&ST_RL.length))/* ohne Zugriff aufs Zählprotokoll keine falsche 0 */.forEach(([l,o])=>{y-=20;txt(l,ML,y+6,{size:10.5});txt(stNum(o.v),X1,y+6,{b:1,size:10.5,right:1});txt(stNum(o.p),X2,y+6,{size:10.5,right:1,color:GREY});
     if(o.p>0){const d=Math.round((o.v-o.p)/o.p*100);txt((d>=0?"+":"")+d+" %",X3,y+6,{b:1,size:10,right:1,color:d>=0?GRN:RED})}pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)})})}});
   const top=[];/* 1.242: keine Namen auf der Übersicht */top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
  txt("Seite 1 · Übersicht",ML,26,{size:8,color:GREY});

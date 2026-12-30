@@ -21,7 +21,9 @@ document.head.appendChild(st)}catch(e){}})();
 /* Fragen (Lager Assistent) auch für Projektleiter: Packlisten-Fragen gehen mit dem Recht „Aufträge“ (Jürgen, 6.11.: „wo gerade welches Material ist“) */
 function jvPkOk(){return can("pk_s")||(typeof plIs==="function"&&plIs()&&can("au_s"))}
 let plForce=false,plAs="",plWk=0,plIn2=false,plPrev=0,PLSEEN={},plSeenOn=false;
-function plIs(){if(plForce)return true;try{const t=typeof hoTit==="function"?hoTit(hoMyTitle()):null;return !!(t&&/projektleiter/i.test(t.name||""))}catch(e){return false}}
+/* 1.260: Titel „Chef“ = auch Projektleiter → bekommt statt der Lager Übersicht die Projektleiter Übersicht */
+const plTitle=(id,t)=>!!t&&(id==="chef"||/projektleiter|^\s*chef(in)?\s*$/i.test(t.name||""));
+function plIs(){if(plForce)return true;try{const id=hoMyTitle();return plTitle(id,hoTit(id))}catch(e){return false}}
 try{Object.defineProperty(HO_NAME,"jarvis",{get:()=>wsIs()?"Werkstatt Übersicht":plIs()?"Projektleiter Übersicht":"Lager Übersicht",enumerable:true,configurable:true})}catch(e){}
 function plSeenSub(){if(plSeenOn||typeof db==="undefined"||!db||!me)return;plSeenOn=true;try{db.collection("plseen").onSnapshot(s=>{const M={};s.docs.forEach(d=>{const x=d.data();if(x.by===me)M[x.k]=x});PLSEEN=M;if(view==="jarvis"&&plIs())plView()},()=>{plSeenOn=false})}catch(e){plSeenOn=false}}
 const plSeen=k=>!!PLSEEN[k];

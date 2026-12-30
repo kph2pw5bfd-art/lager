@@ -12,6 +12,9 @@ const ST_M=[
 const ST_N=Object.fromEntries(ST_M.flatMap(g=>g[1]));
 let stS=(()=>{try{return JSON.parse(localStorage.getItem("tpc_stat")||"")||{}}catch(e){return{}}})();
 stS={per:/^[twmj]$/.test(stS.per||"")?stS.per:"m",m:ST_N[stS.m]?stS.m:"auf",off:0};
+/* 1.260: Rechte st_s (Statistik sehen) und st_p (mit Personen); Admins immer */
+const stMay=()=>can("st_s"),stMayP=()=>can("st_p");
+const stGroups=()=>ST_M.filter(([g])=>g==="Personen"?stMayP():true);
 const stSave=()=>{try{localStorage.setItem("tpc_stat",JSON.stringify({per:stS.per,m:stS.m}))}catch(e){}};
 const ST_MN=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const stNum=n=>(+n||0).toLocaleString("de-DE",{maximumFractionDigits:1});
@@ -52,7 +55,7 @@ const ST={
  ret:{u:"Retourscheine",v:(a,b)=>stRet(a,b).length,rows:(a,b)=>{const L=stRet(a,b);return[["Stück zurückgezählt",stNum(L.reduce((s,r)=>s+stRetQ(r),0))],["Endretouren",L.filter(r=>r.art==="end").length],["Teilretouren",L.filter(r=>r.art!=="end").length]]}},
  dis:{u:"Aufträge zu spät zurück",v:(a,b)=>stDis(a,b).length,rows:(a,b)=>{const L=stDis(a,b),mx=L.reduce((m,x)=>Math.max(m,x.d),0);return[["Tage zu spät (zusammen)",L.reduce((s,x)=>s+x.d,0)],["längster Fall",mx?mx+(mx===1?" Tag":" Tage"):"–"],["Dispo-Ende von Hand geändert",L.filter(x=>typeof dxList==="function"&&dxList(x.p).length).length]]}},
  herp:{u:"Stück hergerichtet",people:1,v:(a,b)=>stSum(stHerP(a,b)),list:(a,b)=>stRank(stHerP(a,b)),rows:(a,b)=>{const L=stHerP(a,b);return[["Positionen abgehakt",L.length]]}},
- wegp:{u:"Stück weggeräumt (zurückgezählt)",people:1,v:(a,b)=>stSum(stWegP(a,b)),list:(a,b)=>stRank(stWegP(a,b)),rows:(a,b)=>{if(!ST_RL)return[["Zählprotokoll","wird geladen …"]];const L=stWegP(a,b);return[["Retourscheine",new Set(L.filter(x=>x.q>0).map(x=>x.r)).size]]}},
+ wegp:{u:"Stück weggeräumt (zurückgezählt)",people:1,v:(a,b)=>stSum(stWegP(a,b)),list:(a,b)=>stRank(stWegP(a,b)),rows:(a,b)=>{if(!ST_RL)return[["Zählprotokoll","wird geladen …"]];if(!ST_RL.length&&!owner)return[["Zählprotokoll","noch nicht freigegeben"]];const L=stWegP(a,b);return[["Retourscheine",new Set(L.filter(x=>x.q>0).map(x=>x.r)).size]]}},
  rep:{u:"Reparaturen",v:(a,b)=>stRep(a,b).length,rows:(a,b)=>{const L=stRep(a,b),z=L.reduce((s,d)=>s+(typeof rzMin==="function"?rzMin(d):0),0);return[["Reparaturzeit gesamt",z&&typeof rzTx==="function"?rzTx(z):"–"],["ohne Zeitangabe",L.filter(d=>!(typeof rzMin==="function"&&rzMin(d))).length],["mit Fremdverschulden",L.filter(d=>d.fv).length]]}},
  def:{u:"Defekte gemeldet",v:(a,b)=>stDef(a,b).length,rows:(a,b)=>{const L=stDef(a,b),C={};L.forEach(d=>{const k=d.art||"?";C[k]=(C[k]||0)+1});const top=Object.entries(C).sort((x,y)=>y[1]-x[1])[0];
   return[["davon schon erledigt",L.filter(d=>d.done).length],["davon noch offen",L.filter(d=>!d.done).length],["häufigster Artikel",top?top[0]+" ("+top[1]+")":"–"]]}},
@@ -98,10 +101,11 @@ function stCalc(){const R=stRange(stS.per,stS.off),M=ST[stS.m],val=M.v(R.a,R.b),
  let dl=null;if(val!==null&&prev!==null){if(M.pct)dl={t:(val-prev>=0?"+":"")+(val-prev)+" Pkt.",up:val>=prev};else if(prev>0){const d=Math.round((val-prev)/prev*100);dl={t:(d>=0?"+":"")+d+" %",up:d>=0}}else if(val>0)dl={raw:1,up:true}}
  return{R,M,val,prev,bars,dl,rows:M.rows(R.a,R.b),rank:(M.rank||M.people)?M.list(R.a,R.b):null,key:stS.m,name:ST_N[stS.m],cmp:stS.per==="t"?"Vortag":stS.per==="w"?"Vorwoche":stS.per==="m"?"Vormonat":"Vorjahr"}}
 function stBig(C){return C.val===null?"–":C.M.pct?C.val+" %":stNum(C.val)}
-function statView(){$("#t").textContent="Statistik";if(!owner){$("#app").innerHTML='<div class="card mute">Die Statistik sehen nur Admins.</div>';return}
+function statView(){$("#t").textContent="Statistik";if(!stMay()){$("#app").innerHTML='<div class="card mute">Für die Statistik fehlt dir das Recht „Statistik – Sehen“.</div>';return}
+ if(!stGroups().some(g=>g[1].some(o=>o[0]===stS.m)))stS.m="auf";
  const C=stCalc(),mx=Math.max(1,...C.bars.map(b=>b.v||0));
  const seg=[["t","Tag"],["w","Woche"],["m","Monat"],["j","Jahr"]].map(p=>'<button type="button" class="stseg'+(stS.per===p[0]?' on':'')+'" data-stp="'+p[0]+'">'+p[1]+'</button>').join("");
- const opts=ST_M.map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(o=>'<option value="'+o[0]+'"'+(stS.m===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</optgroup>').join("");
+ const opts=stGroups().map(g=>'<optgroup label="'+esc(g[0])+'">'+g[1].map(o=>'<option value="'+o[0]+'"'+(stS.m===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join("")+'</optgroup>').join("");
  const rkH=C.rank?'<div class="strank">'+(C.rank.length?C.rank.slice(0,15).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+stNum(r[1])+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Nichts in diesem Zeitraum.</div>')+'</div>':'';
  const chart=(C.rank&&!C.M.people)?'<div class="strank">'+(C.rank.length?C.rank.slice(0,12).map(r=>'<div><div class="strk"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div><div class="strt"><i style="width:'+Math.round(r[1]/C.rank[0][1]*100)+'%"></i></div></div>').join(""):'<div class="mute">Keine Aufträge in diesem Zeitraum.</div>')+'</div>':
   '<div class="stch"><div class="stbars">'+C.bars.map(b=>'<div class="stbar"><small>'+(b.v===null?"–":C.M.pct?b.v+"%":stNum(b.v))+'</small><i class="'+(b.now?"now":"")+'" style="height:'+Math.max(2,Math.round((b.v||0)/(C.M.pct?100:mx)*120))+'px"></i></div>').join("")+'</div><div class="stlab">'+C.bars.map(b=>'<span>'+esc(b.l)+(b.d?'<small>'+esc(b.d)+'</small>':'')+'</span>').join("")+'</div></div>';
@@ -145,10 +149,12 @@ async function stPdfOut(){const b=$("#stpdf"),old=b?b.textContent:"";if(b){b.dis
   const dl=typeof claude!=="undefined"&&claude.use?await claude.use("downloads"):null;if(dl){await dl.save({filename:fn,data:blob});toast("PDF gespeichert: "+fn,1);return}
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
  catch(e){console.error(e);toast("PDF konnte nicht erstellt werden.",1)}finally{if(b){b.disabled=false;b.textContent=old}}}
-/* Einstieg: Zeile in „Berichte und Listen“, nur Admins */
-const _stBer=berCard;berCard=function(){const h=_stBer.apply(this,arguments);if(!owner)return h;
- const row=berRow("jvst",'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',"b","Statistik","Aufträge, Lager, Werkstatt · nur Admins","","n");
- return h.replace(/<\/div>$/,row+"</div>")};
+/* Einstieg: Zeile „Statistik“ (Recht st_s) – Lager Übersicht: in „Berichte und Listen“; Projektleiter und Werkstatt Übersicht: eigene Karte unten */
+const stRow=()=>berRow("jvst",'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',"b","Statistik","Aufträge, Lager, Werkstatt","","n");
+const _stBer=berCard;berCard=function(){const h=_stBer.apply(this,arguments);return stMay()?h.replace(/<\/div>$/,stRow()+"</div>"):h};
+function stAddCard(){try{if(!stMay()||document.getElementById("jvst"))return;const c=document.querySelector("#app .jv");if(c)c.insertAdjacentHTML("beforeend",'<div class="bercard">'+stRow()+'</div>')}catch(e){console.warn(e)}}
+if(typeof plView==="function"){const o=plView;plView=function(){const r=o.apply(this,arguments);stAddCard();return r}}
+if(typeof wsView==="function"){const o=wsView;wsView=function(){const r=o.apply(this,arguments);stAddCard();return r}}
 document.addEventListener("click",e=>{const t=e.target&&e.target.closest&&e.target.closest("#jvst");if(t)go("stat")});
 (function(){const c=document.createElement("style");c.textContent=
  '.stw{display:flex;flex-direction:column;gap:14px}.stsegs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line,#dfe5ef);border-radius:12px;padding:4px}'+
@@ -185,7 +191,7 @@ async function stJbPdf(off){await wbLoadPdf();if(!ST_RL)await stLoadRL();const {
   all.filter(a=>a.g===g).forEach(({C})=>{y-=20;const big=stBig(C),pv=C.prev===null?"–":C.M.pct?C.prev+" %":stNum(C.prev);
    txt(C.key==="her"?"Hergerichtet (Positionen)":C.name,ML,y+6,{size:10.5});txt(big,X1,y+6,{b:1,size:10.5,right:1});txt(pv,X2,y+6,{size:10.5,right:1,color:GREY});
    if(C.dl&&!C.dl.raw)txt(C.dl.t,X3,y+6,{b:1,size:10,right:1,color:C.dl.up?GRN:RED});pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)});
-   if(C.key==="her"){[["Hergerichtet (Stück)",ex(stHerP)],["Weggeräumt (Stück)",ex(stWegP)]].forEach(([l,o])=>{y-=20;txt(l,ML,y+6,{size:10.5});txt(stNum(o.v),X1,y+6,{b:1,size:10.5,right:1});txt(stNum(o.p),X2,y+6,{size:10.5,right:1,color:GREY});
+   if(C.key==="her"){[["Hergerichtet (Stück)",ex(stHerP)],["Weggeräumt (Stück)",ex(stWegP)]].filter(z=>z[0][0]!=="W"||owner||(ST_RL&&ST_RL.length))/* ohne Zugriff aufs Zählprotokoll keine falsche 0 */.forEach(([l,o])=>{y-=20;txt(l,ML,y+6,{size:10.5});txt(stNum(o.v),X1,y+6,{b:1,size:10.5,right:1});txt(stNum(o.p),X2,y+6,{size:10.5,right:1,color:GREY});
     if(o.p>0){const d=Math.round((o.v-o.p)/o.p*100);txt((d>=0?"+":"")+d+" %",X3,y+6,{b:1,size:10,right:1,color:d>=0?GRN:RED})}pg.drawRectangle({x:ML,y,width:CW,height:.7,color:rgb(.89,.91,.94)})})}});
   const top=[];/* 1.242: keine Namen auf der Übersicht */top.forEach(({C})=>{y-=16;txt("Spitze bei „"+C.name+"“: "+C.rank.slice(0,3).map(r=>r[0]+" ("+stNum(r[1])+")").join(", "),ML,y+4,{size:8.5,color:GREY})})});
  txt("Seite 1 · Übersicht",ML,26,{size:8,color:GREY});

@@ -677,7 +677,7 @@ document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.clos
    Geänderter Packschein (pkReplace): die Änderung bleibt, plo wird aktualisiert. Keine Nachricht, kein Verlauf (Jürgen, 9.11.). */
 function pkPlLink(p){return can("pk_b")&&!p._z?' <button class="lnk" type="button" data-plch="'+esc(p.id)+'" style="padding:0 2px;font-size:13px">Ändern</button>':""}
 function pkPlCands(){const L=[],add=n=>{n=String(n||"").trim().replace(/\s+/g," ");if(!n)return;const k=auToks(n).slice().sort().join(" ");if(k&&!L.some(x=>x.k===k))L.push({n,k})};
- (typeof PROFS!=="undefined"?PROFS:[]).forEach(u=>{const r=ROL[u.id],t=r&&TIT[r.t];if(u.name&&u.active!==false&&t&&/projektleiter/i.test(t.name||""))add(u.name)});
+ (typeof PROFS!=="undefined"?PROFS:[]).forEach(u=>{const r=ROL[u.id],t=r&&TIT[r.t];if(u.name&&u.active!==false&&t&&plTitle(r.t,t))add(u.name)});
  packs.forEach(p=>{if(!p._z){add(p.pl);if(typeof p.plo==="string")add(p.plo)}});return L.map(x=>x.n).sort((a,b)=>shortName(a).localeCompare(shortName(b),"de"))}
 function pkPlDlg(p){if(!can("pk_b"))return;const o=document.createElement("div");o.className="ov";const man=typeof p.plo==="string",all=pkPlCands();let sel="";
  const same=(a,b)=>auToks(a).slice().sort().join(" ")===auToks(b).slice().sort().join(" ");

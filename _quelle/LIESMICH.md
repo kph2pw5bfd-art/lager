@@ -889,3 +889,9 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.259 – Blatt „Defekte“: Gesamt-Zeile
 - Unter der Übersichtstabelle steht „Gesamt“ mit Stück, offen/erledigt und ganzer Reparaturzeit („bisher“, solange etwas offen ist). Erfasste Zeit bei Ausgemusterten wird jetzt angezeigt (vorher „–“, aber in der Summe enthalten).
+
+## 1.260 – Chef = Projektleiter Übersicht, Rechte für die Statistik
+- `plTitle(id,t)` (pl.js): Titel mit „Projektleiter“ oder Titel „Chef“ (id chef) → Projektleiter Übersicht statt Lager Übersicht (Jürgen: Chef ist auch Projektleiter, Lager Übersicht braucht er nicht). Auch in der Namensliste der Projektleiter (pack.js).
+- Neue Rechte `st_s` (Statistik sehen) und `st_p` (mit Personen: herp, wegp), pro Titel und Person; Admins immer. `stMay`, `stMayP`, `stGroups`. Zeile „Statistik“ auch unten in Projektleiter und Werkstatt Übersicht (`stAddCard`).
+- **statistik.sql** (Jürgen führt aus): eigene Lese-Regel `docs_read_statistik` für col rlog mit st_p (can_read NICHT verändert) und beide Häkchen beim Titel Chef. Ohne SQL zeigt „Weggeräumt“ „noch nicht freigegeben“, der Rest geht mit Häkchen von Hand.
+- Tests `tests/strecht_t.js`, `tests/pg/sql_statistik_test.py`.
