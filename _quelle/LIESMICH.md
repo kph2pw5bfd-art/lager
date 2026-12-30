@@ -879,3 +879,7 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Gibt es das Blatt „Defekte“, steht oben auf der Hauptseite (Abgleich und Retourschein) eine Zeile „Defekte“ mit Anzahl, Stand und Link aufs Blatt (`dfaXlInfo`, `dfaXlLink`, `dfaSum` in defauf.js; `xlhpatch.py`).
 - „Geprüft“-Fenster: veralteter Satz („erst ins Excel, wenn alle erledigt sind“) berichtigt.
 - Test `tests/rxmail_t.js` (echtes ExcelJS, EX=Pfad).
+
+## 1.257 – Fehler-Melder: „Can't find variable: $“ (30.12.)
+- Seite kam langsam an; `jvClock` (jede Sekunde) lief, bevor der letzte Script-Teil mit `$` da war. Harmlos, jetzt abgefangen.
+- Test `tests/langsam_t.js` (DELAY= ms Pause vor dem letzten Script).
