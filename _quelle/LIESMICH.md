@@ -895,3 +895,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Neue Rechte `st_s` (Statistik sehen) und `st_p` (mit Personen: herp, wegp), pro Titel und Person; Admins immer. `stMay`, `stMayP`, `stGroups`. Zeile „Statistik“ auch unten in Projektleiter und Werkstatt Übersicht (`stAddCard`).
 - **statistik.sql** (Jürgen führt aus): eigene Lese-Regel `docs_read_statistik` für col rlog mit st_p (can_read NICHT verändert) und beide Häkchen beim Titel Chef. Ohne SQL zeigt „Weggeräumt“ „noch nicht freigegeben“, der Rest geht mit Häkchen von Hand.
 - Tests `tests/strecht_t.js`, `tests/pg/sql_statistik_test.py`.
+
+## 1.261 – Benutzerverwaltung: „Ehemalige“
+- Gesperrte stehen eingeklappt ganz unten (`uEx`, `exOpen`, Umbau in `userBlock`; Verschieben in xlhpatch.py), Knopf „Wieder freigeben“. Ehemalig = nicht aktiv UND war schon angemeldet (docs `users`) oder hat einen Titel; ganz neue Konten bleiben oben zum Freigeben.
+- Komplettes Löschen bewusst nicht gebaut (Jürgen: „nur 1“): sonst fehlen die Namen in alten Einträgen („…“).
+- Test `tests/exus_t.js`.
