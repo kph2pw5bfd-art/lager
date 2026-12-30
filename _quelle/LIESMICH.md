@@ -883,3 +883,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 ## 1.257 – Fehler-Melder: „Can't find variable: $“ (30.12.)
 - Seite kam langsam an; `jvClock` (jede Sekunde) lief, bevor der letzte Script-Teil mit `$` da war. Harmlos, jetzt abgefangen.
 - Test `tests/langsam_t.js` (DELAY= ms Pause vor dem letzten Script).
+
+## 1.258 – Mail-Vorlage ohne festen Absender (30.12.)
+- Senden über lager@thepowercompany.at wurde von Exchange abgelehnt (SendAsDenied, fehlendes Recht „Senden als“). `rEmlFile` schreibt keine From-Zeile mehr; `R_FROM` entfernt. Jürgen trägt den Absender in Outlook selbst ein.

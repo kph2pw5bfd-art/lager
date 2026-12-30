@@ -29,4 +29,5 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  m=await eml("rB");w=await book(m.parts.find(x=>/spreadsheet/.test(x.h)).b,"rB.xlsx");ok("ohne Defekte: kein Hinweis, kein Blatt",main(w)===null&&w.worksheets.length===1);
  await p.evaluate(()=>{__o=[]});await p.evaluate(()=>retXl(rets.find(r=>r.id==="rT")));w=await book(Buffer.from(await p.evaluate(()=>__o[0][1]),"base64"),"rT.xlsx");ok("Teilretoure: kein Hinweis",main(w)===null&&w.worksheets.length===1);
  await p.evaluate(async()=>{__o=[];await abgXl(packs[0])});w=await book(Buffer.from(await p.evaluate(()=>__o[0][1]),"base64"),"abg.xlsx");h=main(w);ok("Abgleich: Hinweis + Blatt mit Foto",h&&/1 Stück, noch in Reparatur – siehe Blatt „Defekte“ .mit Fotos/.test(h.text)&&w.getWorksheet("Defekte").getImages().length===1,J(h));
+ ok("kein fester Absender in der .eml (1.258)",!/^From:/m.test(m.t.split('--tpc_')[0]));
  ok("keine JS-Fehler",!errs.length,J(errs));console.log(F?"FEHLER: "+F:"ALLES OK");await b.close()})();
