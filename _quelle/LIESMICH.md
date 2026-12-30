@@ -886,3 +886,6 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 
 ## 1.258 – Mail-Vorlage ohne festen Absender (30.12.)
 - Senden über lager@thepowercompany.at wurde von Exchange abgelehnt (SendAsDenied, fehlendes Recht „Senden als“). `rEmlFile` schreibt keine From-Zeile mehr; `R_FROM` entfernt. Jürgen trägt den Absender in Outlook selbst ein.
+
+## 1.259 – Blatt „Defekte“: Gesamt-Zeile
+- Unter der Übersichtstabelle steht „Gesamt“ mit Stück, offen/erledigt und ganzer Reparaturzeit („bisher“, solange etwas offen ist). Erfasste Zeit bei Ausgemusterten wird jetzt angezeigt (vorher „–“, aber in der Summe enthalten).

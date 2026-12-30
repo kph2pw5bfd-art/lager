@@ -1,4 +1,4 @@
-const APPV="1.258";
+const APPV="1.259";
 /* 1.249: Startzeiten merken (für „Langsames Laden“ im Fehler-Melder): prog = Programm läuft, sess = Anmeldung geprüft, prof = Profil da, pack = Aufträge da */
 const TM={};const tmark=k=>{if(!(k in TM))TM[k]=performance.now()};tmark("prog");
 /* 1.249: große Zusatzprogramme (Excel, Scanner) nicht mehr beim Start, sondern im Hintergrund danach bzw. sofort bei Bedarf laden */

@@ -8,7 +8,7 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  const seed=[ret("rA","Ohne Packliste","260140001","end",{rem:"Test & Co",fotos:["f1"]}),ret("rB","Ohne Defekt","260140002","end"),ret("rT","Ohne Packliste","260140001","teil"),ret("rP","Mit Packliste","260140003","end"),
   {col:"pack",id:"P",data:{ord:"260140003",ps:"1",ev:"Mit Packliste",pl:"Max Muster",db:now-9*day,de:now-3*day,pos:[{p:"1",n:4,u:"Stk",t:"Verteiler 63A",a:"1048",f:0}],by:"u1",t:now-10*day}},
   {col:"defekte",id:"d1",data:{by:"u1",t:now-2*day,done:false,art:"Verteiler 63A",anr:"1048",ev:"Ohne Packliste",ord:"260140001",desc:"FI",n:1,fn:1,foto:true}},
-  {col:"defekte",id:"d2",data:{by:"u1",t:now-2*day,done:true,doneBy:"u1",doneT:now-day,art:"Schuko 20m",ev:"Ohne Packliste",ret:"rA",desc:"Kupplung",n:2,fn:0,rep:"ok",rfn:1}},
+  {col:"defekte",id:"d2",data:{by:"u1",t:now-2*day,done:true,doneBy:"u1",doneT:now-day,art:"Schuko 20m",ev:"Ohne Packliste",ret:"rA",desc:"Kupplung",n:2,fn:0,rep:"ok",rz:95,rfn:1}},
   {col:"defekte",id:"d3",data:{by:"u1",t:now-2*day,done:false,art:"Verteiler 63A",ev:"Mit Packliste",ord:"260140003",n:1,fn:1,foto:true}},
   ...["f1","d1-0","d2r-0","d3-0"].map(id=>({col:"fotos",id,data:{d:IMG}}))];
  const fk=fs.readFileSync(S+"fakesb.js","utf8").replace("const T={docs:[]",()=>"const T={docs:"+J(seed));
@@ -25,6 +25,7 @@ let F=0;const ok=(t,c,v)=>{F+=!c;console.log((c?"OK   ":"FEHLT")+" "+t+(v!==unde
  const tx=m.parts.find(x=>/text\/plain/.test(x.h)).b.toString();ok("Text mit Defekten",/Defekte: 3 Stück, davon 1 noch in Reparatur/.test(tx)&&/Test & Co/.test(tx));console.log(tx);
  let w=await book(m.parts.find(x=>/spreadsheet/.test(x.h)).b,"rA.xlsx");ok("Retourschein: Blatt + 2 Fotos",w.worksheets.length===2&&w.getWorksheet("Defekte").getImages().length===2);
  let h=main(w);ok("Hinweis auf Hauptseite mit Link",h&&/3 Stück, davon 1 noch in Reparatur/.test(h.text)&&h.hyperlink==="#Defekte!A1",J(h));
+ {const s=w.getWorksheet("Defekte");let g=null;s.eachRow(r=>{if(r.getCell(1).value==="Gesamt")g=[1,2,3,4,5].map(n=>r.getCell(n).value)});ok("Gesamt-Zeile mit Reparaturzeit (1.259)",g&&g[1]==="3 Stück"&&g[3]==="Reparaturzeit bisher"&&/35/.test(g[4]),J(g))}
  ok("als gesendet vermerkt",await p.evaluate(()=>(rets.find(r=>r.id==="rA").sent||[]).length===1));
  m=await eml("rB");w=await book(m.parts.find(x=>/spreadsheet/.test(x.h)).b,"rB.xlsx");ok("ohne Defekte: kein Hinweis, kein Blatt",main(w)===null&&w.worksheets.length===1);
  await p.evaluate(()=>{__o=[]});await p.evaluate(()=>retXl(rets.find(r=>r.id==="rT")));w=await book(Buffer.from(await p.evaluate(()=>__o[0][1]),"base64"),"rT.xlsx");ok("Teilretoure: kein Hinweis",main(w)===null&&w.worksheets.length===1);
