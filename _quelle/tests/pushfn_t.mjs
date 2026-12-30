@@ -37,6 +37,13 @@ let bad = 0; const ok = (c, m, x) => { console.log((c ? "OK   " : "FEHLER") + " 
 let [st, j] = await call("GET"); ok(st === 200 && j.key === "PUB", "GET liefert Schlüssel (beim ersten Mal erzeugt)", j);
 ok(DB.push_cfg.some(r => r.k === "vapid_private"), "privater Schlüssel in push_cfg gespeichert");
 [st, j] = await call("POST", { geheim: "falsch", typ: "pr", titel: "x" }); ok(st === 403 && !sent.length, "falsches Geheimnis abgelehnt");
+{ const P0 = structuredClone(DB); // 1.262 neuer Benutzer
+  DB.profiles.push({ id: "v", role: "user", active: true }, { id: "e", role: "user", active: true }, { id: "g", role: "user", active: false });
+  DB.docs.push({ col: "titel", id: "lagerleiter", data: { r: { v_user: true } } }, { col: "rolle", id: "e", data: { t: "werkstatt", x: { v_user: true } } }, { col: "rolle", id: "g", data: { t: "lagerleiter" } });
+  DB.push_abos = [L, W, A, "e", "g"].map(u => ({ endpoint: "n" + u, user_id: u, sub: { endpoint: "n" + u }, typen: { nu: true } })).concat([{ endpoint: "aus", user_id: L, sub: { endpoint: "aus" }, typen: { pr: true } }]);
+  const [s1, j1] = await call("POST", { geheim: "G", typ: "nu", titel: "Neuer Benutzer: X", text: "wartet", ziel: "nu" });
+  ok(s1 === 200 && sent.map(x => x[0]).sort().join() === "na,ne,nl", "neuer Benutzer: Admin, Titel mit v_user, Extra-Recht – nicht Werkstatt, nicht Gesperrte", sent.map(x => x[0]));
+  sent.length = 0; Object.assign(DB, P0); }
 [st, j] = await call("POST", { geheim: "G", typ: "pr", titel: "Zu prüfen: Messe Linz", text: "Endretoure", ziel: "pr" });
 ok(JSON.stringify(sent.map(s => s[0])) === JSON.stringify(["eL"]), "Zu prüfen nur an Lagerleitung (eingeschaltet, aktiv); Werkstatt nicht erlaubt", sent.map(s => s[0]));
 ok(sent[0][1].t === "Zu prüfen: Messe Linz" && sent[0][1].g === "pr", "Inhalt der Nachricht", sent[0][1]);

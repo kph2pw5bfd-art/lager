@@ -1,4 +1,4 @@
-// Supabase Edge Function „push“ – verschickt Push-Nachrichten der TPC Lager App (ab 1.107).
+// Supabase Edge Function „push“ – verschickt Push-Nachrichten der TPC Lager App (ab 1.107, Stand 1.262).
 // Anlegen: Supabase → Edge Functions → Deploy a new function → Via Editor → Name „push“ → diesen Text einfügen → Deploy.
 // Braucht KEINE eigenen Geheimnisse: SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit,
 // die Schlüssel für Web-Push (VAPID) erzeugt die Funktion beim ersten Aufruf und legt sie in public.push_cfg ab.
@@ -37,6 +37,11 @@ async function erlaubt(typ) {
   (pr.data || []).forEach(p => {
     if (!p.active) return;
     if (p.role === "admin") { ok.add(p.id); return; }
+    if (typ === "nu") { // 1.262: neuer Benutzer → wer „Benutzer freigeben/sperren“ darf (über Titel oder Extra-Recht)
+      const ro = R[p.id] || {}, ti = T[ro.t] || {};
+      if ((ro.x || {}).v_user === true || (ti.r || {}).v_user === true) ok.add(p.id);
+      return;
+    }
     const t = (R[p.id] || {}).t; if (!t) return;
     const pu = (T[t] || {}).push, on = pu && typeof pu[typ] === "boolean" ? pu[typ] : (DEF[typ] || []).includes(t);
     if (on) ok.add(p.id);
@@ -69,7 +74,7 @@ Deno.serve(async (req) => {
       return antwort({ ok: true, gesendet: n });
     }
     if (!b.geheim || b.geheim !== await cfg("geheim")) return antwort({ fehler: "nicht erlaubt" }, 403);
-    if (!["pr", "def", "pk"].includes(b.typ)) return antwort({ fehler: "unbekannte Art" }, 400);
+    if (!["pr", "def", "pk", "nu"].includes(b.typ)) return antwort({ fehler: "unbekannte Art" }, 400);
     const ok = await erlaubt(b.typ);
     const { data } = await sb.from("push_abos").select("endpoint,sub,typen,user_id");
     const abos = (data || []).filter(a => a.typen && a.typen[b.typ] === true && ok.has(a.user_id));

@@ -900,3 +900,8 @@ Supabase: https://whfeipnyzffrejbakweb.supabase.co (anon key steht in shim.js; s
 - Gesperrte stehen eingeklappt ganz unten (`uEx`, `exOpen`, Umbau in `userBlock`; Verschieben in xlhpatch.py), Knopf „Wieder freigeben“. Ehemalig = nicht aktiv UND war schon angemeldet (docs `users`) oder hat einen Titel; ganz neue Konten bleiben oben zum Freigeben.
 - Komplettes Löschen bewusst nicht gebaut (Jürgen: „nur 1“): sonst fehlen die Namen in alten Einträgen („…“).
 - Test `tests/exus_t.js`.
+
+## 1.262 – Push „Neue Benutzer“
+- Neue Art `nu` (push.js `PUSH_T`, nicht im Titel-Raster: `PUSH_TT`): darf, wer Recht `v_user` hat (Titel oder Extra) oder Admin ist; Schalter in Einstellungen → Benachrichtigungen. Ziel `nu` öffnet die Benutzerverwaltung.
+- **neubenutzer.sql** (Jürgen führt aus): Auslöser `push_neuer_benutzer` auf profiles (insert, nicht aktiv). **Edge Function `push/index.ts` muss ersetzt werden** (neue Art erlaubt).
+- Tests: sql_push_test.py, pushfn_t.mjs, push_t.js.

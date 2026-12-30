@@ -29,7 +29,7 @@ let bad=0;const ok=(c,m,x)=>{console.log((c?"OK   ":"FEHLER")+" "+m+(x!==undefin
  ok(await p.evaluate(()=>window.__key)===65,"angemeldet mit Schlüssel der Funktion (65 Bytes)");
  const ab=await p.evaluate(()=>JSON.stringify(__T.push_abos));ok(/push.test\/e1/.test(ab)&&/"user_id":"u1"/.test(ab),"Gerät in push_abos gespeichert",ab.slice(0,160));
  ok(/"pr":false,"def":false,"pk":false/.test(ab),"Admin: vorab nichts eingeschaltet");
- ok(/eingeschaltet/.test(await p.textContent("#pushbox"))&&(await p.$$("[data-psk]")).length===3,"Admin sieht alle drei Schalter");
+ ok(/eingeschaltet/.test(await p.textContent("#pushbox"))&&(await p.$$("[data-psk]")).length===4,"Admin sieht alle vier Schalter");
  await p.check('[data-psk="pk"]');await p.waitForTimeout(400);ok(/"pk":true/.test(await p.evaluate(()=>JSON.stringify(__T.push_abos))),"Schalter „Neue Packlisten“ gespeichert");
  await p.click("#pshtest");await p.waitForTimeout(400);ok(fnCalls.some(c=>/POST .*"test":true/.test(c)),"Test-Nachricht angefordert");
  /* Titel und ihre Rechte */
@@ -45,4 +45,9 @@ let bad=0;const ok=(c,m,x)=>{console.log((c?"OK   ":"FEHLER")+" "+m+(x!==undefin
  await p.evaluate(()=>{Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"});pushRedraw()});
  ok(/Home-Bildschirm/.test(await p.textContent("#pushbox")),"iPhone im Browser: Hinweis auf Home-Bildschirm");
  ok(!errs.length,"keine JS-Fehler",errs.join(" | "));
+ /* 1.262 neue Benutzer */
+ const nu=await p.evaluate(async()=>{const r={},o=realOwner,w=owner;realOwner=false;owner=false;TIT.lagerleiter.r.v_user=true;ROL[me]={t:"lagerleiter"};r.leit=pushAllowed("nu");ROL[me]={t:"werkstatt"};r.werk=pushAllowed("nu");ROL[me]={t:"werkstatt",x:{v_user:true}};r.extra=pushAllowed("nu");realOwner=o;owner=w;return r});
+ ok(nu.leit&&!nu.werk&&nu.extra,"Neue Benutzer: nur mit Recht „Benutzer freigeben“",JSON.stringify(nu));
+ await p.evaluate(()=>window.__swmsg({data:{go:"nu"}}));await p.waitForTimeout(1300);ok(await p.evaluate(()=>view)==="users","Antippen öffnet die Benutzerverwaltung");
+
  console.log("FEHLER GESAMT:",bad);await b.close()})();
